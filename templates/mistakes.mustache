@@ -1,0 +1,50 @@
+{{!
+    @template qtype_unichem/mistakes
+
+    Typical mistakes in the chemistry questions of a quiz.
+
+    Context variables required for this template:
+    * students - Number of students with finished attempts.
+    * time - When the mistakes were counted.
+    * columns - Names of the columns.
+    * hasrows - Whether there are mistakes.
+    * rows - Mistakes with question, part, code (empty if the author did not name it), text, count, answered and share.
+
+    Example context (json):
+    {
+        "students": 20, "time": "1/10/26, 10:00", "hasrows": true,
+        "columns": ["Question", "Part", "Code", "Mistake", "Students", "Answered", "Share"],
+        "rows": [{"question": "Substitution", "part": "Step 1", "code": "backwards", "text": "Arrows start at electrons.",
+            "count": 5, "answered": 20, "share": "25%"}]
+    }
+}}
+<p>{{#str}}mistakesintro, qtype_unichem{{/str}}</p>
+<p>{{#str}}mistakesstudents, qtype_unichem, {"students": {{students}}, "time": {{#quote}}{{time}}{{/quote}} }{{/str}}</p>
+{{^hasrows}}
+    <div class="alert alert-info">{{#str}}mistakesnone, qtype_unichem{{/str}}</div>
+{{/hasrows}}
+{{#hasrows}}
+    <div class="table-responsive mb-3" tabindex="0" role="region" aria-label="{{#str}}mistakesreport, qtype_unichem{{/str}}">
+        <table class="table uch-mistakes">
+            <caption class="visually-hidden sr-only">{{#str}}mistakesreport, qtype_unichem{{/str}}</caption>
+            <thead>
+                <tr>
+                    {{#columns}}<th scope="col">{{.}}</th>{{/columns}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                    <tr>
+                        <td>{{question}}</td>
+                        <td>{{part}}</td>
+                        <td>{{#code}}<code>{{code}}</code>{{/code}}</td>
+                        <td>{{text}}</td>
+                        <td>{{count}}</td>
+                        <td>{{answered}}</td>
+                        <td>{{share}}</td>
+                    </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+{{/hasrows}}

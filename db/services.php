@@ -40,4 +40,11 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'moodle/question:add',
     ],
+    'qtype_unichem_record_steps' => [
+        'classname' => \qtype_unichem\external\record_steps::class,
+        'description' => 'Stores the steps in which students work on their own answers.',
+        'type' => 'write',
+        'ajax' => true,
+        'readonlysession' => true,
+    ],
 ];

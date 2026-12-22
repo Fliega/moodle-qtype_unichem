@@ -24,7 +24,9 @@
  */
 
 use qtype_unichem\local\mode\mode_base;
+use qtype_unichem\local\mode\result;
 use qtype_unichem\local\mode\settings;
+use qtype_unichem\local\recording\recorder;
 use qtype_unichem\local\variant\placeholder;
 use qtype_unichem\local\variant\template;
 use qtype_unichem\output\canvas;
@@ -48,20 +50,53 @@ class qtype_unichem_renderer extends qtype_renderer {
         $question = $qa->get_question();
         $response = $qa->get_last_qt_data();
         $result = $options->correctness ? $question->get_task()->grade($response) : null;
-        $task = $question->get_task()->export_task();
-        $parts = [];
-        foreach ($task['parts'] as $part) {
-            $class = part_view::VIEWS[$part['type']];
-            $view = new $class($part, $qa, (bool)$options->readonly, $result);
-            $parts[] = $this->render_from_template($view->get_template(), $view->export_for_template($this));
+        $shown = [];
+        foreach (array_keys($question->get_expected_data()) as $field) {
+            $shown[$field] = (string)$qa->get_last_qt_var($field, '');
         }
-        $data = ['reaction' => formula::to_html($task['reaction']), 'parts' => $parts];
+        $attemptid = recorder::should_record($qa, $options) ? (int)$qa->get_database_id() : null;
         $output = html_writer::div($question->format_questiontext($qa), 'qtext')
-            . $this->render_from_template('qtype_unichem/task', $data);
+            . $this->task($question->get_task(), $qa->get_field_prefix(), $shown, (bool)$options->readonly, $result, $attemptid);
+        if (recorder::should_offer_replay($qa, $options)) {
+            $url = new \core\url('/question/type/unichem/replay.php', ['id' => $qa->get_database_id()]);
+            $output .= html_writer::tag('p', html_writer::link($url, get_string('replaylink', 'qtype_unichem')));
+        }
         if ($qa->get_state() === question_state::$invalid) {
             $output .= html_writer::div($question->get_validation_error($response), 'validationerror');
         }
         return $output;
+    }
+
+    /**
+     * A task with an answer.
+     *
+     * @param mode_base $task Task.
+     * @param string $prefix Start of the names of the fields on the page.
+     * @param string[] $response Answer.
+     * @param bool $readonly Whether the fields are locked.
+     * @param result|null $result Result, if it may be shown.
+     * @param int|null $attemptid Id of the question attempt if the steps are recorded.
+     * @return string HTML.
+     */
+    public function task(
+        mode_base $task,
+        string $prefix,
+        array $response,
+        bool $readonly,
+        ?result $result = null,
+        ?int $attemptid = null,
+    ): string {
+        $data = $task->export_task();
+        $parts = [];
+        foreach ($data['parts'] as $part) {
+            $class = part_view::VIEWS[$part['type']];
+            $view = new $class($part, $prefix, $response, $readonly, $result);
+            $parts[] = $this->render_from_template($view->get_template(), $view->export_for_template($this));
+        }
+        return $this->render_from_template('qtype_unichem/task', [
+            'id' => html_writer::random_id('uch-task'), 'reaction' => formula::to_html($data['reaction']), 'parts' => $parts,
+            'recording' => $attemptid === null ? null : ['attemptid' => $attemptid, 'prefix' => $prefix],
+        ]);
     }
 
     #[\Override]

@@ -516,3 +516,40 @@
     list-style: none;
     padding: 0;
 }
+
+/* Recorded steps and typical mistakes. */
+
+.uch-player {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.uch-player[hidden] {
+    display: none;
+}
+
+.uch-player label {
+    margin: 0;
+}
+
+.uch-player .uch-seek {
+    flex: 1 1 12rem;
+    width: auto;
+}
+
+.uch-steps {
+    max-height: 24rem;
+    overflow-y: auto;
+}
+
+.uch-steps [aria-current] {
+    font-weight: bold;
+}
+
+.que.unichem .uch-changed {
+    outline: 3px solid var(--bs-primary, currentcolor);
+    outline-offset: 2px;
+}

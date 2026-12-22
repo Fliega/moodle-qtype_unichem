@@ -38,6 +38,8 @@ units, balancing equations and Lewis structures. Everything runs on your Moodle 
 - **Typical mistakes:** authors name mistakes and give each its own feedback. The quiz statistics show how often they occur.
 - **Random variants:** students get different values, substances or structures in the same question. Authors see variants with their
   right answers before saving.
+- **Recorded steps:** if the site wants it, the steps of a student's work are recorded. Teachers can replay them in a dispute.
+- **Report of mistakes:** teachers see how many students of a quiz or a group made which mistakes.
 - **Unsent work:** a drawing that did not reach the server comes back after a reload in the same browser tab.
 - **Partial marks:** every cell has a weight and its own feedback. Wrong answers can cost marks.
 - **No answers in the page:** right values, tolerances and weights never reach the browser before the review.
@@ -386,6 +388,16 @@ shows its feedback and is counted under its code.
 | `structure` | The wrong answer as SMILES or drawing. In `arrows` steps, a drawing with the wrong arrows. |
 | `feedback` | Shown to students instead of the general feedback of the item |
 
+### Report of mistakes
+
+*Typical mistakes in chemistry questions* below each report of a quiz (*Results*) shows how many students made which mistake.
+
+- Mistakes that the author named with a code come first, then results such as a wrong unit or a mirror image.
+- Finished attempts count, with the last answer to each question. Each student counts once for each mistake, and all versions
+  of a question count together.
+- With groups, teachers see the chosen group. The numbers are kept for 15 minutes; *Count again* brings them up to date.
+- The table can be downloaded. The codes also appear in the core statistics of the quiz.
+
 ### Random variants
 
 The field *Rules for random variants* is empty for questions that are the same for all students. Otherwise it holds JSON:
@@ -445,6 +457,20 @@ list of sets, the first property tells which set belongs to the attempt, so its 
 - `J/mol K` is read as `J/(mol K)`.
 - In a whole number such as `100`, the zeros at the end may or may not be significant. Both readings are accepted.
 
+## Recorded steps
+
+Recording is off after the installation. Turn on *Record steps* in the settings of the plugin, after checking whether your privacy
+rules allow it. It works in quizzes and other activities, not in the preview of the question bank.
+
+- Students see a notice below each question that is recorded.
+- The browser notes when the page is opened or left and how the answer changes. It sends the steps about every half minute and
+  when the page is left. After a lost connection, they are sent later from the same browser tab.
+- In the review of an attempt, *Recorded steps of this answer* opens the replay with a slider, a play button and a list of all
+  steps with their times. It says whether the steps lead to the submitted answer.
+- The browser of the student reports the steps, so they are an explanation and no proof. They never influence the mark.
+- Up to 3000 steps or 2 MB are kept for each answer. They are deleted after 180 days (*Keep recorded steps*) or when the
+  attempt is deleted. Course backups do not contain them.
+
 ## Requirements
 
 - Moodle 4.5 LTS to 5.3
@@ -462,8 +488,15 @@ overview*.
 
 ## Capabilities, services and privacy
 
-The plugin adds no capabilities and contacts no other server. Two web services, for authors only, turn SMILES and MOL files
-into drawings and read JCAMP-DX files. Imported files are not stored; only the reduced curve and the peaks are. Unsent drawings are kept in the session storage of the browser tab. Attempts are stored by the question
+The plugin contacts no other server.
+
+| Capability | Allows | Default roles |
+| --- | --- | --- |
+| `qtype/unichem:replay` | Replay the recorded steps of students, in quizzes together with `mod/quiz:viewreports` | Manager, teacher |
+
+The report of mistakes needs `mod/quiz:viewreports`. Two web services, for authors only, turn SMILES and MOL files
+into drawings and read JCAMP-DX files. A third one stores the steps of the user's own attempts if recording is on. The privacy
+provider exports and deletes recorded steps. Looking at a replay or at the report is logged. Imported files are not stored; only the reduced curve and the peaks are. Unsent drawings are kept in the session storage of the browser tab. Attempts are stored by the question
 engine, which also exports and deletes them for privacy requests. When the site remembers question defaults, the settings
 of the last new chemistry question are kept as user preferences, which the privacy provider exports.
 
@@ -484,7 +517,6 @@ of the last new chemistry question are kept as user preferences, which the priva
 
 ## Roadmap
 
-- Record of the steps of an attempt, and a report of typical mistakes
 - Visual editor
 
 ## License

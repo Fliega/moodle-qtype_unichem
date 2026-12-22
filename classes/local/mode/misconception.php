@@ -30,6 +30,9 @@ final class misconception implements possible_result {
     /** @var int Largest number for one item. */
     public const MAX = 20;
 
+    /** @var string Start of the results in the response analysis. */
+    private const PREFIX = 'm_';
+
     /** @var string[] Allowed keys in the definition. */
     private const KEYS = ['code', 'structure', 'feedback'];
 
@@ -76,7 +79,27 @@ final class misconception implements possible_result {
      * @return string
      */
     public function get_code(): string {
-        return 'm_' . $this->data['code'];
+        return self::PREFIX . $this->data['code'];
+    }
+
+    /**
+     * Whether a result in the response analysis is a typical mistake.
+     *
+     * @param string $code Result.
+     * @return bool
+     */
+    public static function is_code(string $code): bool {
+        return str_starts_with($code, self::PREFIX);
+    }
+
+    /**
+     * Code of the author for a typical mistake.
+     *
+     * @param string $code Result in the response analysis.
+     * @return string
+     */
+    public static function strip_code(string $code): string {
+        return substr($code, strlen(self::PREFIX));
     }
 
     /**

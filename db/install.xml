@@ -26,5 +26,29 @@
         <KEY NAME="questionid" TYPE="foreign-unique" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
+    <TABLE NAME="qtype_unichem_telemetry" COMMENT="Steps in which students worked on their answers, as reported by the browser.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionattemptid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="User who worked on the question"/>
+        <FIELD NAME="contextid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Context of the activity"/>
+        <FIELD NAME="pageload" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false" COMMENT="Random name of the page view"/>
+        <FIELD NAME="seq" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Number of the step in the page view"/>
+        <FIELD NAME="eventtime" TYPE="int" LENGTH="15" NOTNULL="true" SEQUENCE="false" COMMENT="Time of the step in milliseconds"/>
+        <FIELD NAME="timereceived" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="When the server got the step"/>
+        <FIELD NAME="actiontype" TYPE="char" LENGTH="32" NOTNULL="true" SEQUENCE="false" COMMENT="open, change or leave"/>
+        <FIELD NAME="delta" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON with the change of the answer"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionattemptid" TYPE="foreign" FIELDS="questionattemptid" REFTABLE="question_attempts" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="contextid" TYPE="foreign" FIELDS="contextid" REFTABLE="context" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="step" UNIQUE="true" FIELDS="questionattemptid, pageload, seq"/>
+        <INDEX NAME="timereceived" UNIQUE="false" FIELDS="timereceived"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

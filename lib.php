@@ -24,7 +24,9 @@
  */
 
 use qtype_unichem\local\author;
+use qtype_unichem\local\recording\attempt_info;
 use qtype_unichem\local\variant\template;
+use qtype_unichem\output\replay;
 
 /**
  * Serve files of the question type. The question engine decides about access.
@@ -65,4 +67,22 @@ function qtype_unichem_output_fragment_variants(array $args): string {
         return $renderer->variant_errors(array_merge(...array_values($errors)));
     }
     return $renderer->variants(template::read($definition, $rules), clean_param($args['first'] ?? 1, PARAM_INT), 5);
+}
+
+/**
+ * Show the answer after a recorded step.
+ *
+ * @param array $args Context, and from the page attempt, the id of the question attempt, and step, the number of the step.
+ * @return string HTML.
+ */
+function qtype_unichem_output_fragment_replay(array $args): string {
+    global $CFG, $PAGE;
+    require_once($CFG->dirroot . '/question/engine/lib.php');
+    $attempt = attempt_info::find(clean_param($args['attempt'] ?? 0, PARAM_INT));
+    if ($attempt?->contextid !== (int)$args['context']->id || !$attempt->can_replay()) {
+        throw new required_capability_exception($args['context'], 'qtype/unichem:replay', 'nopermissions', '');
+    }
+    /** @var qtype_unichem_renderer $renderer */
+    $renderer = $PAGE->get_renderer('qtype_unichem');
+    return (new replay($attempt))->render_state($renderer, clean_param($args['step'] ?? 1, PARAM_INT));
 }

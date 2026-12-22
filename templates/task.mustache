@@ -1,39 +1,35 @@
 {{!
-    This file is part of Moodle - https://moodle.org/
-
-    Moodle is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    Moodle is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
-}}
-{{!
     @template qtype_unichem/task
 
     A chemistry task with its parts.
 
     Context variables required for this template:
+    * id - Element id.
     * reaction - Equation above the parts as HTML, possibly empty.
     * parts - Parts as HTML.
+    * recording - If the steps are recorded: attemptid (id of the question attempt) and prefix (start of the field names).
 
     Example context (json):
     {
+        "id": "uch-task1",
         "reaction": "HF(aq) ⇌ H<sup>+</sup>(aq) + F<sup>−</sup>(aq)",
-        "parts": ["<p>A table</p>"]
+        "parts": ["<p>A table</p>"],
+        "recording": {"attemptid": 12, "prefix": "q3:1_"}
     }
 }}
-<div class="uch-task">
+<div class="uch-task" id="{{id}}">
     {{#reaction}}
         <p class="uch-reaction" dir="ltr">{{{reaction}}}</p>
     {{/reaction}}
     {{#parts}}
         <div class="uch-part">{{{.}}}</div>
     {{/parts}}
+    {{#recording}}
+        <p class="small uch-recording">{{#str}}recordingnotice, qtype_unichem{{/str}}</p>
+        {{#js}}
+        require(['qtype_unichem/recorder'], function(Recorder) {
+            Recorder.init('{{id}}', {{attemptid}}, '{{prefix}}');
+        });
+        {{/js}}
+    {{/recording}}
 </div>

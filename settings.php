@@ -39,4 +39,17 @@ if ($ADMIN->fulltree) {
         new lang_string('settingenforcesigfigs_desc', 'qtype_unichem'),
         0
     ));
+    $settings->add(new admin_setting_configcheckbox(
+        'qtype_unichem/recording',
+        new lang_string('settingrecording', 'qtype_unichem'),
+        new lang_string('settingrecording_desc', 'qtype_unichem'),
+        0
+    ));
+    $settings->add(new admin_setting_configduration(
+        'qtype_unichem/recordingretention',
+        new lang_string('settingrecordingretention', 'qtype_unichem'),
+        new lang_string('settingrecordingretention_desc', 'qtype_unichem'),
+        180 * DAYSECS,
+        DAYSECS
+    ));
 }

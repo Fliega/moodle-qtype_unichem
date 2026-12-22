@@ -1,0 +1,95 @@
+{{!
+    @template qtype_unichem/replay
+
+    Recorded steps of an attempt, with the answer after one of them. Without JavaScript, the times are links to the steps.
+
+    Classes required for JS:
+    * uch-player - Controls, hidden until they work.
+    * uch-seek - Slider with the number of the step.
+    * uch-moment - What happened in the step that is shown.
+    * uch-state - The answer after this step.
+
+    Data attributes required for JS:
+    * data-uch-context - Id of the context.
+    * data-uch-attempt - Id of the question attempt.
+    * data-uch-prefix - Start of the field names.
+    * data-uch-go - Action of a button.
+    * data-uch-step - Number of a step.
+    * data-uch-field - Name of the field that changed, possibly empty.
+
+    Context variables required for this template:
+    * id - Element id.
+    * contextid - Id of the context.
+    * attemptid - Id of the question attempt.
+    * prefix - Start of the field names.
+    * questiontext - Question text as HTML.
+    * isfinished - Whether the attempt is finished.
+    * issame - Whether the steps lead to the submitted answer.
+    * hassteps - Whether there are steps.
+    * steps - Steps with number, time, text, late (delay as text, possibly empty), field, url and iscurrent.
+    * current - Number of the step that is shown.
+    * total - Number of steps.
+    * text - What happened in this step.
+    * state - The answer after this step as HTML.
+
+    Example context (json):
+    {
+        "id": "uch-replay1", "contextid": 5, "attemptid": 12, "prefix": "q3:1_", "questiontext": "<p>Find the pH.</p>",
+        "isfinished": true, "issame": true, "hassteps": true, "current": 1, "total": 1, "text": "pH: 2.68",
+        "state": "<p>A table</p>",
+        "steps": [{
+            "number": 1, "time": "1 October 2026, 10:00:05 AM", "text": "pH: 2.68", "late": "5 mins", "field": "c_ph",
+            "url": "https://example.com/replay.php?id=12&step=1", "iscurrent": true
+        }]
+    }
+}}
+<div class="uch-replay" id="{{id}}" data-uch-context="{{contextid}}" data-uch-attempt="{{attemptid}}" data-uch-prefix="{{prefix}}">
+    <p>{{#str}}replayhelp, qtype_unichem{{/str}}</p>
+    {{^hassteps}}
+        <div class="alert alert-info">{{#str}}replaynosteps, qtype_unichem{{/str}}</div>
+    {{/hassteps}}
+    {{#hassteps}}
+        {{#isfinished}}
+            {{#issame}}<div class="alert alert-success">{{#str}}replaysame, qtype_unichem{{/str}}</div>{{/issame}}
+            {{^issame}}<div class="alert alert-warning">{{#str}}replaydifferent, qtype_unichem{{/str}}</div>{{/issame}}
+        {{/isfinished}}
+        <div class="uch-player" hidden>
+            <button type="button" class="btn btn-secondary" data-uch-go="back">{{#str}}replayback, qtype_unichem{{/str}}</button>
+            <button type="button" class="btn btn-primary" data-uch-go="play" aria-pressed="false">
+                {{#str}}replayplay, qtype_unichem{{/str}}
+            </button>
+            <button type="button" class="btn btn-secondary" data-uch-go="on">{{#str}}replayon, qtype_unichem{{/str}}</button>
+            <label for="{{id}}_seek">{{#str}}replaystep, qtype_unichem{{/str}}</label>
+            <input type="range" class="form-range uch-seek" id="{{id}}_seek" min="1" max="{{total}}" value="{{current}}"
+                autocomplete="off">
+        </div>
+        <p role="status">
+            <strong>{{#str}}replaynumber, qtype_unichem, {"number": "<span class=\"uch-number\">{{current}}</span>", "total": {{total}} }{{/str}}</strong>
+            <span class="uch-moment">{{text}}</span>
+        </p>
+    {{/hassteps}}
+    <div class="que unichem">
+        <div class="formulation">
+            <div class="qtext">{{{questiontext}}}</div>
+            <div class="uch-state">{{{state}}}</div>
+        </div>
+    </div>
+    {{#hassteps}}
+        <h3>{{#str}}recordedsteps, qtype_unichem{{/str}}</h3>
+        <ol class="uch-steps" tabindex="0" aria-label="{{#str}}recordedsteps, qtype_unichem{{/str}}">
+            {{#steps}}
+                <li>
+                    <a href="{{url}}" data-uch-step="{{number}}" data-uch-field="{{field}}"
+                        {{#iscurrent}}aria-current="step"{{/iscurrent}}>{{time}}</a>
+                    <span class="uch-steptext">{{text}}</span>
+                    {{#late}}<em>{{#str}}steplate, qtype_unichem, {{late}}{{/str}}</em>{{/late}}
+                </li>
+            {{/steps}}
+        </ol>
+        {{#js}}
+        require(['qtype_unichem/replay'], function(Replay) {
+            Replay.init('{{id}}');
+        });
+        {{/js}}
+    {{/hassteps}}
+</div>

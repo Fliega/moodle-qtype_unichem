@@ -2,6 +2,13 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.10.0
+
+- The steps in which students work on an answer can be recorded, if the site turns it on. Students see a notice.
+- Replay of the recorded steps with a slider, a play button and a list, for users with the new capability `qtype/unichem:replay`.
+- Report of typical mistakes for each quiz, by group and with download.
+- Recorded steps are deleted after a time that the site can set. Privacy requests include them.
+
 ## 0.9.0
 
 - Random variants: students get different values, substances or structures in the same question. Values are drawn from ranges,

@@ -42,15 +42,18 @@ abstract class part_view {
      * Constructor.
      *
      * @param array $task Part of the task from the mode, without the key.
-     * @param \question_attempt $qa Question attempt.
+     * @param string $prefix Start of the names of the fields on the page.
+     * @param string[] $response Answer.
      * @param bool $readonly Whether the fields are locked.
      * @param result|null $result Result, if students may see which answers are right.
      */
     final public function __construct(
         /** @var array Part of the task from the mode. */
         protected readonly array $task,
-        /** @var \question_attempt Question attempt. */
-        private readonly \question_attempt $qa,
+        /** @var string Start of the names of the fields on the page. */
+        private readonly string $prefix,
+        /** @var array<string, string> Answer. */
+        private readonly array $response,
         /** @var bool Whether the fields are locked. */
         private readonly bool $readonly,
         /** @var result|null Result, if it may be shown. */
@@ -91,12 +94,12 @@ abstract class part_view {
      * @return array
      */
     protected function export_input(string $field, string $id): array {
-        $name = $this->qa->get_qt_field_name($field);
+        $name = $this->prefix . $field;
         $item = $this->get_item($id);
         return [
             'name' => $name,
             'id' => $name . '_id',
-            'value' => (string)$this->qa->get_last_qt_var($field, ''),
+            'value' => $this->response[$field] ?? '',
             'readonly' => $this->readonly,
             'stateclass' => $item === null
                 ? '' : \question_state::graded_state_for_fraction($item->fraction)->get_feedback_class(),
