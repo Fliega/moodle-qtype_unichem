@@ -26,6 +26,7 @@
 use qtype_unichem\output\canvas;
 use qtype_unichem\output\formula;
 use qtype_unichem\output\part_view;
+use qtype_unichem\output\plot;
 
 /**
  * Shows the task, the result of each part and the key, as far as the review options allow.
@@ -89,7 +90,11 @@ class qtype_unichem_renderer extends qtype_renderer {
                 (int)$question->canvaswidth,
                 (int)$question->canvasheight
             ) : null;
-            $items[] = ['label' => formula::to_html($key['label']), 'answer' => $answer, 'canvas' => $canvas];
+            $plot = isset($key['plot'])
+                ? plot::export_titration(html_writer::random_id('uch-key'), $key['plot'], $key['plot']['unit']) : null;
+            $items[] = [
+                'label' => formula::to_html($key['label']), 'answer' => $answer, 'canvas' => $canvas, 'plot' => $plot,
+            ];
         }
         return $this->render_from_template('qtype_unichem/key', ['items' => $items]);
     }

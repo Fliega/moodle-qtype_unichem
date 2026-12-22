@@ -20,11 +20,12 @@
     The right answers.
 
     Context variables required for this template:
-    * items - Parts with label and answer, both HTML, and canvas, data of the template qtype_unichem/canvas or null.
+    * items - Parts with label and answer, both HTML, and data of the templates
+      qtype_unichem/canvas and qtype_unichem/plot, each null if there is none.
 
     Example context (json):
     {
-        "items": [{"label": "pH", "answer": "2.68", "canvas": null}]
+        "items": [{"label": "pH", "answer": "2.68", "canvas": null, "plot": null}]
     }
 }}
 <p>{{#str}}rightanswers, qtype_unichem{{/str}}</p>
@@ -40,6 +41,14 @@
                 });
                 {{/js}}
             {{/canvas}}
+            {{#plot}}
+                {{> qtype_unichem/plot }}
+                {{#js}}
+                require(['qtype_unichem/plot', 'core/notification'], function(Plot, Notification) {
+                    Plot.init('{{id}}').catch(Notification.exception);
+                });
+                {{/js}}
+            {{/plot}}
         </li>
     {{/items}}
 </ul>

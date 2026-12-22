@@ -119,6 +119,17 @@ class qtype_unichem_edit_form extends question_edit_form {
                     'label' => get_string('drawmechanisms', 'qtype_unichem'),
                     'definition' => definition::mechanism_starter()->to_json(),
                 ],
+                [
+                    'mode' => 'spectroscopy',
+                    'label' => get_string('assignspectra', 'qtype_unichem'),
+                    'definition' => definition::spectroscopy_starter()->to_json(),
+                ],
+                [
+                    // Both have the same mode, so this one can always be chosen.
+                    'mode' => '',
+                    'label' => get_string('readtitrations', 'qtype_unichem'),
+                    'definition' => definition::titration_starter()->to_json(),
+                ],
             ],
             'canvas' => canvas::export(
                 'uch-key-canvas',

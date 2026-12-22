@@ -1,0 +1,109 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_unichem/titration_task
+
+    Titration curve, or only its axes, with points that students find.
+
+    Data attributes required for JS:
+    * data-uch-point - Number of the point that a row belongs to.
+    * data-uch-given - Volume that is given.
+    * data-uch-kind - What a cell holds: volume or value.
+
+    Context variables required for this template:
+    * id - Element id.
+    * name - Text above the curve as HTML, possibly empty.
+    * plot - Data of the template qtype_unichem/plot.
+    * valuename - Name of the value on the vertical axis.
+    * hasrows - Whether there is a table with values of the curve.
+    * rows - Values of the curve with volume and value.
+    * points - Points with number, label, given (volume, possibly empty), icon (HTML) and the fields volume and value, data of the
+      template qtype_unichem/quantity_input with label, or null.
+
+    Example context (json):
+    {
+        "id": "uch-titration1", "name": "Acetic acid", "valuename": "pH", "hasrows": true,
+        "plot": {
+            "id": "uch-plot1", "label": "Titration curve", "width": 800, "height": 420,
+            "config": "{\"kind\":\"curve\",\"axis\":[0,50],\"range\":[0,14],\"points\":[],\"width\":800,\"height\":420}",
+            "haszoom": false, "buttons": []
+        },
+        "rows": [{"volume": "0", "value": "2.88"}],
+        "points": [{
+            "number": 1, "label": "Start", "given": "0", "icon": "", "volume": null,
+            "value": {
+                "name": "q1:1_tt_a_y", "id": "q1:1_tt_a_y_id", "label": "Start, pH", "value": "", "readonly": false, "unit": "",
+                "needsunit": false, "stateclass": "", "icon": ""
+            }
+        }]
+    }
+}}
+<div class="uch-titration" id="{{id}}">
+    {{#name}}<p><strong>{{{name}}}</strong></p>{{/name}}
+    {{#plot}}{{> qtype_unichem/plot }}{{/plot}}
+    {{#hasrows}}
+        <details class="small">
+            <summary>{{#str}}curvevalues, qtype_unichem{{/str}}</summary>
+            <table class="table table-sm uch-table">
+                <thead>
+                    <tr><th scope="col">{{#str}}titrantvolume, qtype_unichem{{/str}}</th><th scope="col">{{valuename}}</th></tr>
+                </thead>
+                <tbody>
+                    {{#rows}}<tr><td>{{volume}}</td><td>{{value}}</td></tr>{{/rows}}
+                </tbody>
+            </table>
+        </details>
+    {{/hasrows}}
+    <p class="small">{{#str}}titrationhelp, qtype_unichem{{/str}}</p>
+    <div class="table-responsive">
+        <table class="table table-bordered uch-table">
+            <caption class="accesshide">{{#str}}tablecaption, qtype_unichem{{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}point, qtype_unichem{{/str}}</th>
+                    <th scope="col">{{#str}}titrantvolume, qtype_unichem{{/str}}</th>
+                    <th scope="col">{{valuename}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#points}}
+                    <tr data-uch-point="{{number}}" data-uch-given="{{given}}">
+                        <th scope="row">{{number}}. {{label}} {{{icon}}}</th>
+                        <td data-uch-kind="volume">
+                            {{#volume}}
+                                <label class="accesshide" for="{{id}}">{{label}}</label>
+                                {{> qtype_unichem/quantity_input }}
+                            {{/volume}}
+                            {{^volume}}{{given}} mL{{/volume}}
+                        </td>
+                        <td data-uch-kind="value">
+                            {{#value}}
+                                <label class="accesshide" for="{{id}}">{{label}}</label>
+                                {{> qtype_unichem/quantity_input }}
+                            {{/value}}
+                        </td>
+                    </tr>
+                {{/points}}
+            </tbody>
+        </table>
+    </div>
+</div>
+{{#js}}
+require(['qtype_unichem/titration', 'core/notification'], function(Titration, Notification) {
+    Titration.init('{{id}}').catch(Notification.exception);
+});
+{{/js}}

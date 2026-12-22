@@ -85,6 +85,8 @@ export class StructureView {
         this.svg = svg;
         this.valences = valences;
         this.warn = warn;
+        this.hasNumbers = false;
+        this.marks = [];
     }
 
     /**
@@ -98,7 +100,8 @@ export class StructureView {
     show(structure, focus = null, partner = null, preview = null) {
         this.structure = structure;
         this.labels = new Map(structure.atoms.map((atom) => [atom, this.getLabel(atom)]));
-        const parts = [];
+        const parts = this.marks.map((number) => structure.atoms[number - 1]).filter(Boolean)
+            .map((atom) => make('circle', {cx: atom.x, cy: atom.y, r: 14, 'class': 'uch-mark'}));
         if (focus) {
             parts.push(this.drawFocus(focus, 'uch-focus'));
         }
@@ -107,6 +110,9 @@ export class StructureView {
         }
         structure.bonds.forEach((bond) => parts.push(...this.drawBond(bond)));
         structure.atoms.forEach((atom) => parts.push(...this.drawAtom(atom)));
+        if (this.hasNumbers) {
+            structure.atoms.forEach((atom) => parts.push(this.drawNumber(atom)));
+        }
         structure.arrows.forEach((arrow) => parts.push(this.drawArrow(arrow, 'uch-arrow')));
         if (preview) {
             parts.push(preview.source
@@ -257,6 +263,27 @@ export class StructureView {
             .filter((other) => other !== bond.from && other !== bond.to)
             .reduce((sum, other) => sum + Math.sign(Math.round(100 * Math.sin(getAngle(atom, other) - angle))), 0);
         return Math.sign(count(bond.from) + count(bond.to));
+    }
+
+    /**
+     * Draw the number of an atom, on the side with the most room.
+     *
+     * @param {Object} atom Atom.
+     * @returns {SVGElement}
+     */
+    drawNumber(atom) {
+        const label = this.labels.get(atom);
+        const taken = this.structure.getNeighbours(atom).map((other) => getAngle(atom, other));
+        if (label?.hydrogens) {
+            taken.push(SIDES.find(({name}) => name === label.side).angle);
+        }
+        const angles = Array.from({length: 16}, (value, index) => index * Math.PI / 8 - Math.PI / 2);
+        // The closest direction that is taken, as a cosine: the smaller, the more room.
+        const getCrowding = (angle) => Math.max(-1, ...taken.map((other) => Math.cos(angle - other)));
+        const best = angles.reduce((one, other) => (getCrowding(other) < getCrowding(one) - 1e-6 ? other : one));
+        // Outside the circle around a chosen atom.
+        const {x, y} = move(atom, best, 23);
+        return make('text', {x, y: y + 4, 'text-anchor': 'middle', 'class': 'uch-number'}, this.structure.getNumber(atom));
     }
 
     /**

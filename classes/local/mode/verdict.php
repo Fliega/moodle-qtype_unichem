@@ -90,6 +90,18 @@ enum verdict: string implements possible_result {
     // Other wrong arrows.
     case ARROWS = 'arrows';
 
+    // Atoms that do not cause the peak.
+    case ATOMS = 'atoms';
+
+    // Not atoms of the structure.
+    case NOATOMS = 'noatoms';
+
+    // Right volume, wrong value.
+    case ONLYVOLUME = 'onlyvolume';
+
+    // Right value, wrong volume.
+    case ONLYVALUE = 'onlyvalue';
+
     // Wrong.
     case INCORRECT = 'incorrect';
 
@@ -109,7 +121,8 @@ enum verdict: string implements possible_result {
         return match ($this) {
             self::CORRECT, self::CARRIED => 1.0,
             self::MULTIPLE => 0.8,
-            self::PARTIAL, self::POSSIBLE, self::ENANTIOMER, self::STEREOMISSING, self::STEREO, self::ARROWHEADS => 0.5,
+            self::PARTIAL, self::POSSIBLE, self::ENANTIOMER, self::STEREOMISSING, self::STEREO, self::ARROWHEADS,
+            self::ONLYVOLUME, self::ONLYVALUE => 0.5,
             default => 0.0,
         };
     }

@@ -1,0 +1,61 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_unichem/plot
+
+    Diagram of a spectrum or a curve. The module qtype_unichem/plot draws it; the caller starts it.
+
+    Classes required for JS:
+    * uch-plotstatus - Announcements.
+
+    Data attributes required for JS:
+    * data-uch-plot - Picture and its settings as JSON.
+    * data-uch-zoom - Action of a button.
+
+    Context variables required for this template:
+    * id - Element id.
+    * label - Description for screen readers.
+    * width - Width.
+    * height - Height.
+    * config - Picture and its settings as JSON.
+    * haszoom - Whether a part of the picture can be made larger.
+    * buttons - Buttons with action, label and path of the icon.
+
+    Example context (json):
+    {
+        "id": "uch-plot1", "label": "Infrared spectrum", "width": 800, "height": 320,
+        "config": "{\"kind\":\"bands\",\"axis\":[4000,500],\"lines\":[],\"labels\":[],\"width\":800,\"height\":320}",
+        "haszoom": true,
+        "buttons": [{"action": "in", "label": "Zoom in", "path": "M5 9H13"}]
+    }
+}}
+<div class="uch-plot" id="{{id}}" data-uch-plot="{{config}}">
+    {{#haszoom}}
+        <div class="uch-plottools" role="group" aria-label="{{#str}}plottools, qtype_unichem{{/str}}">
+            {{#buttons}}
+                <button type="button" class="btn btn-secondary btn-sm uch-tool" title="{{label}}" aria-label="{{label}}"
+                    data-uch-zoom="{{action}}">
+                    <svg class="uch-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="{{path}}"></path></svg>
+                </button>
+            {{/buttons}}
+        </div>
+    {{/haszoom}}
+    <svg class="uch-diagram" viewBox="0 0 {{width}} {{height}}" width="{{width}}" height="{{height}}" role="img"
+        aria-label="{{label}}" focusable="false"></svg>
+    <div class="uch-plotstatus small" role="status"></div>
+    <noscript>{{#str}}plotneedsjavascript, qtype_unichem{{/str}}</noscript>
+</div>

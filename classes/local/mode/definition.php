@@ -35,6 +35,7 @@ final class definition {
     /** @var array<string, class-string<mode_base>> Modes that can be used. */
     private const MODES = [
         'stoichiometry' => stoichiometry_mode::class, 'structure' => structure_mode::class, 'mechanism' => mechanism_mode::class,
+        'spectroscopy' => spectroscopy_mode::class,
     ];
 
     /**
@@ -152,6 +153,48 @@ final class definition {
                     'misconceptions' => [
                         ['code' => 'RETENTION', 'structure' => 'C[C@@H](O)CC', 'feedback' => $text('retention')],
                     ],
+                ],
+            ],
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * A small working example of an NMR spectrum.
+     *
+     * @return self
+     */
+    public static function spectroscopy_starter(): self {
+        $peak = static fn(string $id, float $position, string $multiplicity, int $integration, int $atom): array => [
+            'peak_id' => $id, 'position' => $position, 'multiplicity' => $multiplicity, 'j_hz' => $multiplicity === 's' ? 0 : 7.1,
+            'integration' => $integration, 'atoms' => [$atom], 'weight' => 1, 'feedback' => '',
+        ];
+        return self::from_json(json_encode([
+            'mode' => 'spectroscopy',
+            'spectra' => [[
+                'type' => '1H_NMR', 'frequency_mhz' => 400, 'solvent' => 'CDCl3', 'molecular_formula' => 'C4H8O2',
+                'structure' => 'CCOC(=O)C',
+                'peaks' => [$peak('p1', 4.12, 'q', 2, 2), $peak('p2', 2.04, 's', 3, 6), $peak('p3', 1.26, 't', 3, 1)],
+            ]],
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * A small working example of a titration.
+     *
+     * @return self
+     */
+    public static function titration_starter(): self {
+        return self::from_json(json_encode([
+            'mode' => 'spectroscopy',
+            'titration' => [
+                'type' => 'acid_base',
+                'analyte' => ['kind' => 'acid', 'pka' => [4.76], 'concentration' => 0.1, 'volume_ml' => 25],
+                'titrant' => ['concentration' => 0.1],
+                'max_volume_ml' => 50,
+                'show_curve' => true,
+                'points' => [
+                    ['point_id' => 'half', 'at' => 'half_equivalence', 'weight' => 1, 'feedback' => ''],
+                    ['point_id' => 'eq', 'at' => 'equivalence', 'weight' => 1, 'feedback' => ''],
                 ],
             ],
         ], JSON_THROW_ON_ERROR));

@@ -25,8 +25,11 @@ use qtype_unichem\output\drawing_view;
 use qtype_unichem\output\equation_task;
 use qtype_unichem\output\lewis_task;
 use qtype_unichem\output\part_view;
+use qtype_unichem\output\plot;
 use qtype_unichem\output\quantity_task;
+use qtype_unichem\output\spectra_task;
 use qtype_unichem\output\steps_task;
+use qtype_unichem\output\titration_task;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -46,6 +49,9 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
 #[CoversClass(drawing_view::class)]
 #[CoversClass(steps_task::class)]
 #[CoversClass(canvas::class)]
+#[CoversClass(spectra_task::class)]
+#[CoversClass(titration_task::class)]
+#[CoversClass(plot::class)]
 /**
  * Tests that answer a question through the question engine.
  *
@@ -63,6 +69,9 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
  * @covers     \qtype_unichem\output\drawing_view
  * @covers     \qtype_unichem\output\steps_task
  * @covers     \qtype_unichem\output\canvas
+ * @covers     \qtype_unichem\output\spectra_task
+ * @covers     \qtype_unichem\output\titration_task
+ * @covers     \qtype_unichem\output\plot
  */
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     /**
@@ -276,6 +285,45 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->assertSame('m_RETENTION', $classified->responseclassid);
         $possible = \question_bank::get_qtype('unichem')->get_possible_responses(\question_bank::load_question_data($question->id));
         $this->assertSame('Typical mistake: RETENTION', $possible['_step2']['m_RETENTION']->responseclass);
+    }
+
+    public function test_spectra(): void {
+        $question = $this->make_question('spectra');
+        $this->start_attempt_at_question($question, 'deferredfeedback', 4);
+        $this->render();
+        $this->assertStringContainsString('1H NMR (400 MHz, CDCl3)', $this->currentoutput);
+        $this->assertStringContainsString('C<sub>4</sub>H<sub>8</sub>O<sub>2</sub>', $this->currentoutput);
+        $this->assertStringContainsString('Atoms, 1H NMR, peak B at 2.04 ppm', $this->currentoutput);
+        $this->assertStringContainsString('q, J = 7.1 Hz', $this->currentoutput);
+        $this->assertStringNotContainsString('Typical of esters', $this->currentoutput);
+        $right = $question->get_correct_response();
+        $this->process_submission(['pk2_co' => 'C9'] + $right);
+        $this->check_current_state(\question_state::$invalid);
+        $this->process_submission(['pk2_co' => 'C4, O3'] + $right);
+        $this->check_current_state(\question_state::$complete);
+        $this->finish();
+        $this->check_current_mark(3);
+        $this->render();
+        $this->assertStringContainsString('Not the right atoms', $this->currentoutput);
+        $this->assertStringContainsString('Typical of esters.', $this->currentoutput);
+        $this->assertStringContainsString('C4, O5', $this->currentoutput);
+    }
+
+    public function test_titration(): void {
+        $question = $this->make_question('titration');
+        $this->start_attempt_at_question($question, 'deferredfeedback', 2);
+        $this->render();
+        $this->assertStringContainsString('Half-equivalence point, volume', $this->currentoutput);
+        $this->assertStringContainsString('Values of the curve', $this->currentoutput);
+        $this->assertStringNotContainsString('4.76}', $this->currentoutput);
+        $this->process_submission(['tt_half_v' => '12.5', 'tt_half_y' => '4.8', 'tt_eq_v' => '25', 'tt_eq_y' => '7']);
+        $this->check_current_state(\question_state::$complete);
+        $this->finish();
+        $this->check_current_mark(1.5);
+        $this->render();
+        $this->assertStringContainsString('The volume is right, the other value is not', $this->currentoutput);
+        $this->assertStringContainsString('25 mL, pH 8.73', $this->currentoutput);
+        $this->assertStringContainsString('&quot;marks&quot;', $this->currentoutput);
     }
 
     public function test_regrade_needs_the_same_fields(): void {

@@ -33,7 +33,7 @@ import {init as initCanvas} from 'qtype_unichem/canvas';
 const INITIAL = 'initial_canvas';
 
 /** @type {Object<string, string>} Part of the definition with the drawings, by mode. */
-const PARTS = {structure: 'drawing', mechanism: 'steps'};
+const PARTS = {structure: 'drawing', mechanism: 'steps', spectroscopy: 'spectra'};
 
 /**
  * Connects the drawing area with the definition.
@@ -71,7 +71,7 @@ class KeyEditor {
     /**
      * The definition.
      *
-     * @returns {Object|null} Null if it has no structures to draw.
+     * @returns {Object|null} Null if there is nothing to draw or import.
      */
     parse() {
         try {
@@ -111,11 +111,21 @@ class KeyEditor {
      */
     listSlots(data) {
         const part = data[PARTS[data.mode]];
-        const step = this.texts[3];
-        this.slots = data.mode === 'structure'
-            ? this.getSlots(part, ['drawing'], '')
-            : (Array.isArray(part) ? part : []).flatMap((item, index) =>
+        const items = Array.isArray(part) ? part : [];
+        const [, , , step, spectrum] = this.texts;
+        if (data.mode === 'mechanism') {
+            this.slots = items.flatMap((item, index) =>
                 this.getSlots(item, ['steps', index], step.replace('{number}', index + 1) + ': '));
+        } else {
+            this.slots = data.drawing || data.mode === 'structure' ? this.getSlots(data.drawing, ['drawing'], '') : [];
+        }
+        if (data.mode === 'spectroscopy') {
+            this.slots.push(...items.map((item, index) =>
+                ({name: spectrum.replace('{number}', index + 1), path: ['spectra', index, 'structure']})));
+        }
+        ['.uch-target-choice', '.uch-target-canvas'].forEach((name) => {
+            this.root.querySelector(name).hidden = !this.slots.length;
+        });
         const chosen = this.target.value;
         this.target.replaceChildren(...this.slots.map(({name, path}) => new Option(name, path.join(' '))));
         if (this.slots.some(({path}) => path.join(' ') === chosen)) {
@@ -149,6 +159,7 @@ class KeyEditor {
         }
         this.listSlots(data);
         this.canvas.allowArrows(data.mode === 'mechanism');
+        this.canvas.showNumbers(data.mode === 'spectroscopy');
         const value = this.getPath().reduce((item, key) => item?.[key], data);
         this.load('');
         if (value && typeof value === 'string') {
@@ -183,7 +194,9 @@ class KeyEditor {
             item[key] = item[key] ?? (key === 'structures' ? [] : {});
             return item[key];
         }, data);
-        if (last === INITIAL && !drawing.atoms.length) {
+        // Both are optional. The structure of a typical mistake is not.
+        const isOptional = last === INITIAL || path[0] === 'spectra';
+        if (isOptional && !drawing.atoms.length) {
             delete parent[last];
         } else {
             parent[last] = drawing;
@@ -238,8 +251,37 @@ class KeyEditor {
      * @returns {Promise<void>}
      */
     async importText() {
-        if (this.source.value.trim() && await this.fetch(this.source.value)) {
+        if (this.source.value.trim().startsWith('##')) {
+            await this.importSpectrum(this.source.value);
+        } else if (this.source.value.trim() && await this.fetch(this.source.value)) {
             this.canvas.setValue(this.canvas.structure.toJson());
+        }
+    }
+
+    /**
+     * Have the server read a spectrum and add it to the definition.
+     *
+     * @param {string} text Contents of a JCAMP-DX file.
+     * @returns {Promise<void>}
+     */
+    async importSpectrum(text) {
+        const pending = new Pending('qtype_unichem/key_editor');
+        try {
+            const args = {contextid: Number(this.root.dataset.uchContext), text};
+            const result = await Ajax.call([{methodname: 'qtype_unichem_read_spectrum', args}])[0];
+            const data = this.parse();
+            if (result.error || data?.mode !== 'spectroscopy') {
+                this.showError(result.error || this.texts[5]);
+                return;
+            }
+            data.spectra = [...(Array.isArray(data.spectra) ? data.spectra : []), JSON.parse(result.spectrum)];
+            this.source.value = '';
+            this.setDefinition(JSON.stringify(data, null, 4));
+            await this.read();
+        } catch (error) {
+            Notification.exception(error);
+        } finally {
+            pending.resolve();
         }
     }
 
@@ -301,6 +343,8 @@ export const init = async(id, canvasid) => {
         {key: 'startingdrawing', component: 'qtype_unichem'},
         {key: 'misconception', component: 'qtype_unichem', param: '{code}'},
         {key: 'stepnumber', component: 'qtype_unichem', param: '{number}'},
+        {key: 'spectrumstructure', component: 'qtype_unichem', param: '{number}'},
+        {key: 'spectrumneedsmode', component: 'qtype_unichem'},
     ]);
     if (root && canvas) {
         new KeyEditor(root, canvas, texts);

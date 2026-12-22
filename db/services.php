@@ -26,6 +26,13 @@
 defined('MOODLE_INTERNAL') || die();
 
 $functions = [
+    'qtype_unichem_read_spectrum' => [
+        'classname' => \qtype_unichem\external\read_spectrum::class,
+        'description' => 'Reads a spectrum from a JCAMP-DX file.',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'moodle/question:add',
+    ],
     'qtype_unichem_read_structure' => [
         'classname' => \qtype_unichem\external\read_structure::class,
         'description' => 'Draws the structure of SMILES or a MOL file.',

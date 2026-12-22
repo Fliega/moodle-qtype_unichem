@@ -124,12 +124,14 @@ export class Canvas {
         this.status = root.querySelector('.uch-status');
         this.valences = new Valences(this.config.elements);
         this.view = new StructureView(this.svg, this.valences, this.config.warn);
+        this.view.hasNumbers = this.config.numbers;
         this.tool = this.config.locked ? 'arrow:full' : 'bond:1';
         this.focus = null;
         this.partner = null;
         this.drag = null;
         this.preview = null;
         this.draft = null;
+        this.onChoice = null;
 
         let value = this.input.value;
         if (!this.config.readonly) {
@@ -751,7 +753,11 @@ export class Canvas {
             return true;
         }
         if (this.config.readonly) {
-            return false;
+            const isChosen = Boolean(this.onChoice && this.focus) && ['Enter', ' '].includes(key);
+            if (isChosen) {
+                this.onChoice(this.focus);
+            }
+            return isChosen;
         }
         if (key === 'Escape' && this.partner) {
             this.partner = null;
@@ -886,6 +892,43 @@ export class Canvas {
             button.classList.toggle('active', isActive);
             button.setAttribute('aria-pressed', String(isActive));
         });
+    }
+
+    /**
+     * Let people choose atoms and bonds of a drawing that cannot be changed.
+     *
+     * @param {Function} onChoice Called with the atom or bond.
+     */
+    listenForChoice(onChoice) {
+        this.onChoice = onChoice;
+        this.root.classList.add('uch-choosing');
+        this.svg.addEventListener('click', (event) => {
+            const item = this.getItem(this.getPointer(event));
+            if (item) {
+                this.focus = item;
+                onChoice(item);
+            }
+        });
+    }
+
+    /**
+     * Mark some atoms.
+     *
+     * @param {number[]} numbers Numbers of the atoms.
+     */
+    setMarks(numbers) {
+        this.view.marks = numbers;
+        this.show();
+    }
+
+    /**
+     * Show the numbers of the atoms or not.
+     *
+     * @param {boolean} isShown Whether they are shown.
+     */
+    showNumbers(isShown) {
+        this.view.hasNumbers = isShown;
+        this.show();
     }
 
     /**

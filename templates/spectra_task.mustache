@@ -1,0 +1,111 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_unichem/spectra_task
+
+    Spectra with a table of their peaks, some of which students assign to atoms.
+
+    Data attributes required for JS:
+    * data-uch-letter - Letter of the peak that a row belongs to.
+
+    Context variables required for this template:
+    * spectra - Spectra with id, title, name and formula (HTML, possibly empty), help (possibly empty), unit, plot (data of
+      qtype_unichem/plot), canvas (data of qtype_unichem/canvas or null), haspeaks, hasfields, hasmultiplicity, hasintegration,
+      hasintensity and peaks. A peak has letter, position, multiplicity, integration, intensity and input, null if it is not
+      asked for.
+
+    Example context (json):
+    {
+        "spectra": [
+            {
+                "id": "uch-spectrum1", "title": "Proton NMR (400 MHz, CDCl3)", "name": "", "formula": "C<sub>2</sub>H<sub>6</sub>O",
+                "help": "Enter the atoms.", "unit": "ppm",
+                "plot": {
+                    "id": "uch-plot1", "label": "Proton NMR spectrum", "width": 800, "height": 320,
+                    "config": "{\"kind\":\"lines\",\"axis\":[10,0],\"lines\":[],\"labels\":[],\"width\":800,\"height\":320}",
+                    "haszoom": true, "buttons": [{"action": "in", "label": "Zoom in", "path": "M5 9H13"}]
+                },
+                "canvas": null, "haspeaks": true, "hasfields": true, "hasmultiplicity": true, "hasintegration": true,
+                "hasintensity": false,
+                "peaks": [
+                    {
+                        "letter": "A", "position": "3.69", "multiplicity": "q, J = 7 Hz", "integration": "2", "intensity": "",
+                        "input": {
+                            "name": "q1:1_pk1_p1", "id": "q1:1_pk1_p1_id", "label": "Atoms, peak A at 3.69 ppm", "value": "C2",
+                            "readonly": false, "stateclass": "", "icon": ""
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+}}
+{{#spectra}}
+    <div class="uch-spectrum" id="{{id}}">
+        <p><strong>{{title}}</strong>{{#name}} {{{name}}}{{/name}}</p>
+        {{#formula}}<p>{{#str}}molecularformula, qtype_unichem{{/str}} <span dir="ltr">{{{formula}}}</span></p>{{/formula}}
+        {{#plot}}{{> qtype_unichem/plot }}{{/plot}}
+        {{#canvas}}{{> qtype_unichem/canvas }}{{/canvas}}
+        {{#help}}<p class="small" id="{{id}}-help">{{help}}</p>{{/help}}
+        {{#haspeaks}}
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm uch-table">
+                    <caption class="accesshide">{{#str}}peakscaption, qtype_unichem{{/str}}</caption>
+                    <thead>
+                        <tr>
+                            {{#hasfields}}<th scope="col">{{#str}}peak, qtype_unichem{{/str}}</th>{{/hasfields}}
+                            <th scope="col">{{unit}}</th>
+                            {{#hasmultiplicity}}<th scope="col">{{#str}}multiplicity, qtype_unichem{{/str}}</th>{{/hasmultiplicity}}
+                            {{#hasintegration}}<th scope="col">{{#str}}integration, qtype_unichem{{/str}}</th>{{/hasintegration}}
+                            {{#hasintensity}}<th scope="col">{{#str}}relativeintensity, qtype_unichem{{/str}}</th>{{/hasintensity}}
+                            {{#hasfields}}<th scope="col">{{#str}}atoms, qtype_unichem{{/str}}</th>{{/hasfields}}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#peaks}}
+                            <tr {{#input}}data-uch-letter="{{letter}}"{{/input}}>
+                                {{#hasfields}}<td>{{letter}}</td>{{/hasfields}}
+                                <td>{{position}}</td>
+                                {{#hasmultiplicity}}<td>{{multiplicity}}</td>{{/hasmultiplicity}}
+                                {{#hasintegration}}<td>{{integration}}</td>{{/hasintegration}}
+                                {{#hasintensity}}<td>{{intensity}}</td>{{/hasintensity}}
+                                {{#hasfields}}
+                                    <td>
+                                        {{#input}}
+                                            <label class="accesshide" for="{{id}}">{{label}}</label>
+                                            <span class="uch-field">
+                                                <input type="text" class="form-control {{stateclass}}" name="{{name}}"
+                                                    id="{{id}}" value="{{value}}" size="12" maxlength="200" autocomplete="off"
+                                                    spellcheck="false" autocapitalize="off" {{#readonly}}readonly{{/readonly}}>
+                                                {{{icon}}}
+                                            </span>
+                                        {{/input}}
+                                    </td>
+                                {{/hasfields}}
+                            </tr>
+                        {{/peaks}}
+                    </tbody>
+                </table>
+            </div>
+        {{/haspeaks}}
+    </div>
+    {{#js}}
+    require(['qtype_unichem/assignment', 'core/notification'], function(Assignment, Notification) {
+        Assignment.init('{{id}}').catch(Notification.exception);
+    });
+    {{/js}}
+{{/spectra}}

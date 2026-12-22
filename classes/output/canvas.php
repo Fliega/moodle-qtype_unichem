@@ -106,6 +106,7 @@ final class canvas {
      * @param bool $warn Whether atoms with too many bonds are marked.
      * @param string $initial Drawing to start with as JSON, possibly empty.
      * @param string $tools What can be drawn, a constant of {@see step}.
+     * @param bool $numbers Whether the numbers of the atoms are shown.
      * @return array
      */
     public static function export(
@@ -119,10 +120,12 @@ final class canvas {
         bool $warn = false,
         string $initial = '',
         string $tools = step::STRUCTURE,
+        bool $numbers = false,
     ): array {
         $config = [
             'width' => $width, 'height' => $height, 'readonly' => $readonly, 'warn' => $warn, 'initial' => $initial,
             'elements' => valence::export(), 'arrows' => $tools !== step::STRUCTURE, 'locked' => $tools === step::ARROWS,
+            'numbers' => $numbers,
         ];
         return [
             'id' => $id,

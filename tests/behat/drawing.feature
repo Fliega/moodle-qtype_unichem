@@ -64,10 +64,10 @@ Feature: Draw structures
   Scenario: Draw the right structure on the editing form
     Given I am on the "Butanol" "core_question > edit" page logged in as "teacher"
     And the ".uch-keyeditor" "css_element" should meet accessibility standards
-    When I set the field "SMILES or contents of a MOL file (V2000)" to "C("
+    When I set the field "SMILES, or contents of a MOL file (V2000) or a JCAMP-DX file with a spectrum" to "C("
     And I press "Import"
     Then I should see "The SMILES cannot be read."
-    And I set the field "SMILES or contents of a MOL file (V2000)" to "CCN"
+    And I set the field "SMILES, or contents of a MOL file (V2000) or a JCAMP-DX file with a spectrum" to "CCN"
     And I press "Import"
     And I should not see "The SMILES cannot be read."
     And I set the field "Question name" to "New structure"

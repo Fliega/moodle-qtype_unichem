@@ -5,8 +5,8 @@
 ![License GPL v3 or later](https://img.shields.io/badge/license-GPL%20v3%2B-blue)
 [![Moodle Plugin CI](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml)
 
-A Moodle question type for university chemistry. This early version covers structures, mechanisms, syntheses, ICE tables,
-calculations with units, balancing equations and Lewis structures; see the roadmap for the other task types. Everything runs on
+A Moodle question type for university chemistry. This early version covers structures, mechanisms, syntheses, spectra,
+titration curves, ICE tables, calculations with units, balancing equations and Lewis structures; see the roadmap for the other task types. Everything runs on
 your Moodle server, without external services.
 
 ## What it does
@@ -23,6 +23,9 @@ your Moodle server, without external services.
   turned or where the double bonds of a benzene ring are. Stereochemistry can count.
 - **Mechanisms and syntheses:** students draw curved arrows, products and intermediates in several steps. In a synthesis, a
   step can count as right if it follows from a wrong structure in the step before.
+- **Spectra:** students assign the peaks of NMR, IR and mass spectra to the atoms of a structure, or find the structure.
+  Atoms that are equivalent by symmetry count as the same. Authors can import JCAMP-DX files.
+- **Titration curves:** students read pH or potential and volume from a calculated curve, or work them out without it.
 - **Typical mistakes:** authors name mistakes and give each its own feedback. The quiz statistics show how often they occur.
 - **Unsent work:** a drawing that did not reach the server comes back after a reload in the same browser tab.
 - **Partial marks:** every cell has a weight and its own feedback. Wrong answers can cost marks.
@@ -34,7 +37,7 @@ A question is described in JSON. New questions start with a working example.
 
 | Property | Meaning |
 | --- | --- |
-| `mode` | `stoichiometry` for the parts below, `structure` for [structures to draw](#structures-to-draw), `mechanism` for [mechanisms and syntheses](#mechanisms-and-syntheses) |
+| `mode` | `stoichiometry` for the parts below, `structure` for [structures to draw](#structures-to-draw), `mechanism` for [mechanisms and syntheses](#mechanisms-and-syntheses), `spectroscopy` for [spectra and titration curves](#spectra-and-titration-curves) |
 | `reaction_display` | Equation above the task. Write charges with a caret, as in `SO4^2-`. |
 | `ice_table_cells` | List of up to 100 cells |
 | `equation` | Equation to balance |
@@ -164,6 +167,75 @@ makes of the student's own structure, up to 60 atoms. The setting *Check answers
 
 These are textbook rules for common functional groups. The form refuses a `transform` that does not lead to the right structure.
 
+### Spectra and titration curves
+
+The mode `spectroscopy` has up to 6 `spectra`, a `titration`, or both. It can also contain `ice_table_cells` and a `drawing`
+as described above, for example to ask for the structure that belongs to the spectra.
+
+```json
+{
+    "mode": "spectroscopy",
+    "spectra": [{
+        "type": "1H_NMR",
+        "frequency_mhz": 400,
+        "structure": "CCOC(=O)C",
+        "peaks": [
+            {"peak_id": "ch2", "position": 4.12, "multiplicity": "q", "j_hz": 7.1, "integration": 2, "atoms": [2]},
+            {"peak_id": "ac", "position": 2.04, "multiplicity": "s", "integration": 3, "atoms": [6]}
+        ]
+    }]
+}
+```
+
+| Property of a spectrum | Meaning |
+| --- | --- |
+| `type` | `1H_NMR`, `13C_NMR`, `IR` or `MS` |
+| `structure` | Structure with numbered atoms, as SMILES or drawing, up to 60 atoms |
+| `peaks` | Up to 60 peaks |
+| `trace` | Measured curve, added by the import. Without it the spectrum is drawn from the peaks. |
+| `name`, `frequency_mhz`, `solvent`, `molecular_formula` | Shown to students |
+
+| Property of a peak | Meaning |
+| --- | --- |
+| `peak_id` | Unique id: a letter, then letters, digits and underscores, up to 20 characters |
+| `position` | Shift in ppm, wavenumber or m/z |
+| `atoms` | Numbers of the right atoms, as shown on the editing form. Peaks without it are only shown. |
+| `multiplicity`, `j_hz`, `integration` | For proton spectra: such as `s`, `dd` or `br s`; one coupling or a list; number of protons |
+| `intensity` | Height from 0 to 100, for the other types |
+| `weight`, `feedback` | As for cells |
+
+For NMR peaks, every atom counts by itself, so part of the atoms gets part of the marks. The atoms of an IR or MS peak, such
+as the two ends of a bond, only count together. Students choose atoms in the structure or type them, as in `C2, C3`.
+
+**Import:** paste a JCAMP-DX file on the editing form. The spectrum is added to the definition with the highest peaks, up to 20,
+or with the peak table of the file. Then add the structure and the atoms.
+
+```json
+{
+    "mode": "spectroscopy",
+    "titration": {
+        "type": "acid_base",
+        "analyte": {"kind": "acid", "pka": [4.76], "concentration": 0.1, "volume_ml": 25},
+        "titrant": {"concentration": 0.1},
+        "max_volume_ml": 50,
+        "points": [{"point_id": "eq", "at": "equivalence"}, {"point_id": "end", "volume_ml": 40}]
+    }
+}
+```
+
+| Property of `titration` | Meaning |
+| --- | --- |
+| `type` | `acid_base` or `redox` |
+| `analyte` | `concentration` in mol/L and `volume_ml`. Acid-base: `kind` (`acid` or `base`) and up to 4 rising `pka` values; for a base, those of its conjugate acids. An empty list means strong. Redox: `e0` in volts and `electrons`. |
+| `titrant` | `concentration`, for redox also `e0` and `electrons`. Acids are titrated with a strong base, bases with a strong acid. |
+| `max_volume_ml` | End of the volume axis |
+| `show_curve` | `false` hides the curve until the review |
+| `tolerance` | `volume_ml` and `value`. By default 2% of the axis, and 0.5 for pH or 0.05 V |
+| `points` | Up to 10 points: `point_id`, then `at` (`start`, `half_equivalence`, `equivalence`, with `number` for later ones) or `volume_ml`; also `label`, `weight`, `feedback` |
+
+The right values are calculated for 25 °C without activity coefficients. A point with a right volume and a wrong value, or the
+other way round, gets half marks.
+
 ### Typical mistakes
 
 `misconceptions` is a list of up to 20 mistakes for a drawing or a step. An answer that is not fully right and matches one
@@ -201,24 +273,26 @@ overview*.
 
 ## Capabilities, services and privacy
 
-The plugin adds no capabilities and contacts no other server. One web service, for authors only, turns SMILES and MOL files
-into drawings. Unsent drawings are kept in the session storage of the browser tab. Attempts are stored by the question
+The plugin adds no capabilities and contacts no other server. Two web services, for authors only, turn SMILES and MOL files
+into drawings and read JCAMP-DX files. Imported files are not stored; only the reduced curve and the peaks are. Unsent drawings are kept in the session storage of the browser tab. Attempts are stored by the question
 engine, which also exports and deletes them for privacy requests. When the site remembers question defaults, the settings
 of the last new chemistry question are kept as user preferences, which the privacy provider exports.
 
 ## Limitations
 
-- Apart from structures and arrows, questions are written as JSON; there is no visual editor yet.
+- Apart from structures, arrows and imported spectra, questions are written as JSON; there is no visual editor yet.
 - Drawing needs JavaScript. Double bonds in large rings are drawn as cis; import a MOL file for trans ones.
 - MOL files of version V3000, allenes and square planar centres are not supported.
 - Lewis structures are entered as numbers in tables, for main group elements only.
 - Lone pairs are not drawn; an arrow from an atom takes its lone pair. A drawing holds up to 8 arrows.
 - Stereocentres that a `transform` creates can have any configuration.
-- Spectra, complexes and energy profiles are not available yet.
+- JCAMP-DX: one-dimensional 1H, 13C, IR and mass spectra. FIDs and two-dimensional spectra are not supported.
+- Redox titrations assume half reactions with equal numbers of oxidised and reduced particles, at constant pH.
+- Complexes and energy profiles are not available yet.
 
 ## Roadmap
 
-- Spectra, coordination complexes and energy profiles
+- Coordination complexes and energy profiles
 - Random variants
 - Visual editor
 

@@ -72,7 +72,7 @@ Feature: Draw mechanisms
     Given I am on the "Substitution" "core_question > edit" page logged in as "teacher"
     And the ".uch-keyeditor" "css_element" should meet accessibility standards
     When I set the field "Draw" to "Step 2: Right answer"
-    And I set the field "SMILES or contents of a MOL file (V2000)" to "CCN"
+    And I set the field "SMILES, or contents of a MOL file (V2000) or a JCAMP-DX file with a spectrum" to "CCN"
     And I press "Import"
     And I set the field "Question name" to "New steps"
     And I press "id_submitbutton"

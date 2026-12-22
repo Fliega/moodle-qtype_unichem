@@ -2,6 +2,15 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.6.0
+
+- Spectra: students assign the peaks of 1H NMR, 13C NMR, IR and mass spectra to numbered atoms, with the mouse, by keyboard or
+  by typing. Atoms that are equivalent by symmetry count as the same. Spectra can be zoomed.
+- Spectra can be combined with a structure to draw and with calculated results.
+- Authors import spectra from JCAMP-DX files, including compressed ones. Peaks are found automatically.
+- Titration curves of acids, bases and redox pairs are calculated. Students read off or work out equivalence points,
+  half-equivalence points and values at given volumes.
+
 ## 0.5.0
 
 - Mechanisms with curved arrows for electron pairs and single electrons, drawn with mouse, touch or keyboard. Arrows are

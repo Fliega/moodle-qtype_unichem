@@ -22,7 +22,7 @@
     Classes required for JS:
     * uch-start - Buttons that replace the definition with an example.
     * uch-editor - Shown when the definition has structures to draw.
-    * uch-example, uch-target, uch-source, uch-file, uch-read, uch-error - Controls.
+    * uch-example, uch-target, uch-target-choice, uch-target-canvas, uch-source, uch-file, uch-read, uch-error - Controls.
 
     Data attributes required for JS:
     * data-uch-context - Context id of the question.
@@ -62,18 +62,20 @@
         {{/examples}}
     </p>
     <div class="uch-editor" hidden>
-        <div class="mb-3">
+        <div class="mb-3 uch-target-choice">
             <label for="{{id}}_target">{{#str}}drawnhere, qtype_unichem{{/str}}</label>
             <select class="form-select custom-select w-auto uch-target" id="{{id}}_target"></select>
         </div>
-        {{#canvas}}{{> qtype_unichem/canvas }}{{/canvas}}
+        <div class="uch-target-canvas">
+            {{#canvas}}{{> qtype_unichem/canvas }}{{/canvas}}
+        </div>
         <div class="mb-3">
             <label for="{{id}}_source">{{#str}}importstructure, qtype_unichem{{/str}}</label>
             <textarea class="form-control font-monospace uch-source" id="{{id}}_source" rows="3" spellcheck="false"></textarea>
             <div class="uch-import">
                 <button type="button" class="btn btn-secondary uch-read">{{#str}}import, qtype_unichem{{/str}}</button>
                 <label for="{{id}}_file">{{#str}}importfile, qtype_unichem{{/str}}</label>
-                <input type="file" class="uch-file" id="{{id}}_file" accept=".mol,.sdf,.smi,.txt">
+                <input type="file" class="uch-file" id="{{id}}_file" accept=".mol,.sdf,.smi,.txt,.jdx,.dx,.jcamp">
             </div>
             <div class="alert alert-danger uch-error" role="alert" hidden></div>
         </div>

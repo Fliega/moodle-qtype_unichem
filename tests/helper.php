@@ -42,7 +42,7 @@ class qtype_unichem_test_helper extends question_test_helper {
 
     #[\Override]
     public function get_test_questions() {
-        return ['ice', 'energy', 'redox', 'lewis', 'butanol', 'mechanism'];
+        return ['ice', 'energy', 'redox', 'lewis', 'butanol', 'mechanism', 'spectra', 'titration'];
     }
 
     /**
@@ -152,6 +152,42 @@ class qtype_unichem_test_helper extends question_test_helper {
         $data->questiontext['text'] = 'Bromobutane reacts with hydroxide.';
         $data->generalfeedback['text'] = 'The reaction has a single step.';
         $data->definition = definition::mechanism_starter()->to_json();
+        return $data;
+    }
+
+    /**
+     * Form data of an NMR and an infrared spectrum to assign.
+     *
+     * @return stdClass
+     */
+    public function get_unichem_question_form_data_spectra(): stdClass {
+        $data = $this->get_unichem_question_form_data_butanol();
+        $data->name = 'Ethyl acetate';
+        $data->questiontext['text'] = 'Assign the spectra.';
+        $data->generalfeedback['text'] = 'Oxygen shifts its neighbours.';
+        $definition = json_decode(definition::spectroscopy_starter()->to_json(), true);
+        $definition['spectra'][] = [
+            'type' => 'IR', 'structure' => 'CCOC(=O)C',
+            'peaks' => [
+                ['peak_id' => 'co', 'position' => 1742, 'atoms' => [4, 5], 'feedback' => 'Typical of esters.'],
+                ['peak_id' => 'ch', 'position' => 2984, 'intensity' => 30],
+            ],
+        ];
+        $data->definition = json_encode($definition);
+        return $data;
+    }
+
+    /**
+     * Form data of a titration curve to read.
+     *
+     * @return stdClass
+     */
+    public function get_unichem_question_form_data_titration(): stdClass {
+        $data = $this->get_unichem_question_form_data_ice();
+        $data->name = 'Titration';
+        $data->questiontext['text'] = 'Acetic acid is titrated with sodium hydroxide.';
+        $data->generalfeedback['text'] = 'Acetate is a weak base.';
+        $data->definition = definition::titration_starter()->to_json();
         return $data;
     }
 }
