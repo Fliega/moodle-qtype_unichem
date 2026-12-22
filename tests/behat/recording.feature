@@ -45,8 +45,7 @@ Feature: Recorded steps and typical mistakes
     And I should not see "Recorded steps of this answer"
     And I log out
 
-    And I am on the "Quiz 1" "mod_quiz > Grades report" page logged in as "teacher"
-    And I follow "Review attempt"
+    And I am on the "Quiz 1 > student > Attempt 1" "mod_quiz > Attempt review" page logged in as "teacher"
     And I follow "Recorded steps of this answer"
     And I should see "The recorded steps lead to the submitted answer."
     And I should see "Step 1 of 5"
@@ -62,8 +61,7 @@ Feature: Recorded steps and typical mistakes
     And I press "Play"
     And I should see "Step 5 of 5"
 
-    And I am on the "Quiz 1" "mod_quiz > Grades report" page
-    And I follow "Typical mistakes in chemistry questions"
+    And I am on the "quiz1" "qtype_unichem > Typical mistakes" page
     And I should see "Students with finished attempts: 1."
     And I should see "100%" in the "Butanol" "table_row"
     And the "#region-main" "css_element" should meet accessibility standards

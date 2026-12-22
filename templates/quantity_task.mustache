@@ -47,7 +47,7 @@
     {{#hastable}}
         <div class="table-responsive">
             <table class="table table-bordered uch-table">
-                <caption class="accesshide">{{#str}}tablecaption, qtype_unichem{{/str}}</caption>
+                <caption class="uch-offscreen">{{#str}}tablecaption, qtype_unichem{{/str}}</caption>
                 <thead>
                     <tr>
                         <td></td>
@@ -63,7 +63,7 @@
                             {{#cells}}
                                 <td>
                                     {{#input}}
-                                        <label class="accesshide" for="{{id}}">{{{label}}}</label>
+                                        <label class="uch-offscreen" for="{{id}}">{{{label}}}</label>
                                         {{> qtype_unichem/quantity_input }}
                                     {{/input}}
                                     {{^input}}{{{given}}}{{/input}}

@@ -27,6 +27,21 @@ require_once(__DIR__ . '/../../../../../lib/behat/behat_base.php');
  */
 class behat_qtype_unichem extends behat_base {
     /**
+     * Find the address of a page for steps such as: I am on the "quiz1" "qtype_unichem > Typical mistakes" page.
+     *
+     * @param string $type Page: "Typical mistakes" is the report of a quiz.
+     * @param string $identifier ID number of the quiz.
+     * @return moodle_url
+     */
+    protected function resolve_page_instance_url(string $type, string $identifier): moodle_url {
+        if (strtolower($type) !== 'typical mistakes') {
+            throw new Exception("Unrecognised page type '$type'.");
+        }
+        $cm = $this->get_course_module_for_identifier($identifier) ?? throw new Exception("There is no quiz '$identifier'.");
+        return new moodle_url('/question/type/unichem/mistakes.php', ['id' => $cm->id]);
+    }
+
+    /**
      * Drag with the mouse between two places. The drawing changes meanwhile, so its parts cannot be named.
      *
      * @When /^I drag from "(?P<from>\d+,\d+)" to "(?P<to>\d+,\d+)" in drawing area "(?P<number>\d+)"$/

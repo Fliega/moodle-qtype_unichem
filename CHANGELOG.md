@@ -2,6 +2,10 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.1
+
+- Labels for screen readers no longer use CSS classes that newer Moodle versions deprecate.
+
 ## 1.0.0
 
 - The review compares answers with the key: wrong, missing and turned parts of structures and arrows are marked in two drawings and

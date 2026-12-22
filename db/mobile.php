@@ -35,7 +35,7 @@ $addons = [
                 'delegate' => 'CoreQuestionDelegate',
                 'method' => 'get_question',
                 'offlinefunctions' => ['get_question' => []],
-                'styles' => ['url' => $CFG->wwwroot . '/question/type/unichem/styles.css', 'version' => 1],
+                'styles' => ['url' => $CFG->wwwroot . '/question/type/unichem/styles.css', 'version' => 2],
             ],
         ],
         'lang' => [['pluginname', 'qtype_unichem']],

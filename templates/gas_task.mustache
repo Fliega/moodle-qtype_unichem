@@ -61,7 +61,7 @@
     {{#isopen}}<p class="small">{{#str}}gashelp, qtype_unichem{{/str}}</p>{{/isopen}}
     <div class="table-responsive">
         <table class="table table-bordered uch-table">
-            <caption class="accesshide">{{#str}}tablecaption, qtype_unichem{{/str}}</caption>
+            <caption class="uch-offscreen">{{#str}}tablecaption, qtype_unichem{{/str}}</caption>
             <thead>
                 <tr>
                     <th scope="col">{{#str}}state, qtype_unichem{{/str}}</th>
@@ -76,7 +76,7 @@
                         {{#cells}}
                             <td data-uch-kind="{{kind}}" data-uch-given="{{given}}">
                                 {{#input}}
-                                    <label class="accesshide" for="{{id}}">{{label}}</label>
+                                    <label class="uch-offscreen" for="{{id}}">{{label}}</label>
                                     {{> qtype_unichem/quantity_input }}
                                 {{/input}}
                                 {{^input}}{{given}}{{/input}}
