@@ -35,6 +35,7 @@ abstract class part_view {
         'cells' => quantity_task::class, 'equation' => equation_task::class, 'lewis' => lewis_task::class,
         'drawing' => drawing_task::class, 'steps' => steps_task::class, 'spectra' => spectra_task::class,
         'titration' => titration_task::class, 'complex' => complex_task::class, 'field' => field_task::class,
+        'profile' => profile_task::class, 'dataset' => dataset_task::class, 'gas' => gas_task::class,
     ];
 
     /**
@@ -121,6 +122,20 @@ abstract class part_view {
     }
 
     /**
+     * Data of a question for a number in a table.
+     *
+     * @param array $question Question from the mode with id, label, field and unit.
+     * @param \qtype_unichem_renderer $renderer Renderer.
+     * @return array Data for the template qtype_unichem/quantity_input, with label.
+     */
+    protected function export_question(array $question, \qtype_unichem_renderer $renderer): array {
+        return $this->export_input($question['field'], $question['id']) + [
+            'label' => $question['label'], 'unit' => $question['unit'], 'needsunit' => false,
+            'icon' => $this->export_icon($question['id'], $renderer),
+        ];
+    }
+
+    /**
      * Data of single questions below a part.
      *
      * @param array[] $questions Questions from the mode with id, label, field, options and unit.
@@ -131,10 +146,11 @@ abstract class part_view {
         return array_map(function (array $question) use ($renderer): array {
             ['id' => $id, 'field' => $field, 'options' => $options] = $question;
             $input = $options === null
-                ? $this->export_input($field, $id) + ['unit' => $question['unit'], 'needsunit' => false, 'icon' => '']
-                : $this->export_select($field, $id, $options);
+                ? $this->export_input($field, $id)
+                    + ['unit' => $question['unit'], 'needsunit' => $question['needsunit'] ?? false, 'icon' => '']
+                : $this->export_select($field, $id, array_map(formula::to_unicode(...), $options));
             return [
-                'label' => $question['label'],
+                'label' => formula::to_unicode($question['label']),
                 'id' => $input['id'],
                 'select' => $options === null ? null : $input,
                 'number' => $options === null ? $input : null,

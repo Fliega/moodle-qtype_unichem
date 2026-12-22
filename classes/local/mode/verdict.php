@@ -129,6 +129,12 @@ enum verdict: string implements possible_result {
     // Electrons in other levels.
     case LEVELS = 'levels';
 
+    // Only some of the energies are in the right order.
+    case SOMEORDER = 'someorder';
+
+    // Energies in the wrong order.
+    case ENERGYORDER = 'energyorder';
+
     // Wrong.
     case INCORRECT = 'incorrect';
 
@@ -149,7 +155,7 @@ enum verdict: string implements possible_result {
             self::CORRECT, self::CARRIED, self::FOLLOWS => 1.0,
             self::MULTIPLE => 0.8,
             self::PARTIAL, self::POSSIBLE, self::ENANTIOMER, self::STEREOMISSING, self::STEREO, self::ARROWHEADS,
-            self::ONLYVOLUME, self::ONLYVALUE, self::HUND => 0.5,
+            self::ONLYVOLUME, self::ONLYVALUE, self::HUND, self::SOMEORDER => 0.5,
             default => 0.0,
         };
     }

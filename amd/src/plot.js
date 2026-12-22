@@ -22,11 +22,16 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {fromLegs, fromStops} from 'qtype_unichem/curves';
+
 /** @type {string} Namespace of SVG elements. */
 const NAMESPACE = 'http://www.w3.org/2000/svg';
 
 /** @type {Object<string, number>} Space around the drawing for axes and labels. */
 const MARGIN = {left: 56, right: 16, top: 42, bottom: 48};
+
+/** @type {number} Number of named ticks from which on every other name moves down. */
+const CROWDED = 6;
 
 /** @type {number} Largest zoom. */
 const MAX_ZOOM = 1000;
@@ -193,6 +198,16 @@ export class Plot {
     }
 
     /**
+     * Lines besides the main curve.
+     *
+     * @returns {number[][][]} Lines with their points.
+     */
+    getLines() {
+        const {curves, legs, stops} = this.config;
+        return [...(curves ?? []), ...fromLegs(legs ?? []), ...fromStops(stops ?? [])];
+    }
+
+    /**
      * Lowest and highest value of the vertical axis.
      *
      * @param {number[][]} points Points in the view.
@@ -216,14 +231,14 @@ export class Plot {
      * Draw everything.
      */
     show() {
-        const points = this.config.kind === 'sticks' ? [] : this.getPoints();
-        this.range = this.getRange(points);
+        const curve = this.config.kind === 'sticks' ? [] : this.getPoints();
+        this.range = this.getRange(curve);
         const parts = [...this.drawAxes(), ...this.drawSticks()];
-        if (points.length) {
+        [curve, ...this.getLines()].filter((points) => points.length).forEach((points) => {
             const path = points.map(([place, height]) => `${this.getColumn(place).toFixed(1)} ${this.getRow(height).toFixed(1)}`);
             parts.push(make('path', {d: 'M' + path.join('L'), 'class': 'uch-curve', 'clip-path': `url(#${this.root.id}-clip)`}));
-        }
-        parts.push(...this.drawLabels(), ...this.drawMarks());
+        });
+        parts.push(...this.drawDots(), ...this.drawLabels(), ...this.drawMarks());
         if (this.drag?.isMoving) {
             const [from, to] = [this.drag.start, this.drag.last].map(({x}) => this.getColumn(this.getValue(x)));
             parts.push(make('rect', {
@@ -250,21 +265,25 @@ export class Plot {
         const line = (x1, y1, x2, y2, name) => make('line', {x1, y1, x2, y2, 'class': name});
         const text = (x, y, anchor, content) => make('text', {x, y, 'text-anchor': anchor, 'class': 'uch-axistext'}, content);
         const parts = [line(left, bottom, right, bottom, 'uch-axis')];
-        getTicks(Math.min(...this.view), Math.max(...this.view), 10).forEach((tick) => {
-            const x = this.getColumn(Number(tick));
+        const named = (ticks) => ticks.map((tick) => [Number(tick), tick]);
+        const xticks = this.config.xticks ?? named(getTicks(Math.min(...this.view), Math.max(...this.view), 10));
+        const isCrowded = this.config.xticks?.length > CROWDED;
+        xticks.forEach(([value, name], index) => {
+            const x = this.getColumn(value);
             if (this.config.kind === 'curve') {
                 parts.push(line(x, top, x, bottom, 'uch-grid'));
             }
-            parts.push(line(x, bottom, x, bottom + 5, 'uch-axis'), text(x, bottom + 19, 'middle', tick));
+            const row = bottom + (isCrowded && index % 2 ? 30 : 17);
+            parts.push(line(x, bottom, x, bottom + 5, 'uch-axis'), text(x, row, 'middle', name));
         });
         parts.push(text((left + right) / 2, height - 8, 'middle', xlabel));
         if (!ylabel) {
             return parts;
         }
         parts.push(line(left, top, left, bottom, 'uch-axis'));
-        getTicks(...this.range, 7).forEach((tick) => {
-            const y = this.getRow(Number(tick));
-            parts.push(line(left - 5, y, left, y, 'uch-axis'), text(left - 9, y + 4, 'end', tick));
+        (this.config.yticks ?? named(getTicks(...this.range, 7))).forEach(([value, name]) => {
+            const y = this.getRow(value);
+            parts.push(line(left - 5, y, left, y, 'uch-axis'), text(left - 9, y + 4, 'end', name));
             if (this.config.kind === 'curve') {
                 parts.push(line(left, y, right, y, 'uch-grid'));
             }
@@ -329,6 +348,23 @@ export class Plot {
     }
 
     /**
+     * Draw measured points and names in the picture.
+     *
+     * @returns {SVGElement[]}
+     */
+    drawDots() {
+        const {dots, stops, texts} = this.config;
+        const tops = (stops ?? []).map(({energy}, index) => [index + 1, energy]).filter(([, energy]) => energy !== null);
+        const isInside = ([, y]) => y >= this.range[0] && y <= this.range[1];
+        return [
+            ...[...(dots ?? []), ...tops].filter(isInside).map(([x, y]) =>
+                make('circle', {cx: this.getColumn(x), cy: this.getRow(y), r: 4, 'class': 'uch-dot'})),
+            ...(texts ?? []).map(({x, y, text}) =>
+                make('text', {x: this.getColumn(x), y: this.getRow(y) + 5, 'text-anchor': 'middle', 'class': 'uch-letter'}, text)),
+        ];
+    }
+
+    /**
      * Draw the points that were placed on a curve.
      *
      * @returns {SVGElement[]}
@@ -362,6 +398,39 @@ export class Plot {
      */
     setMarks(marks) {
         this.marks = marks;
+        this.show();
+    }
+
+    /**
+     * Set the points of an energy profile.
+     *
+     * @param {Object[]} stops Points with energy (number or null) and transition.
+     */
+    setStops(stops) {
+        this.config.stops = stops;
+        this.show();
+    }
+
+    /**
+     * Set the changes of a gas.
+     *
+     * @param {Object[]} legs Changes with from, to and bent.
+     */
+    setLegs(legs) {
+        this.config.legs = legs;
+        this.show();
+    }
+
+    /**
+     * Show another diagram.
+     *
+     * @param {Object} config Picture and its settings.
+     * @param {string} label Description for screen readers.
+     */
+    change(config, label) {
+        this.config = config;
+        this.view = [...config.axis];
+        this.svg.setAttribute('aria-label', label);
         this.show();
     }
 

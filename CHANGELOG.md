@@ -2,6 +2,18 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.8.0
+
+- Energy profiles: students place states and transition states with the mouse or by typing. Conditions such as "ts1 > ts2" check the
+  order. Barriers, energy of reaction, rate-determining step and number of intermediates can be asked for too.
+- Rate laws from initial rates or from concentrations at different times, with orders, rate constant, half-life and the plot
+  that gives a line.
+- Arrhenius plots with slope, intercept, activation energy and the rate constant at another temperature.
+- Changes of an ideal gas in up to 8 steps, with states, kinds of change, work, heat, internal energy and efficiency.
+- Phase diagrams with regions, points and transition temperatures.
+- Right answers are calculated from the data, and answers that follow from the student's own values can count.
+- Units can start with a 1, as in 0.0035 1/s.
+
 ## 0.7.0
 
 - Complexes: students build linear, trigonal planar, tetrahedral, square planar, trigonal bipyramidal, square pyramidal and

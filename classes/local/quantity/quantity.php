@@ -69,7 +69,8 @@ final class quantity {
         $text = self::replace_decimal_comma(trim(strtr($text, self::PLAIN)));
         $pattern = '~^([+-]?(?:\d+\.?\d*|\.\d+))'
             . '(?:[eE]([+-]?\d+)|\s*[x×*·]\s*10\s*(?:\^\s*)?\(?([+-]?\d+)\)?)?'
-            . '\s*+(?![\d.,])(.*)$~u';
+            // A unit can start with a 1, as in 1/s.
+            . '\s*+(?:(?<=\s)(?=1\s*/)|(?![\d.,]))(.*)$~u';
         if ($text === null || !preg_match($pattern, $text, $matches)) {
             return null;
         }

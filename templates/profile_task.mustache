@@ -1,0 +1,89 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_unichem/profile_task
+
+    Energy profile to draw or to read. The fields also work without JavaScript.
+
+    Data attributes required for JS:
+    * data-uch-stop - Number of the point that a row belongs to.
+
+    Context variables required for this template:
+    * id - Element id.
+    * name - Text above the profile as HTML, possibly empty.
+    * plot - Data of the template qtype_unichem/plot.
+    * ylabel - Name of the energy with its unit.
+    * isopen - Whether students place points.
+    * points - Points with number, label (HTML), istransition, given (energy, possibly empty), unit, and input, data of the template
+      qtype_unichem/quantity_input with label, or null.
+    * questions - Data of the template qtype_unichem/questions.
+    * hasquestions - Whether there are questions.
+
+    Example context (json):
+    {
+        "id": "uch-profile1", "name": "", "ylabel": "Energy (kJ/mol)", "isopen": true, "hasquestions": false, "questions": [],
+        "plot": {
+            "id": "uch-plot1", "label": "Energy profile", "width": 800, "height": 420,
+            "config": "{\"kind\":\"curve\",\"axis\":[0.5,2.5],\"range\":[0,100],\"points\":[],\"width\":800,\"height\":420}",
+            "haszoom": false, "buttons": []
+        },
+        "points": [
+            {"number": 1, "label": "Reactants", "istransition": false, "given": "50", "unit": "kJ/mol", "input": null},
+            {"number": 2, "label": "Products", "istransition": false, "given": "", "unit": "kJ/mol", "input": {
+                "name": "q1:1_ep_p_b", "id": "q1:1_ep_p_b_id", "label": "Products", "value": "", "readonly": false,
+                "unit": "kJ/mol", "needsunit": false, "stateclass": "", "icon": ""
+            } }
+        ]
+    }
+}}
+<div class="uch-profile" id="{{id}}">
+    {{#name}}<p><strong>{{{name}}}</strong></p>{{/name}}
+    {{#plot}}{{> qtype_unichem/plot }}{{/plot}}
+    {{#isopen}}<p class="small">{{#str}}profilehelp, qtype_unichem{{/str}}</p>{{/isopen}}
+    <div class="table-responsive">
+        <table class="table table-bordered uch-table">
+            <caption class="accesshide">{{#str}}tablecaption, qtype_unichem{{/str}}</caption>
+            <thead>
+                <tr><th scope="col">{{#str}}point, qtype_unichem{{/str}}</th><th scope="col">{{ylabel}}</th></tr>
+            </thead>
+            <tbody>
+                {{#points}}
+                    <tr data-uch-stop="{{number}}">
+                        <th scope="row">
+                            {{{label}}}
+                            {{#istransition}}<span aria-hidden="true">‡</span>
+                                <span class="accesshide">{{#str}}transitionstate, qtype_unichem{{/str}}</span>{{/istransition}}
+                        </th>
+                        <td>
+                            {{#input}}
+                                <label class="accesshide" for="{{id}}">{{label}}</label>
+                                {{> qtype_unichem/quantity_input }}
+                            {{/input}}
+                            {{^input}}{{given}} {{unit}}{{/input}}
+                        </td>
+                    </tr>
+                {{/points}}
+            </tbody>
+        </table>
+    </div>
+    {{#hasquestions}}{{> qtype_unichem/questions }}{{/hasquestions}}
+</div>
+{{#js}}
+require(['qtype_unichem/profile', 'core/notification'], function(Profile, Notification) {
+    Profile.init('{{id}}').catch(Notification.exception);
+});
+{{/js}}

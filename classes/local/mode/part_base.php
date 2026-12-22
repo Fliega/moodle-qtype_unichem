@@ -209,6 +209,33 @@ abstract class part_base {
     }
 
     /**
+     * Whether a value is a number in a range.
+     *
+     * @param mixed $value Value.
+     * @param float $min Smallest number.
+     * @param float $max Largest number.
+     * @return bool
+     */
+    public static function is_number(mixed $value, float $min, float $max): bool {
+        return (is_int($value) || is_float($value)) && $value >= $min && $value <= $max;
+    }
+
+    /**
+     * Whether a value is a list of numbers.
+     *
+     * @param mixed $values Value.
+     * @param int $shortest Smallest length.
+     * @param int $longest Largest length.
+     * @param float $min Smallest number.
+     * @param float $max Largest number.
+     * @return bool
+     */
+    public static function is_number_list(mixed $values, int $shortest, int $longest, float $min, float $max): bool {
+        return is_array($values) && array_is_list($values) && count($values) >= $shortest && count($values) <= $longest
+            && !array_filter($values, static fn(mixed $value): bool => !self::is_number($value, $min, $max));
+    }
+
+    /**
      * Whether a value is a short text.
      *
      * @param mixed $value Value.

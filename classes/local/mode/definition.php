@@ -35,7 +35,7 @@ final class definition {
     /** @var array<string, class-string<mode_base>> Modes that can be used. */
     private const MODES = [
         'stoichiometry' => stoichiometry_mode::class, 'structure' => structure_mode::class, 'mechanism' => mechanism_mode::class,
-        'spectroscopy' => spectroscopy_mode::class, 'inorganic' => inorganic_mode::class,
+        'spectroscopy' => spectroscopy_mode::class, 'inorganic' => inorganic_mode::class, 'kinetics' => kinetics_mode::class,
     ];
 
     /**

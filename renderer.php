@@ -91,8 +91,11 @@ class qtype_unichem_renderer extends qtype_renderer {
                 (int)$question->canvaswidth,
                 (int)$question->canvasheight
             ) : null;
-            $plot = isset($key['plot'])
-                ? plot::export_titration(html_writer::random_id('uch-key'), $key['plot'], $key['plot']['unit']) : null;
+            $plot = match (true) {
+                !isset($key['plot']) => null,
+                isset($key['plot']['label']) => plot::export_labelled(html_writer::random_id('uch-key'), $key['plot']),
+                default => plot::export_titration(html_writer::random_id('uch-key'), $key['plot'], $key['plot']['unit']),
+            };
             $items[] = [
                 'label' => formula::to_html($key['label']), 'answer' => $answer, 'canvas' => $canvas, 'plot' => $plot,
                 'picture' => isset($key['complex']) ? complex_picture::export_complex(...$key['complex']) : null,

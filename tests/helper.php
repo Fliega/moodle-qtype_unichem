@@ -24,6 +24,7 @@
  */
 
 use qtype_unichem\local\mode\definition;
+use qtype_unichem\local\mode\kinetics_starter;
 
 /**
  * Test helper for the chemistry question type.
@@ -42,7 +43,10 @@ class qtype_unichem_test_helper extends question_test_helper {
 
     #[\Override]
     public function get_test_questions() {
-        return ['ice', 'energy', 'redox', 'lewis', 'butanol', 'mechanism', 'spectra', 'titration', 'complex'];
+        return [
+            'ice', 'energy', 'redox', 'lewis', 'butanol', 'mechanism', 'spectra', 'titration', 'complex', 'kinetics',
+            'profile', 'gas', 'rate',
+        ];
     }
 
     /**
@@ -202,6 +206,67 @@ class qtype_unichem_test_helper extends question_test_helper {
         $data->questiontext['text'] = 'Build the complex. Ammonia is a strong ligand here.';
         $data->generalfeedback['text'] = 'Cobalt(III) has six d electrons.';
         $data->definition = definition::inorganic_starter()->to_json();
+        return $data;
+    }
+
+    /**
+     * Form data of a task with the mode "kinetics" that has all of its parts.
+     *
+     * @return stdClass
+     */
+    public function get_unichem_question_form_data_kinetics(): stdClass {
+        $data = $this->get_unichem_question_form_data_ice();
+        $data->name = 'Kinetics';
+        $data->questiontext['text'] = 'Work with energies, rates and gases.';
+        $data->generalfeedback['text'] = 'The first step determines the rate.';
+        $starters = [
+            kinetics_starter::profile(), kinetics_starter::rate_law(),
+            kinetics_starter::gas_path(), kinetics_starter::phase_diagram(),
+        ];
+        $definition = [];
+        foreach ($starters as $starter) {
+            $definition += json_decode($starter->to_json(), true);
+        }
+        $definition['arrhenius'] = ['temperatures' => [300, 310, 320], 'constants' => [0.001, 0.0029, 0.0078]];
+        $data->definition = json_encode($definition);
+        return $data;
+    }
+
+    /**
+     * Form data of an energy profile.
+     *
+     * @return stdClass
+     */
+    public function get_unichem_question_form_data_profile(): stdClass {
+        $data = $this->get_unichem_question_form_data_kinetics();
+        $data->name = 'Energy profile';
+        $data->definition = kinetics_starter::profile()->to_json();
+        return $data;
+    }
+
+    /**
+     * Form data of a cycle of a gas whose states students find.
+     *
+     * @return stdClass
+     */
+    public function get_unichem_question_form_data_gas(): stdClass {
+        $data = $this->get_unichem_question_form_data_kinetics();
+        $data->name = 'Gas cycle';
+        $definition = json_decode(kinetics_starter::gas_path()->to_json(), true);
+        $definition['gas_path']['ask'] = ['states' => 2, 'processes' => 1, 'work' => 1];
+        $data->definition = json_encode($definition);
+        return $data;
+    }
+
+    /**
+     * Form data of a rate law.
+     *
+     * @return stdClass
+     */
+    public function get_unichem_question_form_data_rate(): stdClass {
+        $data = $this->get_unichem_question_form_data_kinetics();
+        $data->name = 'Rate law';
+        $data->definition = kinetics_starter::rate_law()->to_json();
         return $data;
     }
 }

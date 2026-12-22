@@ -49,6 +49,8 @@ final class quantity_test extends \basic_testcase {
             ['0,250', 0.25, '0.250', ''],
             ['12,5 %', 12.5, '12.5', '%'],
             ['5 °C', 5.0, '5', '°C'],
+            ['0.0035 1/s', 0.0035, '0.0035', '1/s'],
+            ['12 1 / min', 12.0, '12', '1 / min'],
         ];
         foreach ($cases as [$text, $value, $mantissa, $unit]) {
             $quantity = quantity::parse($text);

@@ -52,7 +52,7 @@ final class plot {
     public static function export(string $id, string $label, array $plot, string $xlabel, string $ylabel): array {
         $iscurve = $plot['kind'] === 'curve';
         $height = $iscurve ? 420 : 320;
-        $config = $plot + ['width' => self::WIDTH, 'height' => $height, 'xlabel' => $xlabel, 'ylabel' => $ylabel];
+        $config = ['xlabel' => $xlabel, 'ylabel' => $ylabel] + $plot + ['width' => self::WIDTH, 'height' => $height];
         $buttons = [];
         foreach ($iscurve ? [] : self::TOOLS as $action => [$string, $path]) {
             $buttons[] = ['action' => $action, 'label' => get_string($string, 'qtype_unichem'), 'path' => $path];
@@ -79,6 +79,18 @@ final class plot {
     public static function export_titration(string $id, array $plot, string $unit): array {
         $label = get_string($plot['points'] ? 'titrationcurve' : 'titrationaxes', 'qtype_unichem');
         return self::export($id, $label, $plot, get_string('titrantvolume', 'qtype_unichem'), self::get_value_name($unit));
+    }
+
+    /**
+     * Data of a picture that brings its description and the names of its axes.
+     *
+     * @param string $id Id of the element.
+     * @param array $plot Picture from the mode, with label, xlabel and ylabel.
+     * @return array
+     */
+    public static function export_labelled(string $id, array $plot): array {
+        [$label, $xlabel, $ylabel] = array_map(formula::to_unicode(...), [$plot['label'], $plot['xlabel'], $plot['ylabel']]);
+        return self::export($id, $label, $plot, $xlabel, $ylabel);
     }
 
     /**

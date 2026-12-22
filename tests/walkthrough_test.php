@@ -22,13 +22,16 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use qtype_unichem\output\canvas;
 use qtype_unichem\output\complex_picture;
 use qtype_unichem\output\complex_task;
+use qtype_unichem\output\dataset_task;
 use qtype_unichem\output\drawing_task;
 use qtype_unichem\output\drawing_view;
 use qtype_unichem\output\equation_task;
 use qtype_unichem\output\field_task;
+use qtype_unichem\output\gas_task;
 use qtype_unichem\output\lewis_task;
 use qtype_unichem\output\part_view;
 use qtype_unichem\output\plot;
+use qtype_unichem\output\profile_task;
 use qtype_unichem\output\quantity_task;
 use qtype_unichem\output\spectra_task;
 use qtype_unichem\output\steps_task;
@@ -58,6 +61,9 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
 #[CoversClass(complex_task::class)]
 #[CoversClass(complex_picture::class)]
 #[CoversClass(field_task::class)]
+#[CoversClass(profile_task::class)]
+#[CoversClass(dataset_task::class)]
+#[CoversClass(gas_task::class)]
 /**
  * Tests that answer a question through the question engine.
  *
@@ -81,6 +87,9 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
  * @covers     \qtype_unichem\output\complex_task
  * @covers     \qtype_unichem\output\complex_picture
  * @covers     \qtype_unichem\output\field_task
+ * @covers     \qtype_unichem\output\profile_task
+ * @covers     \qtype_unichem\output\dataset_task
+ * @covers     \qtype_unichem\output\gas_task
  */
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     /**
@@ -366,6 +375,49 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $possible = \question_bank::get_qtype('unichem')->get_possible_responses(\question_bank::load_question_data($question->id));
         foreach ($classified as $id => $response) {
             $this->assertArrayHasKey($response->responseclassid, $possible[$id]);
+        }
+    }
+
+    public function test_kinetics(): void {
+        $question = $this->make_question('kinetics');
+        $this->start_attempt_at_question($question, 'deferredfeedback', 10);
+        $this->render();
+        $texts = [
+            'Reaction coordinate', 'TS 1', 'Order in N₂O₅', 'ln [N₂O₅] against time', 'Rate constant (s<sup>-1</sup>)', 'with unit',
+            'Change 3 → 1', 'monatomic ideal gas', 'Region IV', 'Phase at 298 K and 1 bar', 'Activation energy',
+        ];
+        foreach ($texts as $text) {
+            $this->assertStringContainsString($text, $this->currentoutput);
+        }
+        foreach (['selected>', '145', 'constraints', '0.7726', '0.1338', '&quot;process'] as $key) {
+            $this->assertStringNotContainsString($key, $this->currentoutput);
+        }
+        $right = $question->get_correct_response();
+        $this->process_submission(['ep_p_ts1' => ''] + $right);
+        $this->check_current_state(\question_state::$invalid);
+        $wrong = ['ep_p_ts1' => '110', 'pd_region1' => 'gas', 'gp_process1' => 'adiabatic', 'rl_order1' => '2'] + $right;
+        $this->process_submission($wrong);
+        $this->check_current_state(\question_state::$complete);
+        $this->finish();
+        $this->check_current_state(\question_state::$gradedpartial);
+        $this->render();
+        $texts = ['Some of the energies are in the right order', 'Products &lt; Reactants', '&quot;legs', 'Supercritical fluid'];
+        foreach ($texts as $text) {
+            $this->assertStringContainsString($text, $this->currentoutput);
+        }
+        $possible = \question_bank::get_qtype('unichem')->get_possible_responses(\question_bank::load_question_data($question->id));
+        foreach ($question->classify_response($wrong) as $id => $response) {
+            $this->assertArrayHasKey($response->responseclassid, $possible[$id]);
+        }
+    }
+
+    public function test_kinetics_right_answers(): void {
+        foreach (['kinetics', 'profile', 'gas', 'rate'] as $name) {
+            $question = $this->make_question($name);
+            $this->start_attempt_at_question($question, 'deferredfeedback', 1);
+            $this->process_submission($question->get_correct_response());
+            $this->finish();
+            $this->check_current_mark(1);
         }
     }
 

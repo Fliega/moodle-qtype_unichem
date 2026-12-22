@@ -30,7 +30,7 @@ import {init as initPlot} from 'qtype_unichem/plot';
  * @param {string|undefined} text Text, possibly with a decimal comma and a unit.
  * @returns {number} NaN if there is none.
  */
-const readNumber = (text) => parseFloat((text ?? '').trim().replace(',', '.').replace('\u2212', '-'));
+export const readNumber = (text) => parseFloat((text ?? '').trim().replace(',', '.').replace('\u2212', '-'));
 
 /**
  * A titration curve with points to find.

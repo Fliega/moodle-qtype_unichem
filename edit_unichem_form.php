@@ -24,6 +24,7 @@
  */
 
 use qtype_unichem\local\mode\definition;
+use qtype_unichem\local\mode\kinetics_starter;
 use qtype_unichem\local\mode\settings;
 use qtype_unichem\local\mode\step;
 use qtype_unichem\output\canvas;
@@ -125,7 +126,7 @@ class qtype_unichem_edit_form extends question_edit_form {
                     'definition' => definition::spectroscopy_starter()->to_json(),
                 ],
                 [
-                    // Both have the same mode, so this one can always be chosen.
+                    // Several examples have the same mode, so this one can always be chosen.
                     'mode' => '',
                     'label' => get_string('readtitrations', 'qtype_unichem'),
                     'definition' => definition::titration_starter()->to_json(),
@@ -134,6 +135,26 @@ class qtype_unichem_edit_form extends question_edit_form {
                     'mode' => 'inorganic',
                     'label' => get_string('buildcomplexes', 'qtype_unichem'),
                     'definition' => definition::inorganic_starter()->to_json(),
+                ],
+                [
+                    'mode' => 'kinetics',
+                    'label' => get_string('drawprofiles', 'qtype_unichem'),
+                    'definition' => kinetics_starter::profile()->to_json(),
+                ],
+                [
+                    'mode' => '',
+                    'label' => get_string('findratelaws', 'qtype_unichem'),
+                    'definition' => kinetics_starter::rate_law()->to_json(),
+                ],
+                [
+                    'mode' => '',
+                    'label' => get_string('followgases', 'qtype_unichem'),
+                    'definition' => kinetics_starter::gas_path()->to_json(),
+                ],
+                [
+                    'mode' => '',
+                    'label' => get_string('readphasediagrams', 'qtype_unichem'),
+                    'definition' => kinetics_starter::phase_diagram()->to_json(),
                 ],
             ],
             'canvas' => canvas::export(

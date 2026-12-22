@@ -492,3 +492,14 @@
 .que.unichem .uch-orbital label {
     margin-bottom: 0;
 }
+
+/* Energy profiles, measurements and phase diagrams. */
+
+.uch-plot .uch-dot {
+    fill: currentColor;
+}
+
+.que.unichem .uch-profile .uch-diagram,
+.que.unichem .uch-gas .uch-diagram {
+    touch-action: manipulation;
+}

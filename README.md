@@ -6,8 +6,8 @@
 [![Moodle Plugin CI](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml)
 
 A Moodle question type for university chemistry. This early version covers structures, mechanisms, syntheses, spectra,
-titration curves, complexes, crystal field diagrams, ICE tables, calculations with units, balancing equations and Lewis structures; see the roadmap for the other task types. Everything runs on
-your Moodle server, without external services.
+titration curves, complexes, crystal field diagrams, energy profiles, rate laws, phase diagrams, ICE tables, calculations with
+units, balancing equations and Lewis structures. Everything runs on your Moodle server, without external services.
 
 ## What it does
 
@@ -30,6 +30,11 @@ your Moodle server, without external services.
   point group. It does not matter how a complex is turned. The mirror image and other isomers are recognised.
 - **Crystal field diagrams:** students fill the d orbitals and give the spin state, unpaired electrons, stabilisation energy and
   magnetic moment. Everything is calculated from the ion, so authors only choose it.
+- **Energy profiles:** students place states and transition states on an axis, or read barriers from a profile. The order of the
+  energies can count on its own.
+- **Rate laws and Arrhenius plots:** students find orders, rate constant, half-life and activation energy from measured values.
+- **Changes of a gas and phase diagrams:** students find states, work, heat and efficiency of a path in the diagram of pressure
+  against volume, name the regions of a phase diagram and find transition temperatures.
 - **Typical mistakes:** authors name mistakes and give each its own feedback. The quiz statistics show how often they occur.
 - **Unsent work:** a drawing that did not reach the server comes back after a reload in the same browser tab.
 - **Partial marks:** every cell has a weight and its own feedback. Wrong answers can cost marks.
@@ -41,7 +46,7 @@ A question is described in JSON. New questions start with a working example.
 
 | Property | Meaning |
 | --- | --- |
-| `mode` | `stoichiometry` for the parts below, `structure` for [structures to draw](#structures-to-draw), `mechanism` for [mechanisms and syntheses](#mechanisms-and-syntheses), `spectroscopy` for [spectra and titration curves](#spectra-and-titration-curves), `inorganic` for [complexes and crystal fields](#complexes-and-crystal-fields) |
+| `mode` | `stoichiometry` for the parts below, `structure` for [structures to draw](#structures-to-draw), `mechanism` for [mechanisms and syntheses](#mechanisms-and-syntheses), `spectroscopy` for [spectra and titration curves](#spectra-and-titration-curves), `inorganic` for [complexes and crystal fields](#complexes-and-crystal-fields), `kinetics` for [kinetics and thermodynamics](#kinetics-and-thermodynamics) |
 | `reaction_display` | Equation above the task. Write charges with a caret, as in `SO4^2-`. |
 | `ice_table_cells` | List of up to 100 cells |
 | `equation` | Equation to balance |
@@ -300,6 +305,74 @@ arrangement, with ligands as points and chelates as flat bridges.
 Levels that are right but break Hund's rule get half marks. With *Carry errors forward*, answers that fit the student's own wrong
 diagram or isomer count as right.
 
+### Kinetics and thermodynamics
+
+A task with the mode `kinetics` has at least one of `profile`, `rate_law`, `arrhenius`, `gas_path`, `phase_diagram` and
+`ice_table_cells`. The editing form has buttons with an example of each kind of diagram. All answers are calculated from the
+data, and each part has `name`, `feedback`, `tolerance` and `ask`, the weights of what students are asked for.
+
+```json
+{
+    "mode": "kinetics",
+    "profile": {
+        "points": [
+            {"point_id": "reactants", "label": "Reactants", "energy": 50, "locked": true},
+            {"point_id": "ts1", "label": "TS 1", "energy": 145, "transition": true},
+            {"point_id": "intermediate", "label": "Intermediate", "energy": 85},
+            {"point_id": "ts2", "label": "TS 2", "energy": 115, "transition": true},
+            {"point_id": "products", "label": "Products", "energy": 20}
+        ],
+        "constraints": ["ts1 > ts2", "intermediate > reactants", "products < reactants"],
+        "ask": {"points": 4, "order": 1, "barrier": 1}
+    }
+}
+```
+
+| Property of `profile` | Meaning |
+| --- | --- |
+| `points` | 2 to 15 points in the order of the reaction: `point_id`, `energy`, and optionally `label`, `transition` (transition state), `locked` (given), `tolerance`, `weight`, `feedback` |
+| `quantity`, `unit`, `range` | `energy`, `enthalpy` or `gibbs`; `kJ/mol` by default; ends of the axis |
+| `constraints` | Conditions for the order, such as `ts1 > ts2` or `ts1 - reactants > 40` |
+| `ask` | `points` (1 by default), `order` (the conditions), `barrier`, `reverse_barrier`, `change`, `rate_step` (highest transition state), `intermediates` (their number). Without `points` and `order`, the profile is shown. |
+| `tolerance` | In the unit of the energies, by default 3% of the axis |
+
+| Property of `rate_law` | Meaning |
+| --- | --- |
+| `reactants` | Names of up to 3 reactants |
+| `experiments` | Initial rates: a list with `concentrations`, one for each reactant, and the `rate`; or |
+| `series` | `times` and `concentrations` of a single reactant |
+| `concentration_unit`, `time_unit` | Units of the values |
+| `ask` | `orders` (1 by default), `constant`, and for a series `plot` (the one that gives a line) and `half_life`. Students give the rate constant with its unit. |
+
+| Property of `arrhenius` | Meaning |
+| --- | --- |
+| `temperatures`, `constants` | Up to 30 pairs of values |
+| `temperature_unit`, `constant_unit` | `K` (default) or `°C`; `s^-1` by default |
+| `show_plot` | `false` shows only the table |
+| `ask` | `energy` (activation energy, 1 by default), `slope`, `intercept`, and `constant` at the temperature `at` |
+
+| Property of `gas_path` | Meaning |
+| --- | --- |
+| `gas` | `monatomic` or `diatomic`; ideal, with reversible changes |
+| `start` | `volume_l` and `pressure_bar` |
+| `steps` | Up to 8 changes: `process` (`isothermal`, `adiabatic`, `isobaric` or `isochoric`) with the new `volume_l` or `pressure_bar`, or `to_start` in the last one to close a cycle; optionally `label` |
+| `axes` | Largest `volume_l` and `pressure_bar` of the diagram |
+| `ask` | `states` (1 by default), `processes` (which kind each change is), `work` done by the gas, `heat` taken up, `energy` (change of the internal energy), `efficiency` of a cycle |
+
+| Property of `phase_diagram` | Meaning |
+| --- | --- |
+| `triple`, `critical` | `temperature_k` and `pressure_bar` of both points |
+| `melting_slope` | Slope of the melting line in bar/K, negative for water |
+| `sublimation_heat` | In kJ/mol |
+| `boiling_point` | In K at 1.01325 bar. It improves the vapour pressure of substances such as water. |
+| `axes` | Lowest and highest `temperature_k` and `pressure_bar`; the pressure is drawn on a logarithmic scale |
+| `points` | Up to 10 points: `point_id`, `temperature_k`, `pressure_bar`, `label`, `weight`, `feedback` |
+| `ask` | `regions` (1 by default), `points` (phase at each point), `transition` (temperature of the change to a gas at `transition_pressure`) |
+| `tolerance` | In K, by default 1.5% of the axis |
+
+For rate laws, Arrhenius plots and changes of a gas, `tolerance` is in percent: by default that of the question, but at least 5%.
+With *Check answers against earlier ones*, results that fit the student's own profile, orders or states count as right.
+
 ### Typical mistakes
 
 `misconceptions` is a list of up to 20 mistakes for a drawing or a step. An answer that is not fully right and matches one
@@ -354,11 +427,10 @@ of the last new chemistry question are kept as user preferences, which the priva
 - Redox titrations assume half reactions with equal numbers of oxidised and reduced particles, at constant pH.
 - Complexes have one metal and up to six positions. Chelates with more than three donor atoms are not supported, and there are no
   intermediate spin states. The picture of a complex needs JavaScript; the fields work without it.
-- Energy profiles are not available yet.
+- Rate laws have the form k[A]^a[B]^b. Gases are ideal. Phase diagrams have one solid phase, and their lines are approximations.
 
 ## Roadmap
 
-- Energy profiles and rate laws
 - Random variants
 - Visual editor
 
