@@ -5,8 +5,9 @@
 ![License GPL v3 or later](https://img.shields.io/badge/license-GPL%20v3%2B-blue)
 [![Moodle Plugin CI](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml)
 
-A Moodle question type for university chemistry. This early version covers ICE tables and calculations with units; see
-the roadmap for the other task types. Everything runs on your Moodle server, without external services.
+A Moodle question type for university chemistry. This early version covers ICE tables, calculations with units, balancing
+equations and Lewis structures; see the roadmap for the other task types. Everything runs on your Moodle server, without
+external services.
 
 ## What it does
 
@@ -14,6 +15,10 @@ the roadmap for the other task types. Everything runs on your Moodle server, wit
 - **Units:** answers in any unit of the same kind are converted, for example mM, mol/L or mol dm-3 for M.
 - **Significant figures:** a right value with the wrong number of figures gets 80% of the marks for its cell. For pH and
   other logarithms, the decimal places are checked.
+- **Equations:** students enter the coefficients. In acidic or basic media they also decide where water, H+ or OH- goes.
+  The right coefficients are calculated, so authors only write the formulas.
+- **Lewis structures:** students give the valence electrons, bond orders, nonbonding electrons and formal charges of a
+  molecule whose connections are shown. It does not matter which of several equivalent atoms gets the double bond.
 - **Partial marks:** every cell has a weight and its own feedback. Wrong answers can cost marks.
 - **No answers in the page:** right values, tolerances and weights never reach the browser before the review.
 
@@ -24,8 +29,12 @@ A question is described in JSON. New questions start with a working example.
 | Property | Meaning |
 | --- | --- |
 | `mode` | `stoichiometry` |
-| `reaction_display` | Equation above the table. Write charges with a caret, as in `SO4^2-`. |
+| `reaction_display` | Equation above the task. Write charges with a caret, as in `SO4^2-`. |
 | `ice_table_cells` | List of up to 100 cells |
+| `equation` | Equation to balance |
+| `lewis` | Lewis structure |
+
+A task needs at least one of the last three and can combine them.
 
 | Cell property | Meaning |
 | --- | --- |
@@ -41,9 +50,49 @@ A question is described in JSON. New questions start with a working example.
 | `tolerance` | Accepted difference in `unit`; replaces the tolerance in percent |
 | `feedback` | Shown when the answer is not fully right |
 
+| Property of `equation` | Meaning |
+| --- | --- |
+| `reaction` | Equation without coefficients, with spaces around `+` and the arrow (`->`, `=>` or `<=>`) |
+| `medium` | `acidic` lets students add H+ and water, `basic` OH- and water; `none` by default |
+| `reduced` | `false` gives full marks for multiples and fractions too; otherwise they get 80% |
+| `weight`, `feedback` | As for cells |
+
+```json
+{
+    "mode": "stoichiometry",
+    "equation": {"reaction": "MnO4^- + Fe^2+ -> Mn^2+ + Fe^3+", "medium": "acidic"}
+}
+```
+
+Half reactions work with the electron as `e^-`. Hydrates are written as `CuSO4.5H2O`.
+
+| Property of `lewis` | Meaning |
+| --- | --- |
+| `structures` | Right structures as SMILES: first the key, then others that get full marks, such as resonance structures |
+| `ask` | Weights of what students fill in: `electrons`, `structure`, `charges`. Only `structure` by default |
+| `name` | Formula shown to students |
+| `feedback` | As for cells |
+
+```json
+{
+    "mode": "stoichiometry",
+    "lewis": {
+        "name": "OCN^-",
+        "structures": ["[O-]C#N", "O=C=[N-]"],
+        "ask": {"electrons": 1, "structure": 2, "charges": 1}
+    }
+}
+```
+
+Without `structure` in `ask`, the bonds and electrons are shown and students only find the formal charges. A structure
+that follows the octet rule but is not in the list gets half marks. Formal charges are checked against the student's own
+structure; the setting *Check answers against earlier ones* turns this off.
+
 ## How answers are read
 
 - `2.1e-3`, `2.1 x 10^-3` and `2.1×10⁻³` are the same number.
+- Coefficients can be whole numbers, fractions such as `1/2` or decimals such as `0.5`.
+- Charges are read with the sign before or after the number: `+1`, `1+`, `-`.
 - A decimal comma is accepted unless it could separate thousands: `0,25` is read, `1,000` is not.
 - `J/mol K` is read as `J/(mol K)`.
 - In a whole number such as `100`, the zeros at the end may or may not be significant. Both readings are accepted.
@@ -72,11 +121,11 @@ of the last new chemistry question are kept as user preferences, which the priva
 ## Limitations
 
 - Questions are written as JSON; there is no visual editor yet.
+- Lewis structures are entered as numbers in tables, for main group elements only.
 - Drawing structures and mechanisms, spectra, complexes and energy profiles are not available yet.
 
 ## Roadmap
 
-- Equation balancing and Lewis structures
 - Drawing structures and reaction mechanisms
 - Spectra, coordination complexes and energy profiles
 - Random variants

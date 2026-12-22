@@ -1,0 +1,175 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace qtype_unichem\local\mode;
+
+/**
+ * A part of a task, such as a table, an equation or a Lewis structure. A mode puts parts together.
+ *
+ * @package    qtype_unichem
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+abstract class part_base {
+    /** @var int Longest text of an author. */
+    protected const MAX_TEXT = 500;
+
+    /**
+     * Constructor.
+     *
+     * @param array $data Entry in the definition that passed {@see part_base::validate()}.
+     * @param settings $settings Grading settings.
+     */
+    public function __construct(
+        /** @var array Entry in the definition. */
+        protected readonly array $data,
+        /** @var settings Grading settings. */
+        protected readonly settings $settings,
+    ) {
+    }
+
+    /**
+     * Check an entry of the definition.
+     *
+     * @param mixed $data Entry.
+     * @return string[] Problems in the language of the user; empty if there are none.
+     */
+    abstract public static function validate(mixed $data): array;
+
+    /**
+     * Name of the view, a key of {@see \qtype_unichem\output\part_view::VIEWS}.
+     *
+     * @return string
+     */
+    abstract public function get_type(): string;
+
+    /**
+     * An answer that earns full marks. Its keys are the names of all fields.
+     *
+     * @return array<string, string>
+     */
+    abstract public function get_correct_response(): array;
+
+    /**
+     * Grade an answer.
+     *
+     * @param array $response Answer.
+     * @return array<string, item_result> Results by the id of the item.
+     */
+    abstract public function grade(array $response): array;
+
+    /**
+     * What keeps an answer from being complete.
+     *
+     * @param array $response Answer.
+     * @return string Message for students; empty if the answer is complete.
+     */
+    abstract public function get_validation_error(array $response): string;
+
+    /**
+     * Data for showing the part. It must never contain anything that helps to find the answer.
+     *
+     * @return array
+     */
+    abstract public function export_task(): array;
+
+    /**
+     * Feedback of the author by the id of the item.
+     *
+     * @return array<string, string>
+     */
+    abstract public function get_feedback(): array;
+
+    /**
+     * The right answers.
+     *
+     * @return array[] With label, answer and whether the answer is a formula.
+     */
+    abstract public function export_key(): array;
+
+    /**
+     * All results that an item can have, for the response analysis.
+     *
+     * @return array<string, array<string, \BackedEnum>> Results by the id of the item and their code.
+     */
+    abstract public function get_outcomes(): array;
+
+    /**
+     * Answer to one field.
+     *
+     * @param array $response Answer.
+     * @param string $field Name of the field.
+     * @return string Empty if there is none.
+     */
+    protected static function read(array $response, string $field): string {
+        return trim((string)($response[$field] ?? ''));
+    }
+
+    /**
+     * Whether some fields have an answer.
+     *
+     * @param array $response Answer.
+     * @param string[] $fields Names of the fields.
+     * @return bool
+     */
+    protected static function has_answer(array $response, array $fields): bool {
+        foreach ($fields as $field) {
+            if (self::read($response, $field) !== '') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether all fields have an answer.
+     *
+     * @param array $response Answer.
+     * @param string[] $fields Names of the fields.
+     * @return bool
+     */
+    protected static function is_filled(array $response, array $fields): bool {
+        foreach ($fields as $field) {
+            if (self::read($response, $field) === '') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Whether a value is a weight.
+     *
+     * @param mixed $value Value.
+     * @return bool
+     */
+    public static function is_weight(mixed $value): bool {
+        return (is_int($value) || is_float($value)) && $value >= 0 && $value <= 1000000;
+    }
+
+    /**
+     * Whether a value is a short text.
+     *
+     * @param mixed $value Value.
+     * @return bool
+     */
+    public static function is_text(mixed $value): bool {
+        return is_string($value) && \core_text::strlen($value) <= self::MAX_TEXT;
+    }
+}

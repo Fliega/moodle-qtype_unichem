@@ -34,6 +34,7 @@ final class settings {
      * @param bool $enforcesigfigs Whether significant figures count.
      * @param int $sigfigtolerance Accepted difference in significant figures.
      * @param float $negativepenalty Share of the weight of an item taken off for a wrong answer.
+     * @param bool $cascadegrading Whether an answer that builds on a wrong one is checked against that one.
      */
     public function __construct(
         /** @var float Relative tolerance in percent. */
@@ -44,6 +45,8 @@ final class settings {
         public readonly int $sigfigtolerance = 0,
         /** @var float Share of the weight of an item taken off for a wrong answer. */
         public readonly float $negativepenalty = 0.0,
+        /** @var bool Whether an answer that builds on a wrong one is checked against that one. */
+        public readonly bool $cascadegrading = true,
     ) {
     }
 }

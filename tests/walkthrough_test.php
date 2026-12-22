@@ -19,6 +19,9 @@ declare(strict_types=1);
 namespace qtype_unichem;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use qtype_unichem\output\equation_task;
+use qtype_unichem\output\lewis_task;
+use qtype_unichem\output\part_view;
 use qtype_unichem\output\quantity_task;
 
 defined('MOODLE_INTERNAL') || die();
@@ -31,7 +34,10 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
 
 #[CoversClass(\qtype_unichem_question::class)]
 #[CoversClass(\qtype_unichem_renderer::class)]
+#[CoversClass(part_view::class)]
 #[CoversClass(quantity_task::class)]
+#[CoversClass(equation_task::class)]
+#[CoversClass(lewis_task::class)]
 /**
  * Tests that answer a question through the question engine.
  *
@@ -41,7 +47,10 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_unichem_question
  * @covers     \qtype_unichem_renderer
+ * @covers     \qtype_unichem\output\part_view
  * @covers     \qtype_unichem\output\quantity_task
+ * @covers     \qtype_unichem\output\equation_task
+ * @covers     \qtype_unichem\output\lewis_task
  */
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     /**
@@ -157,6 +166,50 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $possible = \question_bank::get_qtype('unichem')->get_possible_responses($data);
         $this->assertArrayHasKey('sigfigs', $possible['ea']);
         $this->assertArrayNotHasKey('blank', $possible['ea']);
+    }
+
+    public function test_equation_with_calculation(): void {
+        $question = $this->make_question('redox');
+        $this->start_attempt_at_question($question, 'deferredfeedback', 4);
+        $this->render();
+        $this->assertStringContainsString('MnO<sub>4</sub>', $this->currentoutput);
+        $this->assertStringContainsString('If needed, add on either side: H<sup>+</sup>, H<sub>2</sub>O.', $this->currentoutput);
+        $this->assertStringNotContainsString('half reactions', $this->currentoutput);
+        $this->process_submission(['eq_l1' => '1', 'c_n' => '5']);
+        $this->check_current_state(\question_state::$invalid);
+        $right = $question->get_correct_response();
+        $this->process_submission(['eq_l2' => '1', 'eq_r2' => '1'] + $right);
+        $this->check_current_state(\question_state::$complete);
+        $this->finish();
+        $this->check_current_mark(1);
+        $this->render();
+        $this->assertStringContainsString('Not balanced: charge', $this->currentoutput);
+        $this->assertStringContainsString('Start with the half reactions.', $this->currentoutput);
+        $this->assertStringContainsString('5 Fe<sup>2+</sup>(aq)', $this->currentoutput);
+
+        $classified = $question->classify_response($right)['_equation'];
+        $this->assertSame('correct', $classified->responseclassid);
+        $this->assertStringStartsWith('1 MnO4^-(aq) + 5 Fe^2+(aq) + 8 H^+ ->', $classified->response);
+        $possible = \question_bank::get_qtype('unichem')->get_possible_responses(\question_bank::load_question_data($question->id));
+        $this->assertSame(['_equation', 'n'], array_keys($possible));
+        $this->assertArrayHasKey('multiple', $possible['_equation']);
+    }
+
+    public function test_lewis_structure(): void {
+        $question = $this->make_question('lewis');
+        $this->start_attempt_at_question($question, 'deferredfeedback', 4);
+        $this->render();
+        $this->assertStringContainsString('Bond order, O1–N2', $this->currentoutput);
+        $this->assertStringContainsString('(not pairs)', $this->currentoutput);
+        $this->process_submission(['lw_f1' => '0', 'lw_f4' => '0', 'lw_e' => '<i>'] + $question->get_correct_response());
+        $this->check_current_state(\question_state::$invalid);
+        $this->process_submission(['lw_f1' => '0', 'lw_f4' => '0'] + $question->get_correct_response());
+        $this->check_current_state(\question_state::$complete);
+        $this->finish();
+        $this->check_current_mark(3.5);
+        $this->render();
+        $this->assertStringContainsString('Partly right', $this->currentoutput);
+        $this->assertStringContainsString('O1: -1, N2: +1, O3: 0, O4: -1', $this->currentoutput);
     }
 
     public function test_regrade_needs_the_same_fields(): void {

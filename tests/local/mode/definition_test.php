@@ -22,6 +22,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(definition::class)]
 #[CoversClass(stoichiometry_mode::class)]
+#[CoversClass(cells_part::class)]
 #[CoversClass(cell::class)]
 /**
  * Tests for reading and checking definitions.
@@ -32,6 +33,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_unichem\local\mode\definition
  * @covers     \qtype_unichem\local\mode\stoichiometry_mode
+ * @covers     \qtype_unichem\local\mode\cells_part
  * @covers     \qtype_unichem\local\mode\cell
  */
 final class definition_test extends \basic_testcase {
@@ -105,6 +107,27 @@ final class definition_test extends \basic_testcase {
         $this->assertSame([], definition::from_json($make(['cell_id' => 'a'], ['cell_id' => 'b', 'row' => 'Change']))->errors);
     }
 
+    public function test_parts_can_be_combined(): void {
+        $data = [
+            'mode' => 'stoichiometry',
+            'equation' => ['reaction' => 'H2 + O2 -> H2O'],
+            'lewis' => ['structures' => ['O']],
+            'ice_table_cells' => [['cell_id' => 'x', 'label' => 'x', 'given' => '5']],
+        ];
+        $definition = definition::from_json(json_encode($data));
+        $this->assertSame([], $definition->errors);
+        $mode = $definition->make_mode(new settings());
+        $this->assertSame(['eq_l1', 'eq_l2', 'eq_r1', 'lw_n1'], array_keys($mode->get_expected_data()));
+        $this->assertSame(1.0, $mode->grade($mode->get_correct_response())->fraction());
+        $this->assertSame(array_keys($mode->grade([])->items), array_keys($mode->get_outcomes()));
+        $this->assertNull($mode->summarise([]));
+        $data['equation']['weight'] = 0;
+        $data['lewis']['ask'] = ['structure' => 0];
+        $this->assertCount(1, definition::from_json(json_encode($data))->errors);
+        $data['equation'] = $data['lewis'] = null;
+        $this->assertCount(2, definition::from_json(json_encode($data))->errors);
+    }
+
     public function test_task_for_the_browser_holds_no_key(): void {
         $cell = [
             'cell_id' => 'e', 'label' => 'Energy', 'expected' => '1234.5', 'unit' => 'kJ/mol', 'sigfigs' => 5, 'weight' => 77,
@@ -113,8 +136,10 @@ final class definition_test extends \basic_testcase {
         $data = ['mode' => 'stoichiometry', 'subtype' => 'secretsubtype', 'given_params' => ['secret' => 987]];
         $data['ice_table_cells'] = [$cell];
         $task = definition::from_json(json_encode($data))->make_mode(new settings())->export_task();
-        $this->assertSame(['reaction', 'cells'], array_keys($task));
-        $this->assertSame(['label', 'row', 'column', 'field', 'id', 'unit', 'needsunit'], array_keys($task['cells'][0]));
+        $this->assertSame(['reaction', 'parts'], array_keys($task));
+        $this->assertSame(['type', 'cells'], array_keys($task['parts'][0]));
+        $known = ['label', 'row', 'column', 'field', 'id', 'unit', 'needsunit'];
+        $this->assertSame($known, array_keys($task['parts'][0]['cells'][0]));
         $this->assertDoesNotMatchRegularExpression('~secret|987|1234|kJ|77|321~', json_encode($task));
     }
 }

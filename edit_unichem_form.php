@@ -66,6 +66,9 @@ class qtype_unichem_edit_form extends question_edit_form {
         $mform->setDefault('sigfigtolerance', $this->get_default_value('sigfigtolerance', 0));
         $mform->hideIf('sigfigtolerance', 'enforcesigfigs', 'eq', 0);
         $this->add_number($mform, 'negativepenalty', 0);
+        $mform->addElement('selectyesno', 'cascadegrading', get_string('cascadegrading', 'qtype_unichem'));
+        $mform->addHelpButton('cascadegrading', 'cascadegrading', 'qtype_unichem');
+        $mform->setDefault('cascadegrading', 1);
 
         $this->add_interactive_settings();
     }

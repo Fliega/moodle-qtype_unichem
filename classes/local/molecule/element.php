@@ -73,4 +73,27 @@ final class element {
     public static function get_symbol(int $number): string {
         return self::get_symbols()[$number];
     }
+
+    /**
+     * Valence electrons of a main group element.
+     *
+     * @param int $number Atomic number.
+     * @return int|null Null for transition metals, lanthanides and actinides.
+     */
+    public static function get_valence_electrons(int $number): ?int {
+        $previous = 0;
+        foreach ([2, 10, 18, 36, 54, 86] as $noble) {
+            if ($number <= $noble) {
+                $group = $number - $previous;
+                $fromend = $noble - $number;
+                return match (true) {
+                    $group <= 2 => $group,
+                    $fromend <= 5 => 8 - $fromend,
+                    default => null,
+                };
+            }
+            $previous = $noble;
+        }
+        return null;
+    }
 }

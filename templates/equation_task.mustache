@@ -1,0 +1,78 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_unichem/equation_task
+
+    An equation with a field for each coefficient.
+
+    Context variables required for this template:
+    * left - Species on the left: plus (whether a plus sign comes first), species (HTML) and input.
+    * right - Species on the right.
+    * arrow - Arrow.
+    * smallest - Whether the smallest whole numbers are wanted.
+    * optional - Sentence about species that can be added on either side as HTML, possibly empty.
+    * icon - Icon of the result as HTML, possibly empty.
+
+    Example context (json):
+    {
+        "left": [
+            {"plus": false, "species": "H<sub>2</sub>", "input": {
+                "name": "q1:1_eq_l1", "id": "q1:1_eq_l1_id", "label": "Coefficient of H<sub>2</sub> on the left", "value": "2",
+                "readonly": false, "stateclass": ""
+            } },
+            {"plus": true, "species": "O<sub>2</sub>", "input": {
+                "name": "q1:1_eq_l2", "id": "q1:1_eq_l2_id", "label": "Coefficient of O<sub>2</sub> on the left", "value": "1",
+                "readonly": false, "stateclass": ""
+            } }
+        ],
+        "right": [
+            {"plus": false, "species": "H<sub>2</sub>O", "input": {
+                "name": "q1:1_eq_r1", "id": "q1:1_eq_r1_id", "label": "Coefficient of H<sub>2</sub>O on the right", "value": "2",
+                "readonly": false, "stateclass": ""
+            } }
+        ],
+        "arrow": "→",
+        "smallest": true,
+        "optional": "",
+        "icon": ""
+    }
+}}
+<div class="uch-equation">
+    <p>
+        {{#smallest}}{{#str}}balancesmallest, qtype_unichem{{/str}}{{/smallest}}
+        {{^smallest}}{{#str}}balanceany, qtype_unichem{{/str}}{{/smallest}}
+        {{{optional}}}
+    </p>
+    <div class="uch-terms" dir="ltr">
+        {{#left}}
+            <span class="uch-term">
+                {{#plus}}<span>+</span>{{/plus}}
+                {{#input}}{{> qtype_unichem/small_input }}{{/input}}
+                <span>{{{species}}}</span>
+            </span>
+        {{/left}}
+        <span class="uch-arrow">{{{arrow}}}</span>
+        {{#right}}
+            <span class="uch-term">
+                {{#plus}}<span>+</span>{{/plus}}
+                {{#input}}{{> qtype_unichem/small_input }}{{/input}}
+                <span>{{{species}}}</span>
+            </span>
+        {{/right}}
+        {{{icon}}}
+    </div>
+</div>

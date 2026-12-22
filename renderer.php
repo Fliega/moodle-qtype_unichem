@@ -24,7 +24,7 @@
  */
 
 use qtype_unichem\output\formula;
-use qtype_unichem\output\quantity_task;
+use qtype_unichem\output\part_view;
 
 /**
  * Shows the task, the result of each part and the key, as far as the review options allow.
@@ -41,9 +41,16 @@ class qtype_unichem_renderer extends qtype_renderer {
         $question = $qa->get_question();
         $response = $qa->get_last_qt_data();
         $result = $options->correctness ? $question->task->grade($response) : null;
-        $task = new quantity_task($question->task->export_task(), $qa, (bool)$options->readonly, $result);
+        $task = $question->task->export_task();
+        $parts = [];
+        foreach ($task['parts'] as $part) {
+            $class = part_view::VIEWS[$part['type']];
+            $view = new $class($part, $qa, (bool)$options->readonly, $result);
+            $parts[] = $this->render_from_template($view->get_template(), $view->export_for_template($this));
+        }
+        $data = ['reaction' => formula::to_html($task['reaction']), 'parts' => $parts];
         $output = html_writer::div($question->format_questiontext($qa), 'qtext')
-            . $this->render_from_template('qtype_unichem/quantity_task', $task->export_for_template($this));
+            . $this->render_from_template('qtype_unichem/task', $data);
         if ($qa->get_state() === question_state::$invalid) {
             $output .= html_writer::div($question->get_validation_error($response), 'validationerror');
         }
@@ -72,8 +79,9 @@ class qtype_unichem_renderer extends qtype_renderer {
         /** @var qtype_unichem_question $question */
         $question = $qa->get_question();
         $items = [];
-        foreach ($question->task->export_key() as $label => $answer) {
-            $items[] = ['label' => formula::to_html((string)$label), 'answer' => $answer];
+        foreach ($question->task->export_key() as $key) {
+            $answer = $key['isformula'] ? formula::to_html($key['answer']) : s($key['answer']);
+            $items[] = ['label' => formula::to_html($key['label']), 'answer' => $answer];
         }
         return $this->render_from_template('qtype_unichem/key', ['items' => $items]);
     }

@@ -25,8 +25,6 @@
 
 use qtype_unichem\local\mode\definition;
 use qtype_unichem\local\mode\settings;
-use qtype_unichem\local\mode\stoichiometry_mode;
-use qtype_unichem\local\quantity\outcome;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -107,7 +105,8 @@ class qtype_unichem extends question_type {
             (float)$options->numerictolerance,
             (bool)$options->enforcesigfigs,
             (int)$options->sigfigtolerance,
-            (float)$options->negativepenalty
+            (float)$options->negativepenalty,
+            (bool)$options->cascadegrading
         );
     }
 
@@ -127,20 +126,14 @@ class qtype_unichem extends question_type {
     public function get_possible_responses($questiondata) {
         $options = $questiondata->options;
         $mode = definition::from_json($options->definition)->make_mode(self::make_settings($options));
+        $outcomes = $mode->get_outcomes();
         $parts = [];
-        if ($mode instanceof stoichiometry_mode) {
-            $fields = $mode->get_fields();
-            foreach ($fields as $cell) {
-                $responses = [];
-                foreach (outcome::cases() as $outcome) {
-                    if ($outcome !== outcome::BLANK) {
-                        $fraction = $outcome->fraction() / count($fields);
-                        $responses[$outcome->value] = new question_possible_response($outcome->description(), $fraction);
-                    }
-                }
-                $responses[null] = question_possible_response::no_response();
-                $parts[$cell->get_id()] = $responses;
+        foreach ($outcomes as $id => $possible) {
+            foreach ($possible as $code => $outcome) {
+                $fraction = $outcome->fraction() / count($outcomes);
+                $parts[$id][$code] = new question_possible_response($outcome->description(), $fraction);
             }
+            $parts[$id][null] = question_possible_response::no_response();
         }
         return $parts;
     }

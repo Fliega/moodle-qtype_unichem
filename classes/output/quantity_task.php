@@ -18,8 +18,6 @@ declare(strict_types=1);
 
 namespace qtype_unichem\output;
 
-use qtype_unichem\local\mode\result;
-
 /**
  * Template data of a table with single results below it.
  *
@@ -28,34 +26,14 @@ use qtype_unichem\local\mode\result;
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-final class quantity_task {
-    /**
-     * Constructor.
-     *
-     * @param array $task Task from the mode, without the key.
-     * @param \question_attempt $qa Question attempt.
-     * @param bool $readonly Whether the fields are locked.
-     * @param result|null $result Result, if students may see which answers are right.
-     */
-    public function __construct(
-        /** @var array Task from the mode. */
-        private readonly array $task,
-        /** @var \question_attempt Question attempt. */
-        private readonly \question_attempt $qa,
-        /** @var bool Whether the fields are locked. */
-        private readonly bool $readonly,
-        /** @var result|null Result, if it may be shown. */
-        private readonly ?result $result,
-    ) {
+final class quantity_task extends part_view {
+    #[\Override]
+    public function get_template(): string {
+        return 'qtype_unichem/quantity_task';
     }
 
-    /**
-     * Data for the template.
-     *
-     * @param \qtype_renderer $renderer Renderer.
-     * @return array
-     */
-    public function export_for_template(\qtype_renderer $renderer): array {
+    #[\Override]
+    public function export_for_template(\qtype_unichem_renderer $renderer): array {
         $table = [];
         $columns = [];
         $singles = [];
@@ -78,7 +56,6 @@ final class quantity_task {
             ];
         }
         return [
-            'reaction' => formula::to_html($this->task['reaction']),
             'hastable' => (bool)$rows,
             'columns' => array_map(static fn(string $column): array => ['label' => formula::to_html($column)], $columns),
             'rows' => $rows,
@@ -91,28 +68,19 @@ final class quantity_task {
      * Data of one cell.
      *
      * @param array $cell Cell from the mode.
-     * @param \qtype_renderer $renderer Renderer.
+     * @param \qtype_unichem_renderer $renderer Renderer.
      * @return array
      */
-    private function export_cell(array $cell, \qtype_renderer $renderer): array {
+    private function export_cell(array $cell, \qtype_unichem_renderer $renderer): array {
         $data = ['label' => formula::to_html($cell['label'])];
         if (isset($cell['given'])) {
             return $data + ['given' => formula::to_html($cell['given'])];
         }
-        $name = $this->qa->get_qt_field_name($cell['field']);
-        $data['input'] = [
-            'name' => $name,
-            'id' => $name . '_id',
-            'value' => (string)$this->qa->get_last_qt_var($cell['field'], ''),
-            'readonly' => $this->readonly,
+        $data['input'] = $this->export_input($cell['field'], $cell['id']) + [
             'unit' => $cell['unit'],
             'needsunit' => $cell['needsunit'],
+            'icon' => $this->export_icon($cell['id'], $renderer),
         ];
-        $item = $this->result?->items[$cell['id']] ?? null;
-        if ($item !== null) {
-            $data['input']['stateclass'] = \question_state::graded_state_for_fraction($item->fraction)->get_feedback_class();
-            $data['input']['icon'] = $renderer->feedback_icon($item->fraction);
-        }
         return $data;
     }
 }

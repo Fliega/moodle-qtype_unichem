@@ -37,6 +37,7 @@ final class item_result {
      * @param bool $answered Whether there was an answer.
      * @param string $code Result in one word, used in the response analysis.
      * @param string $message Result for students.
+     * @param string $answer The answer in one line.
      */
     public function __construct(
         /** @var string Id of the part in the definition. */
@@ -53,6 +54,8 @@ final class item_result {
         public readonly string $code,
         /** @var string Result for students. */
         public readonly string $message,
+        /** @var string The answer in one line. */
+        public readonly string $answer = '',
     ) {
     }
 }

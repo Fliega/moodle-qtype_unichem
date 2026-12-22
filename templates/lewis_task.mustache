@@ -1,0 +1,121 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_unichem/lewis_task
+
+    A Lewis structure in numbers: valence electrons, a table of the bonds and a table of the atoms.
+
+    Context variables required for this template:
+    * name - Formula as HTML.
+    * electrons - Field for the number of valence electrons, or null.
+    * electronsicon - Icon of its result as HTML, possibly empty.
+    * asksstructure - Whether bond orders and nonbonding electrons are asked for.
+    * hasbonds - Whether there are bonds to show.
+    * bonds - Bonds with name and order; order has input or given.
+    * hasatoms - Whether there are atoms to show.
+    * hashydrogens - Whether some atoms have hydrogen atoms.
+    * hascharges - Whether formal charges are asked for.
+    * atoms - Atoms with name, hydrogens, electrons and charge; both have input or given.
+    * structureicon - Icon of the result of bonds and nonbonding electrons as HTML, possibly empty.
+    * chargesicon - Icon of the result of the formal charges as HTML, possibly empty.
+
+    Example context (json):
+    {
+        "name": "HCN",
+        "electrons": {"name": "q1:1_lw_e", "id": "q1:1_lw_e_id", "value": "10", "readonly": false, "stateclass": ""},
+        "electronsicon": "",
+        "asksstructure": true,
+        "hasbonds": true,
+        "bonds": [{"name": "C1–N2", "order": {"input": {
+            "name": "q1:1_lw_b1", "id": "q1:1_lw_b1_id", "label": "Bond order, C1–N2", "value": "3", "readonly": false,
+            "stateclass": ""
+        } } }],
+        "hasatoms": true,
+        "hashydrogens": true,
+        "hascharges": true,
+        "atoms": [{"name": "C1", "hydrogens": 1, "electrons": {"given": "0"}, "charge": {"input": {
+            "name": "q1:1_lw_f1", "id": "q1:1_lw_f1_id", "label": "Formal charge, C1", "value": "0", "readonly": false,
+            "stateclass": ""
+        } } }],
+        "structureicon": "",
+        "chargesicon": ""
+    }
+}}
+<div class="uch-lewis">
+    <p class="uch-reaction" dir="ltr">{{{name}}}</p>
+    {{#electrons}}
+        <div class="uch-single">
+            <label for="{{id}}">{{#str}}lewiselectrons, qtype_unichem{{/str}}</label>
+            <input type="text" class="form-control uch-small {{stateclass}}" name="{{name}}" id="{{id}}" value="{{value}}"
+                size="4" maxlength="10" autocomplete="off" {{#readonly}}readonly{{/readonly}}>
+            {{{electronsicon}}}
+        </div>
+    {{/electrons}}
+    {{#asksstructure}}
+        <p>{{#str}}lewishelp, qtype_unichem{{/str}}</p>
+    {{/asksstructure}}
+    {{#hasbonds}}
+        <div class="table-responsive">
+            <table class="table table-bordered uch-table">
+                <caption class="accesshide">{{#str}}bondscaption, qtype_unichem{{/str}}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}}bond, qtype_unichem{{/str}}</th>
+                        <th scope="col">{{#str}}bondorder, qtype_unichem{{/str}} {{{structureicon}}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#bonds}}
+                        <tr>
+                            <th scope="row">{{name}}</th>
+                            <td>{{#order}}{{#input}}{{> qtype_unichem/small_input }}{{/input}}{{given}}{{/order}}</td>
+                        </tr>
+                    {{/bonds}}
+                </tbody>
+            </table>
+        </div>
+    {{/hasbonds}}
+    {{#hasatoms}}
+        <div class="table-responsive">
+            <table class="table table-bordered uch-table">
+                <caption class="accesshide">{{#str}}atomscaption, qtype_unichem{{/str}}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}}atom, qtype_unichem{{/str}}</th>
+                        {{#hashydrogens}}<th scope="col">{{#str}}boundhydrogens, qtype_unichem{{/str}}</th>{{/hashydrogens}}
+                        <th scope="col">{{#str}}nonbonding, qtype_unichem{{/str}} {{{structureicon}}}</th>
+                        {{#hascharges}}
+                            <th scope="col">{{#str}}formalcharge, qtype_unichem{{/str}} {{{chargesicon}}}</th>
+                        {{/hascharges}}
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#atoms}}
+                        <tr>
+                            <th scope="row">{{name}}</th>
+                            {{#hashydrogens}}<td>{{hydrogens}}</td>{{/hashydrogens}}
+                            <td>{{#electrons}}{{#input}}{{> qtype_unichem/small_input }}{{/input}}{{given}}{{/electrons}}</td>
+                            {{#charge}}
+                                <td>{{#input}}{{> qtype_unichem/small_input }}{{/input}}{{given}}</td>
+                            {{/charge}}
+                        </tr>
+                    {{/atoms}}
+                </tbody>
+            </table>
+        </div>
+    {{/hasatoms}}
+</div>

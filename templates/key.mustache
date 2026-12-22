@@ -20,7 +20,7 @@
     The right answers.
 
     Context variables required for this template:
-    * items - Parts with label (HTML) and answer.
+    * items - Parts with label and answer, both HTML.
 
     Example context (json):
     {
@@ -30,6 +30,6 @@
 <p>{{#str}}rightanswers, qtype_unichem{{/str}}</p>
 <ul class="uch-key">
     {{#items}}
-        <li><strong>{{{label}}}:</strong> {{answer}}</li>
+        <li><strong>{{{label}}}:</strong> {{{answer}}}</li>
     {{/items}}
 </ul>

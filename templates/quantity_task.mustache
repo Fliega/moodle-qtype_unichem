@@ -17,10 +17,9 @@
 {{!
     @template qtype_unichem/quantity_task
 
-    A reaction, a table with given values and fields, and single results.
+    A table with given values and fields, and single results.
 
     Context variables required for this template:
-    * reaction - Equation as HTML.
     * hastable - Whether there is a table.
     * columns - Column headings as HTML.
     * rows - Rows with a label and one cell for each column: given, input or empty.
@@ -29,7 +28,6 @@
 
     Example context (json):
     {
-        "reaction": "HF(aq) ⇌ H<sup>+</sup>(aq) + F<sup>−</sup>(aq)",
         "hastable": true,
         "columns": [{"label": "HF"}],
         "rows": [
@@ -45,10 +43,7 @@
         } } ]
     }
 }}
-<div class="uch-task">
-    {{#reaction}}
-        <p class="uch-reaction">{{{reaction}}}</p>
-    {{/reaction}}
+<div class="uch-quantities">
     {{#hastable}}
         <div class="table-responsive">
             <table class="table table-bordered uch-table">

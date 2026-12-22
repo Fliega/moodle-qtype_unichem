@@ -124,7 +124,7 @@ class qtype_unichem_question extends question_graded_automatically {
         $classified = [];
         foreach ($items as $id => $item) {
             $classified[$id] = $item->answered
-                ? new question_classified_response($item->code, (string)$response['c_' . $id], $item->fraction / count($items))
+                ? new question_classified_response($item->code, $item->answer, $item->fraction / count($items))
                 : question_classified_response::no_response();
         }
         return $classified;

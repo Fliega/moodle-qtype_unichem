@@ -18,12 +18,8 @@ declare(strict_types=1);
 
 namespace qtype_unichem\local\mode;
 
-use qtype_unichem\local\quantity\outcome;
-use qtype_unichem\local\quantity\quantity;
-use qtype_unichem\local\quantity\unit_converter;
-
 /**
- * ICE tables and calculations with units.
+ * ICE tables, calculations with units, equations to balance and Lewis structures. A task has one or more of these parts.
  *
  * @package    qtype_unichem
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -31,184 +27,132 @@ use qtype_unichem\local\quantity\unit_converter;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class stoichiometry_mode extends mode_base {
-    /** @var string[] Allowed keys in the definition. */
-    private const KEYS = ['mode', 'subtype', 'reaction_display', 'given_params', 'ice_table_cells'];
+    /** @var array<string, class-string<part_base>> Parts by their key in the definition, in the order they are shown. */
+    private const PARTS = [
+        'equation' => equation_part::class,
+        'lewis' => lewis_part::class,
+        'ice_table_cells' => cells_part::class,
+    ];
 
-    /** @var int Largest number of cells. */
-    private const MAX_CELLS = 100;
+    /** @var string[] Other allowed keys in the definition. */
+    private const KEYS = ['mode', 'subtype', 'reaction_display', 'given_params'];
+
+    /** @var part_base[]|null Parts once they were made. */
+    private ?array $parts = null;
 
     #[\Override]
     public static function validate(array $definition): array {
         $errors = [];
-        $unknown = array_diff(array_keys($definition), self::KEYS);
+        $unknown = array_diff(array_keys($definition), self::KEYS, array_keys(self::PARTS));
         if ($unknown) {
             $errors[] = get_string('errorkeys', 'qtype_unichem', implode(', ', $unknown));
         }
         if (!is_string($definition['reaction_display'] ?? '') || !is_string($definition['subtype'] ?? '')) {
             $errors[] = get_string('errorreaction', 'qtype_unichem');
         }
-        $cells = $definition['ice_table_cells'] ?? null;
-        if (!is_array($cells) || !$cells || count($cells) > self::MAX_CELLS) {
-            $errors[] = get_string('errorcells', 'qtype_unichem', self::MAX_CELLS);
-            return $errors;
+        $parts = array_intersect_key(self::PARTS, $definition);
+        if (!$parts) {
+            $errors[] = get_string('errornoparts', 'qtype_unichem', implode(', ', array_keys(self::PARTS)));
         }
-        foreach (array_values($cells) as $i => $cell) {
-            foreach (cell::validate($cell) as $error) {
-                $name = is_array($cell) && is_string($cell['cell_id'] ?? null) ? $cell['cell_id'] : (string)($i + 1);
-                $errors[] = get_string($error, 'qtype_unichem', $name);
-            }
+        foreach ($parts as $name => $class) {
+            array_push($errors, ...$class::validate($definition[$name]));
         }
-        return $errors ?: self::validate_table($cells);
+        return $errors ?: self::validate_weights($definition);
     }
 
     /**
-     * Check cells that are valid on their own against each other.
+     * Check that something can be earned.
      *
-     * @param array $cells Entries.
+     * @param array $definition Definition whose parts are valid.
      * @return string[] Problems.
      */
-    private static function validate_table(array $cells): array {
-        $errors = [];
-        $ids = [];
-        $places = [];
-        $weight = 0.0;
-        foreach ($cells as $data) {
-            $cell = new cell($data);
-            $ids[] = strtolower($cell->get_id());
-            if ($cell->get_row() !== '') {
-                $places[] = $cell->get_row() . "\n" . $cell->get_column();
+    private static function validate_weights(array $definition): array {
+        $mode = new self($definition, new settings());
+        $weights = array_map(static fn(item_result $item): float => $item->weight, $mode->grade([])->items);
+        return array_sum($weights) > 0 ? [] : [get_string('errornoweight', 'qtype_unichem')];
+    }
+
+    /**
+     * Parts of the task.
+     *
+     * @return part_base[]
+     */
+    private function get_parts(): array {
+        if ($this->parts === null) {
+            $this->parts = [];
+            foreach (array_intersect_key(self::PARTS, $this->definition) as $name => $class) {
+                $this->parts[] = new $class($this->definition[$name], $this->settings);
             }
-            $weight += $cell->get_given() === null ? $cell->get_weight() : 0;
         }
-        if (count($ids) !== count(array_unique($ids))) {
-            $errors[] = get_string('errorduplicateid', 'qtype_unichem');
-        }
-        if (count($places) !== count(array_unique($places))) {
-            $errors[] = get_string('errorduplicateplace', 'qtype_unichem');
-        }
-        if ($weight <= 0) {
-            $errors[] = get_string('errornoweight', 'qtype_unichem');
-        }
-        return $errors;
+        return $this->parts;
     }
 
     /**
-     * All cells in the order of the definition.
+     * Put the lists of all parts together.
      *
-     * @return cell[]
+     * @param callable $get Function that returns the list of a part.
+     * @return array
      */
-    private function get_cells(): array {
-        return array_map(static fn(array $data): cell => new cell($data), array_values($this->definition['ice_table_cells']));
-    }
-
-    /**
-     * Cells that students fill in.
-     *
-     * @return cell[]
-     */
-    public function get_fields(): array {
-        return array_values(array_filter($this->get_cells(), static fn(cell $cell): bool => $cell->get_given() === null));
+    private function collect(callable $get): array {
+        return array_merge([], ...array_map($get, $this->get_parts()));
     }
 
     #[\Override]
     public function get_expected_data(): array {
-        $expected = [];
-        foreach ($this->get_fields() as $cell) {
-            $expected[$cell->get_field()] = PARAM_RAW_TRIMMED;
-        }
-        return $expected;
+        return array_fill_keys(array_keys($this->get_correct_response()), PARAM_RAW_TRIMMED);
     }
 
     #[\Override]
     public function get_correct_response(): array {
-        $response = [];
-        foreach ($this->get_fields() as $cell) {
-            $response[$cell->get_field()] = $cell->get_correct_answer();
-        }
-        return $response;
+        return $this->collect(static fn(part_base $part): array => $part->get_correct_response());
     }
 
     #[\Override]
     public function grade(array $response): result {
-        $items = [];
-        foreach ($this->get_fields() as $cell) {
-            $outcome = $cell->get_key($this->settings)->check((string)($response[$cell->get_field()] ?? ''));
-            $items[$cell->get_id()] = new item_result(
-                $cell->get_id(),
-                $cell->get_label(),
-                $cell->get_weight(),
-                $outcome->fraction(),
-                $outcome !== outcome::BLANK,
-                $outcome->value,
-                $outcome->description()
-            );
-        }
+        $items = $this->collect(static fn(part_base $part): array => $part->grade($response));
         return new result($items, $this->settings->negativepenalty);
     }
 
     #[\Override]
     public function get_validation_error(array $response): string {
-        $unreadable = [];
-        $blank = false;
-        foreach ($this->get_fields() as $cell) {
-            $answer = trim((string)($response[$cell->get_field()] ?? ''));
-            $quantity = quantity::parse($answer);
-            if ($answer === '') {
-                $blank = true;
-            } else if ($quantity === null || !unit_converter::is_known($quantity->unit)) {
-                $unreadable[] = $cell->get_label();
-            }
-        }
-        if ($unreadable) {
-            return get_string('pleasecorrect', 'qtype_unichem', implode('; ', $unreadable));
-        }
-        return $blank ? get_string('pleasefillall', 'qtype_unichem') : '';
+        $errors = array_map(static fn(part_base $part): string => $part->get_validation_error($response), $this->get_parts());
+        return implode(' ', array_unique(array_filter($errors, static fn(string $error): bool => $error !== '')));
     }
 
     #[\Override]
     public function summarise(array $response): ?string {
-        $parts = [];
-        foreach ($this->get_fields() as $cell) {
-            $answer = trim((string)($response[$cell->get_field()] ?? ''));
-            if ($answer !== '') {
-                $unit = quantity::parse($answer)?->unit === '' ? $cell->get_shown_unit() : '';
-                $parts[] = $cell->get_label() . ': ' . trim($answer . ' ' . $unit);
+        $texts = [];
+        foreach ($this->grade($response)->items as $item) {
+            if ($item->answered) {
+                $texts[] = $item->label . ': ' . $item->answer;
             }
         }
-        return $parts ? implode('; ', $parts) : null;
+        return $texts ? implode('; ', $texts) : null;
     }
 
     #[\Override]
     public function export_task(): array {
-        $cells = [];
-        foreach ($this->get_cells() as $cell) {
-            $given = $cell->get_given();
-            $cells[] = ['label' => $cell->get_label(), 'row' => $cell->get_row(), 'column' => $cell->get_column()]
-                + ($given !== null ? ['given' => $given] : [
-                    'field' => $cell->get_field(),
-                    'id' => $cell->get_id(),
-                    'unit' => $cell->get_shown_unit(),
-                    'needsunit' => $cell->needs_unit(),
-                ]);
-        }
-        return ['reaction' => $this->definition['reaction_display'] ?? '', 'cells' => $cells];
+        return [
+            'reaction' => $this->definition['reaction_display'] ?? '',
+            'parts' => array_map(
+                static fn(part_base $part): array => ['type' => $part->get_type()] + $part->export_task(),
+                $this->get_parts()
+            ),
+        ];
     }
 
     #[\Override]
     public function get_feedback(): array {
-        $feedback = [];
-        foreach ($this->get_fields() as $cell) {
-            $feedback[$cell->get_id()] = $cell->get_feedback();
-        }
-        return $feedback;
+        return $this->collect(static fn(part_base $part): array => $part->get_feedback());
     }
 
     #[\Override]
     public function export_key(): array {
-        $key = [];
-        foreach ($this->get_fields() as $cell) {
-            $key[$cell->get_label()] = trim($cell->get_correct_answer() . ' ' . $cell->get_shown_unit());
-        }
-        return $key;
+        return $this->collect(static fn(part_base $part): array => $part->export_key());
+    }
+
+    #[\Override]
+    public function get_outcomes(): array {
+        return $this->collect(static fn(part_base $part): array => $part->get_outcomes());
     }
 }

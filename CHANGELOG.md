@@ -2,6 +2,13 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.3.0
+
+- Equations to balance, also redox equations in acidic and basic media. The right coefficients are calculated.
+- Lewis structures: valence electrons, bond orders, nonbonding electrons and formal charges, with resonance structures.
+- Formal charges can be checked against the student's own structure.
+- A question can combine an equation, a Lewis structure, and tables with calculated results.
+
 ## 0.2.0
 
 - Molecules are read from SMILES and MOL files (V2000) and compared, including stereocentres, double bond geometry and

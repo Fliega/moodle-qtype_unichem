@@ -106,7 +106,14 @@ abstract class mode_base {
     /**
      * The key for showing the right answers.
      *
-     * @return array<string, string> Answers by the name of the part.
+     * @return array[] With label, answer and isformula, whether the answer is a formula.
      */
     abstract public function export_key(): array;
+
+    /**
+     * All results that a part can have, for the response analysis.
+     *
+     * @return array<string, array<string, \BackedEnum>> Results by the id of the part and their code.
+     */
+    abstract public function get_outcomes(): array;
 }

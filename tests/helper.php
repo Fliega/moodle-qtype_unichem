@@ -42,7 +42,7 @@ class qtype_unichem_test_helper extends question_test_helper {
 
     #[\Override]
     public function get_test_questions() {
-        return ['ice', 'energy'];
+        return ['ice', 'energy', 'redox', 'lewis'];
     }
 
     /**
@@ -79,6 +79,45 @@ class qtype_unichem_test_helper extends question_test_helper {
             'cell_id' => 'ea', 'label' => 'Activation energy', 'expected' => '52.9', 'unit' => 'kJ/mol', 'sigfigs' => 3,
             'feedback' => 'Multiply the slope by R.',
         ]]]);
+        return $data;
+    }
+
+    /**
+     * Form data of a redox equation in acid with a calculation.
+     *
+     * @return stdClass
+     */
+    public function get_unichem_question_form_data_redox(): stdClass {
+        $data = $this->get_unichem_question_form_data_ice();
+        $data->name = 'Permanganate';
+        $data->questiontext['text'] = 'Iron(II) is titrated with permanganate in acid.';
+        $data->generalfeedback['text'] = 'Manganese goes from +7 to +2.';
+        $data->definition = json_encode([
+            'mode' => 'stoichiometry',
+            'equation' => [
+                'reaction' => 'MnO4^-(aq) + Fe^2+(aq) -> Mn^2+(aq) + Fe^3+(aq)', 'medium' => 'acidic', 'weight' => 3,
+                'feedback' => 'Start with the half reactions.',
+            ],
+            'ice_table_cells' => [
+                ['cell_id' => 'n', 'label' => 'Electrons per permanganate', 'expected' => '5', 'unit' => ''],
+            ],
+        ]);
+        return $data;
+    }
+
+    /**
+     * Form data of the Lewis structure of nitrate.
+     *
+     * @return stdClass
+     */
+    public function get_unichem_question_form_data_lewis(): stdClass {
+        $data = $this->get_unichem_question_form_data_ice();
+        $data->name = 'Nitrate';
+        $data->questiontext['text'] = 'Work out the Lewis structure of the nitrate ion.';
+        $data->generalfeedback['text'] = 'The ion has three equivalent resonance structures.';
+        $data->definition = json_encode(['mode' => 'stoichiometry', 'lewis' => [
+            'name' => 'NO3^-', 'structures' => ['[O-][N+](=O)[O-]'], 'ask' => ['electrons' => 1, 'structure' => 2, 'charges' => 1],
+        ]]);
         return $data;
     }
 }
