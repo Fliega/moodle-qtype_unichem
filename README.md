@@ -6,7 +6,7 @@
 [![Moodle Plugin CI](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml)
 
 A Moodle question type for university chemistry. This early version covers structures, mechanisms, syntheses, spectra,
-titration curves, ICE tables, calculations with units, balancing equations and Lewis structures; see the roadmap for the other task types. Everything runs on
+titration curves, complexes, crystal field diagrams, ICE tables, calculations with units, balancing equations and Lewis structures; see the roadmap for the other task types. Everything runs on
 your Moodle server, without external services.
 
 ## What it does
@@ -26,6 +26,10 @@ your Moodle server, without external services.
 - **Spectra:** students assign the peaks of NMR, IR and mass spectra to the atoms of a structure, or find the structure.
   Atoms that are equivalent by symmetry count as the same. Authors can import JCAMP-DX files.
 - **Titration curves:** students read pH or potential and volume from a calculated curve, or work them out without it.
+- **Complexes:** students build complexes and choose between isomers, or work out isomer, chirality, number of stereoisomers and
+  point group. It does not matter how a complex is turned. The mirror image and other isomers are recognised.
+- **Crystal field diagrams:** students fill the d orbitals and give the spin state, unpaired electrons, stabilisation energy and
+  magnetic moment. Everything is calculated from the ion, so authors only choose it.
 - **Typical mistakes:** authors name mistakes and give each its own feedback. The quiz statistics show how often they occur.
 - **Unsent work:** a drawing that did not reach the server comes back after a reload in the same browser tab.
 - **Partial marks:** every cell has a weight and its own feedback. Wrong answers can cost marks.
@@ -37,7 +41,7 @@ A question is described in JSON. New questions start with a working example.
 
 | Property | Meaning |
 | --- | --- |
-| `mode` | `stoichiometry` for the parts below, `structure` for [structures to draw](#structures-to-draw), `mechanism` for [mechanisms and syntheses](#mechanisms-and-syntheses), `spectroscopy` for [spectra and titration curves](#spectra-and-titration-curves) |
+| `mode` | `stoichiometry` for the parts below, `structure` for [structures to draw](#structures-to-draw), `mechanism` for [mechanisms and syntheses](#mechanisms-and-syntheses), `spectroscopy` for [spectra and titration curves](#spectra-and-titration-curves), `inorganic` for [complexes and crystal fields](#complexes-and-crystal-fields) |
 | `reaction_display` | Equation above the task. Write charges with a caret, as in `SO4^2-`. |
 | `ice_table_cells` | List of up to 100 cells |
 | `equation` | Equation to balance |
@@ -236,6 +240,66 @@ or with the peak table of the file. Then add the structure and the atoms.
 The right values are calculated for 25 °C without activity coefficients. A point with a right volume and a wrong value, or the
 other way round, gets half marks.
 
+### Complexes and crystal fields
+
+A task with the mode `inorganic` has at least one of `complex`, `crystal_field` and `ice_table_cells`.
+
+```json
+{
+    "mode": "inorganic",
+    "complex": {
+        "metal": "Co",
+        "geometry": "octahedral",
+        "ligands": ["Cl^-", "NH3", {"name": "en", "donors": ["N", "N"]}],
+        "positions": {
+            "top": "Cl^-", "bottom": "en a", "frontleft": "en a", "frontright": "Cl^-", "backright": "en b", "backleft": "en b"
+        },
+        "ask": {"structure": 2, "chirality": 1}
+    },
+    "crystal_field": {
+        "metal": "Co", "oxidation_state": 3, "geometry": "octahedral", "spin_state": "low",
+        "ask": {"diagram": 2, "unpaired": 1}
+    }
+}
+```
+
+| Property of `complex` | Meaning |
+| --- | --- |
+| `name` | Text above the picture, such as a formula |
+| `metal` | Symbol of the central atom |
+| `geometry` | `linear`, `trigonal_planar`, `tetrahedral`, `square_planar`, `trigonal_bipyramidal`, `square_pyramidal` or `octahedral` |
+| `choose_geometry` | `true` lets students choose the geometry too |
+| `ligands` | Up to 10 ligands to choose from; add some that do not belong. A chelate has a `name` and two or three `donors`, in the order in which they are connected. |
+| `positions` | The right complex: a ligand for each position. For chelates, a letter tells several of them apart (`en a`, `en b`), and a donor atom follows if they differ (`gly a N`). |
+| `ask` | Weights of what students are asked for: `structure` (the complex itself, 1 by default), `isomer` (cis, trans, fac or mer), `isomers` (number of stereoisomers), `chirality`, `point_group`. Without `structure`, the complex is shown. |
+| `feedback` | As for cells |
+
+| Geometry | Positions |
+| --- | --- |
+| `linear` | `left`, `right` |
+| `trigonal_planar` | `top`, `lowerleft`, `lowerright` |
+| `tetrahedral` | `top`, `left`, `front`, `backright` |
+| `square_planar` | `frontleft`, `frontright`, `backright`, `backleft` |
+| `trigonal_bipyramidal` | `top`, `bottom`, `left`, `frontright`, `backright` |
+| `square_pyramidal` | `top`, `frontleft`, `frontright`, `backright`, `backleft` |
+| `octahedral` | `top`, `bottom`, `frontleft`, `frontright`, `backright`, `backleft` |
+
+The right ligands in another arrangement get half marks, and so does the mirror image unless *Check stereochemistry* is off. Turn
+it off when a question asks for a chiral complex without saying which mirror image. The point group is that of the drawn
+arrangement, with ligands as points and chelates as flat bridges.
+
+| Property of `crystal_field` | Meaning |
+| --- | --- |
+| `name` | Text above the diagram; the ion by default |
+| `metal`, `oxidation_state` | A transition metal of groups 3 to 12 (lutetium stands for group 3 in period 6), and a whole number |
+| `geometry` | `octahedral`, `tetrahedral`, `square_planar`, `square_pyramidal` or `trigonal_bipyramidal` |
+| `spin_state` | `high` or `low`; needed if they differ |
+| `ask` | Weights of `diagram` (1 by default), `spin`, `unpaired`, `cfse` (stabilisation energy in units of the splitting, without pairing energy, with either sign; octahedral and tetrahedral only) and `moment` (from the spin alone, in Bohr magnetons) |
+| `feedback` | As for cells |
+
+Levels that are right but break Hund's rule get half marks. With *Carry errors forward*, answers that fit the student's own wrong
+diagram or isomer count as right.
+
 ### Typical mistakes
 
 `misconceptions` is a list of up to 20 mistakes for a drawing or a step. An answer that is not fully right and matches one
@@ -288,11 +352,13 @@ of the last new chemistry question are kept as user preferences, which the priva
 - Stereocentres that a `transform` creates can have any configuration.
 - JCAMP-DX: one-dimensional 1H, 13C, IR and mass spectra. FIDs and two-dimensional spectra are not supported.
 - Redox titrations assume half reactions with equal numbers of oxidised and reduced particles, at constant pH.
-- Complexes and energy profiles are not available yet.
+- Complexes have one metal and up to six positions. Chelates with more than three donor atoms are not supported, and there are no
+  intermediate spin states. The picture of a complex needs JavaScript; the fields work without it.
+- Energy profiles are not available yet.
 
 ## Roadmap
 
-- Coordination complexes and energy profiles
+- Energy profiles and rate laws
 - Random variants
 - Visual editor
 

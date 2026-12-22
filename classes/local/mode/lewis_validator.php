@@ -49,7 +49,7 @@ final class lewis_validator {
         if (!is_array($data) || array_diff(array_keys($data), self::KEYS)) {
             return [get_string('errorlewiskeys', 'qtype_unichem', implode(', ', self::KEYS))];
         }
-        if (!self::is_ask($data['ask'] ?? ['structure' => 1])) {
+        if (!part_base::is_ask($data['ask'] ?? ['structure' => 1], array_keys(lewis_part::ITEMS))) {
             $names = implode(', ', array_keys(lewis_part::ITEMS));
             return [get_string('errorlewisask', 'qtype_unichem', $names)];
         }
@@ -61,19 +61,6 @@ final class lewis_validator {
             return [get_string('errorlewisstructures', 'qtype_unichem', self::MAX_STRUCTURES)];
         }
         return self::validate_structures($structures);
-    }
-
-    /**
-     * Whether a value says what students are asked for.
-     *
-     * @param mixed $ask Value.
-     * @return bool
-     */
-    private static function is_ask(mixed $ask): bool {
-        if (!is_array($ask) || !$ask || array_diff_key($ask, lewis_part::ITEMS)) {
-            return false;
-        }
-        return count(array_filter($ask, static fn(mixed $weight): bool => part_base::is_weight($weight))) === count($ask);
     }
 
     /**

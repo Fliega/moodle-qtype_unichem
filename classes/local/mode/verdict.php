@@ -102,6 +102,33 @@ enum verdict: string implements possible_result {
     // Right value, wrong volume.
     case ONLYVALUE = 'onlyvalue';
 
+    // Follows from the student's own, wrong answer in the same part.
+    case FOLLOWS = 'follows';
+
+    // Another arrangement of the positions around the metal.
+    case GEOMETRY = 'geometry';
+
+    // Positions without a ligand.
+    case VACANT = 'vacant';
+
+    // A chelate that is not bound with all its donor atoms, or cannot reach its positions.
+    case CHELATE = 'chelate';
+
+    // Other ligands than in the right complex.
+    case LIGANDS = 'ligands';
+
+    // Wrong number of d electrons.
+    case DELECTRONS = 'delectrons';
+
+    // Right levels, but electrons are paired too early or not parallel.
+    case HUND = 'hund';
+
+    // High spin instead of low spin, or the other way round.
+    case SPINSTATE = 'spinstate';
+
+    // Electrons in other levels.
+    case LEVELS = 'levels';
+
     // Wrong.
     case INCORRECT = 'incorrect';
 
@@ -119,10 +146,10 @@ enum verdict: string implements possible_result {
     #[\Override]
     public function fraction(): float {
         return match ($this) {
-            self::CORRECT, self::CARRIED => 1.0,
+            self::CORRECT, self::CARRIED, self::FOLLOWS => 1.0,
             self::MULTIPLE => 0.8,
             self::PARTIAL, self::POSSIBLE, self::ENANTIOMER, self::STEREOMISSING, self::STEREO, self::ARROWHEADS,
-            self::ONLYVOLUME, self::ONLYVALUE => 0.5,
+            self::ONLYVOLUME, self::ONLYVALUE, self::HUND => 0.5,
             default => 0.0,
         };
     }

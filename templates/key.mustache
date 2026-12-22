@@ -21,11 +21,11 @@
 
     Context variables required for this template:
     * items - Parts with label and answer, both HTML, and data of the templates
-      qtype_unichem/canvas and qtype_unichem/plot, each null if there is none.
+      qtype_unichem/canvas, qtype_unichem/plot and, as picture, qtype_unichem/complex_picture, each null if there is none.
 
     Example context (json):
     {
-        "items": [{"label": "pH", "answer": "2.68", "canvas": null, "plot": null}]
+        "items": [{"label": "pH", "answer": "2.68", "canvas": null, "plot": null, "picture": null}]
     }
 }}
 <p>{{#str}}rightanswers, qtype_unichem{{/str}}</p>
@@ -49,6 +49,14 @@
                 });
                 {{/js}}
             {{/plot}}
+            {{#picture}}
+                {{> qtype_unichem/complex_picture }}
+                {{#js}}
+                require(['qtype_unichem/complex', 'core/notification'], function(Complex, Notification) {
+                    Complex.initPicture('{{id}}').catch(Notification.exception);
+                });
+                {{/js}}
+            {{/picture}}
         </li>
     {{/items}}
 </ul>

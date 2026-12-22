@@ -57,8 +57,7 @@ final class lewis_part extends part_base {
      * @return array<string, float> By key of {@see lewis_part::ITEMS}.
      */
     private function get_weights(): array {
-        $ask = $this->data['ask'] ?? ['structure' => 1];
-        return array_map('floatval', array_merge(array_intersect_key(self::ITEMS, $ask), $ask));
+        return self::sort_weights($this->data['ask'] ?? ['structure' => 1], self::ITEMS);
     }
 
     /**

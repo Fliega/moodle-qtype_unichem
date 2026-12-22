@@ -2,6 +2,15 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.7.0
+
+- Complexes: students build linear, trigonal planar, tetrahedral, square planar, trigonal bipyramidal, square pyramidal and
+  octahedral complexes from a list of ligands, also with chelates of two or three donor atoms. They can choose the geometry.
+- It does not matter how a complex is turned. Other isomers and mirror images are recognised and get half marks.
+- Questions about the isomer, the number of stereoisomers, chirality and the point group. The right answers are calculated.
+- Crystal field diagrams for five geometries, with spin state, unpaired electrons, stabilisation energy and magnetic moment.
+  Answers that follow from the student's own diagram can count.
+
 ## 0.6.0
 
 - Spectra: students assign the peaks of 1H NMR, 13C NMR, IR and mass spectra to numbered atoms, with the mouse, by keyboard or

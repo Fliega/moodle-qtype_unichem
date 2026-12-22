@@ -1,0 +1,65 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_unichem/field_task
+
+    A crystal field diagram to fill with electrons, and questions about it. It works without JavaScript.
+
+    Context variables required for this template:
+    * name - Name of the ion as HTML.
+    * geometry - Name of the geometry.
+    * haslevels - Whether there is a diagram.
+    * levels - Levels from the highest to the lowest with name (HTML), label (plain text) and orbitals. An orbital has orbital
+      (its name as HTML) and select, data of the template qtype_unichem/select_input.
+    * icon - Icon of the result of the diagram as HTML, possibly empty.
+    * questions - Data of the template qtype_unichem/questions.
+    * hasquestions - Whether there are questions.
+
+    Example context (json):
+    {
+        "name": "Co<sup>3+</sup>", "geometry": "octahedral", "haslevels": true, "icon": "", "hasquestions": false,
+        "questions": [],
+        "levels": [{"name": "e<sub>g</sub>", "label": "eg", "orbitals": [{"orbital": "d<sub>z²</sub>", "select": {
+            "name": "q1:1_cf_z2", "id": "q1:1_cf_z2_id", "readonly": false, "stateclass": "", "nothing": "empty",
+            "options": [{"value": "u", "text": "↑", "selected": false}]
+        } }] }]
+    }
+}}
+<div class="uch-crystalfield">
+    <p><strong dir="ltr">{{{name}}}</strong>, {{geometry}}</p>
+    {{#haslevels}}
+        <p class="small">{{#str}}fieldhelp, qtype_unichem{{/str}}</p>
+        <div class="uch-levels">
+            <div class="uch-energy small">{{#str}}energy, qtype_unichem{{/str}} ↑</div>
+            {{#levels}}
+                <div class="uch-level" role="group" aria-label="{{label}}">
+                    <span class="uch-levelname">{{{name}}}</span>
+                    {{#orbitals}}
+                        {{#select}}
+                            <span class="uch-orbital">
+                                {{> qtype_unichem/select_input }}
+                                <label for="{{id}}">{{{orbital}}}</label>
+                            </span>
+                        {{/select}}
+                    {{/orbitals}}
+                </div>
+            {{/levels}}
+        </div>
+        {{{icon}}}
+    {{/haslevels}}
+    {{#hasquestions}}{{> qtype_unichem/questions }}{{/hasquestions}}
+</div>

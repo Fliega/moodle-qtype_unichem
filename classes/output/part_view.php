@@ -34,7 +34,7 @@ abstract class part_view {
     public const VIEWS = [
         'cells' => quantity_task::class, 'equation' => equation_task::class, 'lewis' => lewis_task::class,
         'drawing' => drawing_task::class, 'steps' => steps_task::class, 'spectra' => spectra_task::class,
-        'titration' => titration_task::class,
+        'titration' => titration_task::class, 'complex' => complex_task::class, 'field' => field_task::class,
     ];
 
     /**
@@ -100,6 +100,47 @@ abstract class part_view {
             'stateclass' => $item === null
                 ? '' : \question_state::graded_state_for_fraction($item->fraction)->get_feedback_class(),
         ];
+    }
+
+    /**
+     * Data of a field with choices.
+     *
+     * @param string $field Name of the field in the answer.
+     * @param string $id Id of the item it belongs to.
+     * @param string[] $options Texts by value.
+     * @param string $nothing Language string of the empty choice.
+     * @return array Data for the template qtype_unichem/select_input.
+     */
+    protected function export_select(string $field, string $id, array $options, string $nothing = 'choose'): array {
+        $input = $this->export_input($field, $id) + ['nothing' => get_string($nothing, 'qtype_unichem')];
+        $input['options'] = [];
+        foreach ($options as $value => $text) {
+            $input['options'][] = ['value' => $value, 'text' => $text, 'selected' => (string)$value === $input['value']];
+        }
+        return $input;
+    }
+
+    /**
+     * Data of single questions below a part.
+     *
+     * @param array[] $questions Questions from the mode with id, label, field, options and unit.
+     * @param \qtype_unichem_renderer $renderer Renderer.
+     * @return array[] Data for the template qtype_unichem/questions.
+     */
+    protected function export_questions(array $questions, \qtype_unichem_renderer $renderer): array {
+        return array_map(function (array $question) use ($renderer): array {
+            ['id' => $id, 'field' => $field, 'options' => $options] = $question;
+            $input = $options === null
+                ? $this->export_input($field, $id) + ['unit' => $question['unit'], 'needsunit' => false, 'icon' => '']
+                : $this->export_select($field, $id, $options);
+            return [
+                'label' => $question['label'],
+                'id' => $input['id'],
+                'select' => $options === null ? null : $input,
+                'number' => $options === null ? $input : null,
+                'icon' => $this->export_icon($id, $renderer),
+            ];
+        }, $questions);
     }
 
     /**

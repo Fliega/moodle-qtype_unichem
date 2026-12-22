@@ -163,6 +163,42 @@ abstract class part_base {
     }
 
     /**
+     * Answer to a field with choices.
+     *
+     * @param array $response Answer.
+     * @param string $field Name of the field.
+     * @param string[] $values Values to choose from.
+     * @return string Empty if there is none, or one that cannot be chosen.
+     */
+    protected static function read_choice(array $response, string $field, array $values): string {
+        $value = self::read($response, $field);
+        return in_array($value, $values, true) ? $value : '';
+    }
+
+    /**
+     * Weights in the order in which the items are shown.
+     *
+     * @param array $ask Weights by name of the item.
+     * @param array $items All items by name, in order.
+     * @return array<string, float>
+     */
+    protected static function sort_weights(array $ask, array $items): array {
+        return array_map('floatval', array_merge(array_intersect_key($items, $ask), $ask));
+    }
+
+    /**
+     * Whether a value says with weights what students are asked for.
+     *
+     * @param mixed $ask Value.
+     * @param string[] $names Names of the items.
+     * @return bool
+     */
+    public static function is_ask(mixed $ask, array $names): bool {
+        return is_array($ask) && $ask && !array_diff(array_keys($ask), $names)
+            && array_filter($ask, static fn(mixed $weight): bool => self::is_weight($weight)) === $ask;
+    }
+
+    /**
      * Whether a value is a weight.
      *
      * @param mixed $value Value.

@@ -41,6 +41,7 @@ final class formula_test extends \basic_testcase {
             'SO4^2-(aq)' => "SO<sub>4</sub><sup>2$minus</sup>(aq)",
             '[Co(NH3)4Cl2]^+' => '[Co(NH<sub>3</sub>)<sub>4</sub>Cl<sub>2</sub>]<sup>+</sup>',
             'Initial' => 'Initial',
+            'top: NH3, left: Cl^-; x,y' => "top: NH<sub>3</sub>, left: Cl<sup>$minus</sup>; x,y",
             '0.250 M' => '0.250 M',
             '-0.5' => '-0.5',
             '<b>x</b>' => '&lt;b&gt;x&lt;/b&gt;',
@@ -49,6 +50,16 @@ final class formula_test extends \basic_testcase {
         ];
         foreach ($cases as $text => $html) {
             $this->assertSame($html, formula::to_html((string)$text), (string)$text);
+        }
+    }
+
+    public function test_to_unicode(): void {
+        $cases = [
+            'NH3' => 'NH₃', 'Cl^-' => 'Cl⁻', 'C2O4^2-' => 'C₂O₄²⁻', 'en (a)' => 'en (a)', "gly (b) N'" => "gly (b) N'",
+            '[Co(NH3)4Cl2]^+' => '[Co(NH₃)₄Cl₂]⁺', '<b>' => '<b>', 'C12H8N2' => 'C₁₂H₈N₂',
+        ];
+        foreach ($cases as $text => $expected) {
+            $this->assertSame($expected, formula::to_unicode($text));
         }
     }
 }

@@ -42,7 +42,7 @@ class qtype_unichem_test_helper extends question_test_helper {
 
     #[\Override]
     public function get_test_questions() {
-        return ['ice', 'energy', 'redox', 'lewis', 'butanol', 'mechanism', 'spectra', 'titration'];
+        return ['ice', 'energy', 'redox', 'lewis', 'butanol', 'mechanism', 'spectra', 'titration', 'complex'];
     }
 
     /**
@@ -188,6 +188,20 @@ class qtype_unichem_test_helper extends question_test_helper {
         $data->questiontext['text'] = 'Acetic acid is titrated with sodium hydroxide.';
         $data->generalfeedback['text'] = 'Acetate is a weak base.';
         $data->definition = definition::titration_starter()->to_json();
+        return $data;
+    }
+
+    /**
+     * Form data of a complex with its crystal field diagram.
+     *
+     * @return stdClass
+     */
+    public function get_unichem_question_form_data_complex(): stdClass {
+        $data = $this->get_unichem_question_form_data_butanol();
+        $data->name = 'Cobalt complex';
+        $data->questiontext['text'] = 'Build the complex. Ammonia is a strong ligand here.';
+        $data->generalfeedback['text'] = 'Cobalt(III) has six d electrons.';
+        $data->definition = definition::inorganic_starter()->to_json();
         return $data;
     }
 }

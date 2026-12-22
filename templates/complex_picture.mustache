@@ -1,0 +1,40 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_unichem/complex_picture
+
+    Picture of a complex. The module qtype_unichem/complex draws it; the caller starts it.
+
+    Data attributes required for JS:
+    * data-uch-complex - Metal, geometries, ligands and what is shown as JSON.
+
+    Context variables required for this template:
+    * id - Element id.
+    * label - Description for screen readers.
+    * config - Settings as JSON.
+
+    Example context (json):
+    {
+        "id": "uch-complex1-picture", "label": "Picture of the complex",
+        "config": "{\"metal\":\"Co\",\"geometry\":null,\"geometries\":{},\"labels\":{},\"tokens\":[]}"
+    }
+}}
+<div class="uch-complexpicture" id="{{id}}" data-uch-complex="{{config}}">
+    <svg class="uch-diagram" viewBox="0 0 440 330" width="440" height="330" role="img" aria-label="{{label}}"
+        focusable="false"></svg>
+    <noscript>{{#str}}complexneedsjavascript, qtype_unichem{{/str}}</noscript>
+</div>

@@ -24,6 +24,7 @@
  */
 
 use qtype_unichem\output\canvas;
+use qtype_unichem\output\complex_picture;
 use qtype_unichem\output\formula;
 use qtype_unichem\output\part_view;
 use qtype_unichem\output\plot;
@@ -94,6 +95,7 @@ class qtype_unichem_renderer extends qtype_renderer {
                 ? plot::export_titration(html_writer::random_id('uch-key'), $key['plot'], $key['plot']['unit']) : null;
             $items[] = [
                 'label' => formula::to_html($key['label']), 'answer' => $answer, 'canvas' => $canvas, 'plot' => $plot,
+                'picture' => isset($key['complex']) ? complex_picture::export_complex(...$key['complex']) : null,
             ];
         }
         return $this->render_from_template('qtype_unichem/key', ['items' => $items]);

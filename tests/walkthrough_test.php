@@ -20,9 +20,12 @@ namespace qtype_unichem;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use qtype_unichem\output\canvas;
+use qtype_unichem\output\complex_picture;
+use qtype_unichem\output\complex_task;
 use qtype_unichem\output\drawing_task;
 use qtype_unichem\output\drawing_view;
 use qtype_unichem\output\equation_task;
+use qtype_unichem\output\field_task;
 use qtype_unichem\output\lewis_task;
 use qtype_unichem\output\part_view;
 use qtype_unichem\output\plot;
@@ -52,6 +55,9 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
 #[CoversClass(spectra_task::class)]
 #[CoversClass(titration_task::class)]
 #[CoversClass(plot::class)]
+#[CoversClass(complex_task::class)]
+#[CoversClass(complex_picture::class)]
+#[CoversClass(field_task::class)]
 /**
  * Tests that answer a question through the question engine.
  *
@@ -72,6 +78,9 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
  * @covers     \qtype_unichem\output\spectra_task
  * @covers     \qtype_unichem\output\titration_task
  * @covers     \qtype_unichem\output\plot
+ * @covers     \qtype_unichem\output\complex_task
+ * @covers     \qtype_unichem\output\complex_picture
+ * @covers     \qtype_unichem\output\field_task
  */
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     /**
@@ -324,6 +333,40 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->assertStringContainsString('The volume is right, the other value is not', $this->currentoutput);
         $this->assertStringContainsString('25 mL, pH 8.73', $this->currentoutput);
         $this->assertStringContainsString('&quot;marks&quot;', $this->currentoutput);
+    }
+
+    public function test_complex(): void {
+        $question = $this->make_question('complex');
+        $this->start_attempt_at_question($question, 'deferredfeedback', 6);
+        $this->render();
+        foreach (['front left', 'NH₃', 'en (a)', 'Co<sup>3+</sup>', 't<sub>2g</sub>', 'd<sub>z²</sub>'] as $text) {
+            $this->assertStringContainsString($text, $this->currentoutput);
+        }
+        foreach (['selected>', 'spin_state', '&quot;positions', 'point_group', 'low'] as $key) {
+            $this->assertStringNotContainsString($key, $this->currentoutput);
+        }
+        $right = $question->get_correct_response();
+        $this->process_submission(['cx_1' => ''] + $right);
+        $this->check_current_state(\question_state::$invalid);
+        // The cis isomer with its own point group, and a high-spin diagram with its own number of unpaired electrons.
+        $cis = ['cx_1' => 'NH3', 'cx_3' => 'Cl^-', 'cx_group' => 'C2v'];
+        $high = ['cf_xy' => 'ud', 'cf_xz' => 'u', 'cf_yz' => 'u', 'cf_z2' => 'u', 'cf_x2y2' => 'u', 'cf_unpaired' => '4'];
+        $this->process_submission($cis + $high + $right);
+        $this->check_current_state(\question_state::$complete);
+        $this->finish();
+        // Weights 2, 1, 2 and 1: half of the first, nothing of the third.
+        $this->check_current_mark(3);
+        $this->render();
+        $this->assertStringContainsString('the stereochemistry differs', $this->currentoutput);
+        $this->assertStringContainsString('Right for your own answer above', $this->currentoutput);
+        $this->assertStringContainsString('The diagram of the other spin state', $this->currentoutput);
+        $this->assertStringContainsString('top: Cl<sup>', $this->currentoutput);
+        $this->assertStringContainsString('t2g: ↑↓ ↑↓ ↑↓; eg: – –', $this->currentoutput);
+        $classified = $question->classify_response($cis + $high + $right);
+        $possible = \question_bank::get_qtype('unichem')->get_possible_responses(\question_bank::load_question_data($question->id));
+        foreach ($classified as $id => $response) {
+            $this->assertArrayHasKey($response->responseclassid, $possible[$id]);
+        }
     }
 
     public function test_regrade_needs_the_same_fields(): void {

@@ -1,0 +1,102 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_unichem/complex_task
+
+    A complex to build or to look at, with questions about it.
+
+    Classes required for JS:
+    * uch-ligands - Buttons to choose a ligand.
+
+    Data attributes required for JS:
+    * data-uch-token - Ligand of a button.
+    * data-uch-geometry - Element with the field for the geometry.
+    * data-uch-site - Number of the position that a row belongs to.
+    * data-uch-sitename - Name of this position.
+
+    Context variables required for this template:
+    * id - Element id.
+    * name - Text above the picture as HTML, possibly empty.
+    * picture - Data of the template qtype_unichem/complex_picture.
+    * given - Description of a complex that is shown, possibly empty.
+    * hassites - Whether students build the complex.
+    * readonly - Whether the fields are locked.
+    * tokens - Ligands to choose from with value and text.
+    * geometry - Field for the geometry, data of the template qtype_unichem/select_input, or null.
+    * sites - Positions with number, sitename (possibly empty) and select, data of the template qtype_unichem/select_input.
+    * icon - Icon of the result of the complex as HTML, possibly empty.
+    * questions - Data of the template qtype_unichem/questions.
+    * hasquestions - Whether there are questions.
+
+    Example context (json):
+    {
+        "id": "uch-complex1", "name": "[CoCl<sub>2</sub>(NH<sub>3</sub>)<sub>4</sub>]<sup>+</sup>", "given": "",
+        "hassites": true, "readonly": false, "icon": "", "geometry": null, "hasquestions": false, "questions": [],
+        "picture": {
+            "id": "uch-complex1-picture", "label": "Picture of the complex",
+            "config": "{\"metal\":\"Co\",\"geometry\":null,\"geometries\":{},\"labels\":{},\"tokens\":[]}"
+        },
+        "tokens": [{"value": "NH3", "text": "NH₃"}],
+        "sites": [{"number": 1, "sitename": "top", "select": {
+            "name": "q1:1_cx_1", "id": "q1:1_cx_1_id", "readonly": false, "stateclass": "", "nothing": "Choose...",
+            "options": [{"value": "NH3", "text": "NH₃", "selected": true}]
+        } }]
+    }
+}}
+<div class="uch-complex" id="{{id}}">
+    {{#name}}<p class="uch-reaction" dir="ltr">{{{name}}}</p>{{/name}}
+    {{#hassites}}
+        {{^readonly}}
+            <p class="small">{{#str}}complexhelp, qtype_unichem{{/str}}</p>
+            <div class="uch-ligands" role="group" aria-label="{{#str}}ligands, qtype_unichem{{/str}}" hidden>
+                {{#tokens}}
+                    <button type="button" class="btn btn-secondary btn-sm" aria-pressed="false"
+                        data-uch-token="{{value}}">{{text}}</button>
+                {{/tokens}}
+            </div>
+        {{/readonly}}
+    {{/hassites}}
+    <div class="uch-workspace">
+        {{#picture}}{{> qtype_unichem/complex_picture }}{{/picture}}
+        {{#given}}<p class="small">{{given}}</p>{{/given}}
+        {{#hassites}}
+            <div class="uch-sites">
+                {{#geometry}}
+                    <div class="uch-single" data-uch-geometry>
+                        <label for="{{id}}">{{#str}}geometry, qtype_unichem{{/str}}</label>
+                        {{> qtype_unichem/select_input }}
+                    </div>
+                {{/geometry}}
+                {{#sites}}
+                    <div class="uch-single" data-uch-site="{{number}}">
+                        {{#select}}
+                            <label for="{{id}}">{{number}}. <span data-uch-sitename>{{sitename}}</span></label>
+                            {{> qtype_unichem/select_input }}
+                        {{/select}}
+                    </div>
+                {{/sites}}
+                {{{icon}}}
+            </div>
+        {{/hassites}}
+    </div>
+    {{#hasquestions}}{{> qtype_unichem/questions }}{{/hasquestions}}
+</div>
+{{#js}}
+require(['qtype_unichem/complex', 'core/notification'], function(Complex, Notification) {
+    Complex.init('{{id}}').catch(Notification.exception);
+});
+{{/js}}

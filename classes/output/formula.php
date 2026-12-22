@@ -32,6 +32,12 @@ final class formula {
     /** @var array<string, string> Arrows. */
     private const ARROWS = ['<=>' => '⇌', '<->' => '↔', '->' => '→', '=>' => '→'];
 
+    /** @var array<string, string> Raised characters of charges. */
+    private const RAISED = [
+        '0' => '⁰', '1' => '¹', '2' => '²', '3' => '³', '4' => '⁴', '5' => '⁵', '6' => '⁶', '7' => '⁷', '8' => '⁸', '9' => '⁹',
+        '+' => '⁺', "\u{2212}" => '⁻',
+    ];
+
     /**
      * Convert plain text to HTML.
      *
@@ -40,10 +46,28 @@ final class formula {
      */
     public static function to_html(string $text): string {
         $html = '';
-        foreach (preg_split('~(\s+)~u', $text, -1, PREG_SPLIT_DELIM_CAPTURE) as $part) {
+        foreach (preg_split('~(\s+|[,;](?=\s|$))~u', $text, -1, PREG_SPLIT_DELIM_CAPTURE) as $part) {
             $html .= self::ARROWS[$part] ?? self::format_species($part);
         }
         return $html;
+    }
+
+    /**
+     * Convert plain text for places that cannot hold HTML, such as choices and pictures.
+     *
+     * @param string $text Text such as SO4^2-.
+     * @return string Text with raised and lowered characters, not escaped.
+     */
+    public static function to_unicode(string $text): string {
+        $replace = static fn(string $html, string $tag, callable $change): string =>
+            preg_replace_callback("~<$tag>(.*?)</$tag>~u", static fn(array $match): string => $change($match[1]), $html);
+        $lower = static fn(string $digits): string => implode('', array_map(
+            static fn(string $digit): string => mb_chr(0x2080 + (int)$digit),
+            str_split($digits)
+        ));
+        $raise = static fn(string $charge): string => strtr($charge, self::RAISED);
+        $html = $replace($replace(self::to_html($text), 'sub', $lower), 'sup', $raise);
+        return html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     /**

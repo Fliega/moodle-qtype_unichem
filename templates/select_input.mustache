@@ -1,0 +1,39 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_unichem/select_input
+
+    Field with choices. The caller adds the label.
+
+    Context variables required for this template:
+    * name - Field name.
+    * id - Element id.
+    * readonly - Whether the field is locked.
+    * stateclass - Class of the result, possibly empty.
+    * nothing - Text of the empty choice.
+    * options - Choices with value, text and selected.
+
+    Example context (json):
+    {
+        "name": "q1:1_cx_1", "id": "q1:1_cx_1_id", "readonly": false, "stateclass": "", "nothing": "Choose...",
+        "options": [{"value": "NH3", "text": "NH₃", "selected": true}]
+    }
+}}
+<select class="form-select custom-select w-auto {{stateclass}}" name="{{name}}" id="{{id}}" {{#readonly}}disabled{{/readonly}}>
+    <option value="">{{nothing}}</option>
+    {{#options}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{text}}</option>{{/options}}
+</select>

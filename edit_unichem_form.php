@@ -130,6 +130,11 @@ class qtype_unichem_edit_form extends question_edit_form {
                     'label' => get_string('readtitrations', 'qtype_unichem'),
                     'definition' => definition::titration_starter()->to_json(),
                 ],
+                [
+                    'mode' => 'inorganic',
+                    'label' => get_string('buildcomplexes', 'qtype_unichem'),
+                    'definition' => definition::inorganic_starter()->to_json(),
+                ],
             ],
             'canvas' => canvas::export(
                 'uch-key-canvas',

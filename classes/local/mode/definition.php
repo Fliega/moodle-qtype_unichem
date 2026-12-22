@@ -35,7 +35,7 @@ final class definition {
     /** @var array<string, class-string<mode_base>> Modes that can be used. */
     private const MODES = [
         'stoichiometry' => stoichiometry_mode::class, 'structure' => structure_mode::class, 'mechanism' => mechanism_mode::class,
-        'spectroscopy' => spectroscopy_mode::class,
+        'spectroscopy' => spectroscopy_mode::class, 'inorganic' => inorganic_mode::class,
     ];
 
     /**
@@ -196,6 +196,37 @@ final class definition {
                     ['point_id' => 'half', 'at' => 'half_equivalence', 'weight' => 1, 'feedback' => ''],
                     ['point_id' => 'eq', 'at' => 'equivalence', 'weight' => 1, 'feedback' => ''],
                 ],
+            ],
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * A small working example of a complex with its crystal field diagram.
+     *
+     * @return self
+     */
+    public static function inorganic_starter(): self {
+        return self::from_json(json_encode([
+            'mode' => 'inorganic',
+            'complex' => [
+                'name' => 'trans-[Co(NH3)4Cl2]^+',
+                'metal' => 'Co',
+                'geometry' => 'octahedral',
+                'ligands' => ['NH3', 'Cl^-', 'H2O', ['name' => 'en', 'donors' => ['N', 'N']]],
+                'positions' => [
+                    'top' => 'Cl^-', 'bottom' => 'Cl^-', 'frontleft' => 'NH3', 'frontright' => 'NH3', 'backright' => 'NH3',
+                    'backleft' => 'NH3',
+                ],
+                'ask' => ['structure' => 2, 'point_group' => 1],
+                'feedback' => '',
+            ],
+            'crystal_field' => [
+                'metal' => 'Co',
+                'oxidation_state' => 3,
+                'geometry' => 'octahedral',
+                'spin_state' => 'low',
+                'ask' => ['diagram' => 2, 'unpaired' => 1],
+                'feedback' => '',
             ],
         ], JSON_THROW_ON_ERROR));
     }
