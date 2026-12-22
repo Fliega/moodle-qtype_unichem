@@ -19,7 +19,7 @@ declare(strict_types=1);
 namespace qtype_unichem\local\mode;
 
 /**
- * Result of a part that is not a quantity: an equation or a Lewis structure.
+ * Result of a part that is not a quantity: an equation, a Lewis structure or a drawing.
  *
  * @package    qtype_unichem
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -51,6 +51,27 @@ enum verdict: string {
     // Cannot be checked without a right Lewis structure.
     case NOSTRUCTURE = 'nostructure';
 
+    // The mirror image of the right structure.
+    case ENANTIOMER = 'enantiomer';
+
+    // Right bonds, but wedges or a double bond geometry are missing.
+    case STEREOMISSING = 'stereomissing';
+
+    // Right bonds with another configuration.
+    case STEREO = 'stereo';
+
+    // Atoms with too many bonds.
+    case VALENCE = 'valence';
+
+    // Right molecular formula, wrong bonds.
+    case ISOMER = 'isomer';
+
+    // Another molecule.
+    case DIFFERENT = 'different';
+
+    // A drawing that cannot be read or compared.
+    case UNUSABLE = 'unusable';
+
     // Wrong.
     case INCORRECT = 'incorrect';
 
@@ -69,7 +90,7 @@ enum verdict: string {
         return match ($this) {
             self::CORRECT => 1.0,
             self::MULTIPLE => 0.8,
-            self::PARTIAL, self::POSSIBLE => 0.5,
+            self::PARTIAL, self::POSSIBLE, self::ENANTIOMER, self::STEREOMISSING, self::STEREO => 0.5,
             default => 0.0,
         };
     }

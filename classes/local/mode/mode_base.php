@@ -106,7 +106,7 @@ abstract class mode_base {
     /**
      * The key for showing the right answers.
      *
-     * @return array[] With label, answer and isformula, whether the answer is a formula.
+     * @return array[] With label, answer, isformula, whether the answer is a formula, and for structures the drawing.
      */
     abstract public function export_key(): array;
 

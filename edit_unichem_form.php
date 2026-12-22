@@ -24,6 +24,8 @@
  */
 
 use qtype_unichem\local\mode\definition;
+use qtype_unichem\local\mode\settings;
+use qtype_unichem\output\canvas;
 
 /**
  * Editing form of chemistry questions.
@@ -34,12 +36,16 @@ use qtype_unichem\local\mode\definition;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_unichem_edit_form extends question_edit_form {
+    /** @var array<string, int[]> Smallest, largest and usual size of the drawing area. */
+    private const CANVAS_SIZES = ['canvaswidth' => [200, 2000, 850], 'canvasheight' => [150, 1500, 550]];
+
     #[\Override]
     protected function definition_inner($mform) {
         $config = get_config('qtype_unichem');
 
         $mform->addElement('header', 'taskheader', get_string('taskheader', 'qtype_unichem'));
         $mform->setExpanded('taskheader');
+        $mform->addElement('html', $this->render_key_editor());
         $mform->addElement(
             'textarea',
             'definition',
@@ -70,7 +76,49 @@ class qtype_unichem_edit_form extends question_edit_form {
         $mform->addHelpButton('cascadegrading', 'cascadegrading', 'qtype_unichem');
         $mform->setDefault('cascadegrading', 1);
 
+        $mform->addElement('header', 'drawingheader', get_string('drawingheader', 'qtype_unichem'));
+        $mform->addElement('selectyesno', 'enforcestereo', get_string('enforcestereo', 'qtype_unichem'));
+        $mform->addHelpButton('enforcestereo', 'enforcestereo', 'qtype_unichem');
+        $mform->setDefault('enforcestereo', 1);
+        $mform->addElement('select', 'valencelinter', get_string('valencelinter', 'qtype_unichem'), [
+            settings::VALENCE_WARN => get_string('valencewarn', 'qtype_unichem'),
+            settings::VALENCE_REVIEW => get_string('valencereview', 'qtype_unichem'),
+            settings::VALENCE_IGNORE => get_string('valenceignore', 'qtype_unichem'),
+        ]);
+        $mform->addHelpButton('valencelinter', 'valencelinter', 'qtype_unichem');
+        $mform->setDefault('valencelinter', settings::VALENCE_REVIEW);
+        foreach (self::CANVAS_SIZES as $name => [, , $default]) {
+            $mform->addElement('text', $name, get_string($name, 'qtype_unichem'), ['size' => 5]);
+            $mform->setType($name, PARAM_INT);
+            $mform->setDefault($name, $default);
+        }
+
         $this->add_interactive_settings();
+    }
+
+    /**
+     * Drawing area for structures, which writes into the definition.
+     *
+     * @return string HTML.
+     */
+    private function render_key_editor(): string {
+        global $OUTPUT;
+        $size = static fn(string $name): int => self::CANVAS_SIZES[$name][2];
+        return $OUTPUT->render_from_template('qtype_unichem/key_editor', [
+            'id' => 'uch-key-editor',
+            'contextid' => $this->context->id,
+            'example' => definition::structure_starter()->to_json(),
+            'canvas' => canvas::export(
+                'uch-key-canvas',
+                get_string('drawingarea', 'qtype_unichem'),
+                '',
+                $size('canvaswidth'),
+                $size('canvasheight'),
+                null,
+                false,
+                true
+            ),
+        ]);
     }
 
     /**
@@ -103,6 +151,11 @@ class qtype_unichem_edit_form extends question_edit_form {
             $value = $data[$field] ?? 0;
             if (!is_numeric($value) || $value < 0 || $value > $max) {
                 $errors[$field] = get_string('errorrange', 'qtype_unichem', $max);
+            }
+        }
+        foreach (self::CANVAS_SIZES as $field => [$min, $max]) {
+            if (isset($data[$field]) && ($data[$field] < $min || $data[$field] > $max)) {
+                $errors[$field] = get_string('errorsize', 'qtype_unichem', ['min' => $min, 'max' => $max]);
             }
         }
         return $errors;

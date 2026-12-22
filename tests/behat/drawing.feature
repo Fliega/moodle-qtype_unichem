@@ -1,0 +1,89 @@
+@qtype @qtype_unichem @javascript @accessibility
+Feature: Draw structures
+  In order to practise organic chemistry
+  As a teacher
+  I need structures that students draw with the mouse or the keyboard
+
+  Background:
+    Given the following "users" exist:
+      | username |
+      | teacher  |
+    And the following "courses" exist:
+      | fullname | shortname |
+      | Course 1 | C1        |
+    And the following "course enrolments" exist:
+      | user    | course | role           |
+      | teacher | C1     | editingteacher |
+    And the following "question categories" exist:
+      | contextlevel | reference | name           |
+      | Course       | C1        | Test questions |
+    And the following "questions" exist:
+      | questioncategory | qtype   | name    | template |
+      | Test questions   | unichem | Butanol | butanol  |
+
+  Scenario: Draw a structure with the keyboard, reload and submit it
+    Given I am on the "Butanol" "core_question > preview" page logged in as "teacher"
+    And the ".que.unichem .formulation" "css_element" should meet accessibility standards
+    # Until something is saved, a reload of the preview starts another attempt.
+    And I press "Save"
+    # Clicking an empty area with the tool for single bonds adds the first carbon atom.
+    When I click on ".uch-area" "css_element"
+    Then I should see "Atom 1: C, hydrogen atoms: 4, charge: 0, bound to: nothing."
+    And I type "1"
+    And I should see "Atom 2: C, hydrogen atoms: 3, charge: 0, bound to: C1."
+    And I type "1"
+    And I type "1"
+    And I should see "Atom 4: C, hydrogen atoms: 3, charge: 0, bound to: C3."
+    And I press the left key
+    And I should see "Bond from C3 to C4: Single bond."
+    And I press the left key
+    And I type "w"
+    And I type "o"
+    And I should see "Atom 5: O, hydrogen atoms: 1, charge: 0, bound to: C3."
+    # The answer was never sent, so the reload has to bring it back.
+    And I reload the page
+    And I should see "They have been restored."
+    And I should not see "The drawing area is empty."
+    And I press "Submit and finish"
+    And I should see "The mirror image of the right structure"
+    And I should see "The right answers are:"
+    And the ".que.unichem" "css_element" should meet accessibility standards
+
+  Scenario: Choose tools and undo steps
+    Given I am on the "Butanol" "core_question > preview" page logged in as "teacher"
+    When I click on "Benzene ring" "button"
+    And I click on ".uch-area" "css_element"
+    Then I should see "Atom 1: C, hydrogen atoms: 1, charge: 0, bound to: C2, C6."
+    And I click on "Undo" "button"
+    And I should see "The drawing area is empty."
+    And I click on "Redo" "button"
+    And I should see "Atom 1: C, hydrogen atoms: 1"
+    And I click on "Start again" "button"
+    And I should see "The drawing area is empty."
+
+  Scenario: Draw the right structure on the editing form
+    Given I am on the "Butanol" "core_question > edit" page logged in as "teacher"
+    And the ".uch-keyeditor" "css_element" should meet accessibility standards
+    When I set the field "SMILES or contents of a MOL file (V2000)" to "C("
+    And I press "Import"
+    Then I should see "The SMILES cannot be read."
+    And I set the field "SMILES or contents of a MOL file (V2000)" to "CCN"
+    And I press "Import"
+    And I should not see "The SMILES cannot be read."
+    And I set the field "Question name" to "New structure"
+    And I press "id_submitbutton"
+    And I am on the "New structure" "core_question > preview" page
+    And I press "Submit and finish"
+    And I should see "C2H7N"
+
+  Scenario: Switch a new question to a structure
+    Given I am on the "Butanol" "core_question > edit" page logged in as "teacher"
+    When I set the field "Task and key (JSON)" to "{\"mode\": \"stoichiometry\"}"
+    And I press the tab key
+    And I click on "Let students draw a structure" "button"
+    And I click on "Replace" "button" in the "Let students draw a structure" "dialogue"
+    Then I should see "Right structure"
+    And I set the field "Question name" to "New structure"
+    And I press "id_submitbutton"
+    And I am on the "New structure" "core_question > preview" page
+    And I should see "(R)-butan-2-ol"

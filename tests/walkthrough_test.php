@@ -19,6 +19,8 @@ declare(strict_types=1);
 namespace qtype_unichem;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use qtype_unichem\output\canvas;
+use qtype_unichem\output\drawing_task;
 use qtype_unichem\output\equation_task;
 use qtype_unichem\output\lewis_task;
 use qtype_unichem\output\part_view;
@@ -38,6 +40,8 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
 #[CoversClass(quantity_task::class)]
 #[CoversClass(equation_task::class)]
 #[CoversClass(lewis_task::class)]
+#[CoversClass(drawing_task::class)]
+#[CoversClass(canvas::class)]
 /**
  * Tests that answer a question through the question engine.
  *
@@ -51,6 +55,8 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
  * @covers     \qtype_unichem\output\quantity_task
  * @covers     \qtype_unichem\output\equation_task
  * @covers     \qtype_unichem\output\lewis_task
+ * @covers     \qtype_unichem\output\drawing_task
+ * @covers     \qtype_unichem\output\canvas
  */
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     /**
@@ -210,6 +216,30 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->render();
         $this->assertStringContainsString('Partly right', $this->currentoutput);
         $this->assertStringContainsString('O1: -1, N2: +1, O3: 0, O4: -1', $this->currentoutput);
+    }
+
+    public function test_drawing(): void {
+        $question = $this->make_question('butanol');
+        $this->start_attempt_at_question($question, 'deferredfeedback', 2);
+        $this->render();
+        $this->assertStringContainsString('(R)-butan-2-ol', $this->currentoutput);
+        $this->assertStringContainsString('viewBox="0 0 600 400"', $this->currentoutput);
+        $this->assertStringContainsString('Single bond', $this->currentoutput);
+        $this->assertStringNotContainsString('C[C@', $this->currentoutput);
+        $this->process_submission(['answer' => '{"atoms":[],"bonds":[]}']);
+        $this->check_current_state(\question_state::$todo);
+        $mirrored = str_replace('"dash"', '"wedge"', $question->get_correct_response()['answer'], $count);
+        $this->assertSame(1, $count);
+        $this->process_submission(['answer' => $mirrored]);
+        $this->check_current_state(\question_state::$complete);
+        $this->finish();
+        $this->check_current_mark(1);
+        $this->render();
+        $this->assertStringContainsString('The mirror image of the right structure', $this->currentoutput);
+        $this->assertStringContainsString('Look at the priorities.', $this->currentoutput);
+        $this->assertStringContainsString('Structure with the formula C4H10O', $this->currentoutput);
+        $this->assertStringContainsString('C<sub>4</sub>H<sub>10</sub>O', $this->currentoutput);
+        $this->assertStringNotContainsString('Single bond', $this->currentoutput);
     }
 
     public function test_regrade_needs_the_same_fields(): void {

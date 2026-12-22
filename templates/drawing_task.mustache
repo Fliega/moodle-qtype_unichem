@@ -1,0 +1,55 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_unichem/drawing_task
+
+    A structure to draw.
+
+    Context variables required for this template:
+    * name - What to draw as HTML, possibly empty.
+    * icon - Icon of the result as HTML, possibly empty.
+    * stateclass - Class of the result, possibly empty.
+    * canvas - Data of the template qtype_unichem/canvas.
+
+    Example context (json):
+    {
+        "name": "Butan-2-ol",
+        "icon": "",
+        "stateclass": "",
+        "canvas": {
+            "id": "q1:1_answer_id", "label": "Drawing area", "value": "", "name": "q1:1_answer", "width": 850, "height": 550,
+            "readonly": false,
+            "config": "{\"width\":850,\"height\":550,\"readonly\":false,\"warn\":false,\"initial\":\"\"}",
+            "groups": [{"label": "Bonds", "buttons": [
+                {"tool": "bond:1", "action": "", "label": "Single bond", "path": "M3 17L17 3", "filled": false, "text": "",
+                "active": true},
+                {"tool": "", "action": "undo", "label": "Undo", "path": "", "filled": false, "text": "Undo", "active": false}
+            ]}],
+            "keys": [{"key": "J", "text": "Connect two atoms"}]
+        }
+    }
+}}
+<div class="uch-drawing {{stateclass}}">
+    {{#name}}<p><strong>{{{name}}}</strong></p>{{/name}}
+    {{#canvas}}{{> qtype_unichem/canvas }}{{/canvas}}
+    {{{icon}}}
+</div>
+{{#js}}
+require(['qtype_unichem/canvas', 'core/notification'], function(Canvas, Notification) {
+    Canvas.init('{{canvas.id}}').catch(Notification.exception);
+});
+{{/js}}

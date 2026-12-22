@@ -5,8 +5,8 @@
 ![License GPL v3 or later](https://img.shields.io/badge/license-GPL%20v3%2B-blue)
 [![Moodle Plugin CI](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml)
 
-A Moodle question type for university chemistry. This early version covers ICE tables, calculations with units, balancing
-equations and Lewis structures; see the roadmap for the other task types. Everything runs on your Moodle server, without
+A Moodle question type for university chemistry. This early version covers drawing structures, ICE tables, calculations with
+units, balancing equations and Lewis structures; see the roadmap for the other task types. Everything runs on your Moodle server, without
 external services.
 
 ## What it does
@@ -19,6 +19,9 @@ external services.
   The right coefficients are calculated, so authors only write the formulas.
 - **Lewis structures:** students give the valence electrons, bond orders, nonbonding electrons and formal charges of a
   molecule whose connections are shown. It does not matter which of several equivalent atoms gets the double bond.
+- **Structures:** students draw molecules with the mouse, a finger or the keyboard. It does not matter how a structure is
+  turned or where the double bonds of a benzene ring are. Stereochemistry can count.
+- **Unsent work:** a drawing that did not reach the server comes back after a reload in the same browser tab.
 - **Partial marks:** every cell has a weight and its own feedback. Wrong answers can cost marks.
 - **No answers in the page:** right values, tolerances and weights never reach the browser before the review.
 
@@ -28,13 +31,13 @@ A question is described in JSON. New questions start with a working example.
 
 | Property | Meaning |
 | --- | --- |
-| `mode` | `stoichiometry` |
+| `mode` | `stoichiometry` for the parts below, `structure` for [structures to draw](#structures-to-draw) |
 | `reaction_display` | Equation above the task. Write charges with a caret, as in `SO4^2-`. |
 | `ice_table_cells` | List of up to 100 cells |
 | `equation` | Equation to balance |
 | `lewis` | Lewis structure |
 
-A task needs at least one of the last three and can combine them.
+A task with the mode `stoichiometry` needs at least one of the last three and can combine them.
 
 | Cell property | Meaning |
 | --- | --- |
@@ -88,6 +91,32 @@ Without `structure` in `ask`, the bonds and electrons are shown and students onl
 that follows the octet rule but is not in the list gets half marks. Formal charges are checked against the student's own
 structure; the setting *Check answers against earlier ones* turns this off.
 
+### Structures to draw
+
+| Property of `drawing` | Meaning |
+| --- | --- |
+| `structures` | Right structures as SMILES or as drawings: first the key, then others that get full marks |
+| `initial_canvas` | Drawing that students start with |
+| `name` | Text above the drawing area |
+| `weight`, `feedback` | As for cells |
+
+```json
+{
+    "mode": "structure",
+    "drawing": {"name": "(R)-butan-2-ol", "structures": ["C[C@@H](O)CC"]}
+}
+```
+
+The drawing area on the editing form changes the first structure or the starting drawing. It also imports SMILES and MOL
+files. These settings are under *Drawing*:
+
+- *Check stereochemistry*: the right bonds with other stereochemistry get half marks. Double bonds that the key leaves open
+  can have any geometry.
+- *Atoms with too many bonds* can be marked while students draw, only be named in the result, or not be pointed out.
+
+Keys in the drawing area: the arrow keys go to the next atom or bond, `1` `2` `3` `W` `D` add or change bonds, letters change
+the element, `+` and `-` the charge, and `A` `6` `5` add rings. The full list is below each drawing area.
+
 ## How answers are read
 
 - `2.1e-3`, `2.1 x 10^-3` and `2.1×10⁻³` are the same number.
@@ -114,19 +143,22 @@ overview*.
 
 ## Capabilities, services and privacy
 
-The plugin adds no capabilities and no web services, and contacts no other server. Attempts are stored by the question
+The plugin adds no capabilities and contacts no other server. One web service, for authors only, turns SMILES and MOL files
+into drawings. Unsent drawings are kept in the session storage of the browser tab. Attempts are stored by the question
 engine, which also exports and deletes them for privacy requests. When the site remembers question defaults, the settings
 of the last new chemistry question are kept as user preferences, which the privacy provider exports.
 
 ## Limitations
 
-- Questions are written as JSON; there is no visual editor yet.
+- Apart from structures, questions are written as JSON; there is no visual editor yet.
+- Drawing needs JavaScript. Double bonds in large rings are drawn as cis; import a MOL file for trans ones.
+- MOL files of version V3000, allenes and square planar centres are not supported.
 - Lewis structures are entered as numbers in tables, for main group elements only.
-- Drawing structures and mechanisms, spectra, complexes and energy profiles are not available yet.
+- Mechanisms, spectra, complexes and energy profiles are not available yet.
 
 ## Roadmap
 
-- Drawing structures and reaction mechanisms
+- Reaction mechanisms
 - Spectra, coordination complexes and energy profiles
 - Random variants
 - Visual editor

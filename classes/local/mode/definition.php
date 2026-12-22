@@ -31,7 +31,7 @@ final class definition {
     public const MAX_SIZE = 200000;
 
     /** @var array<string, class-string<mode_base>> Modes that can be used. */
-    private const MODES = ['stoichiometry' => stoichiometry_mode::class];
+    private const MODES = ['stoichiometry' => stoichiometry_mode::class, 'structure' => structure_mode::class];
 
     /**
      * Constructor.
@@ -100,6 +100,18 @@ final class definition {
         }
         $class = self::MODES[$this->get_mode()];
         return new $class($this->data, $settings);
+    }
+
+    /**
+     * A small working example of a structure to draw.
+     *
+     * @return self
+     */
+    public static function structure_starter(): self {
+        return self::from_json(json_encode([
+            'mode' => 'structure',
+            'drawing' => ['name' => '(R)-butan-2-ol', 'structures' => ['C[C@@H](O)CC'], 'weight' => 1, 'feedback' => ''],
+        ], JSON_THROW_ON_ERROR));
     }
 
     /**

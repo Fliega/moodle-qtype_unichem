@@ -52,10 +52,11 @@ final class mol_parser {
      * Read a MOL file.
      *
      * @param string $text Contents.
+     * @param float[][]|null $positions Set to the coordinates x, y and z by atom of the file.
      * @return molecule
      * @throws molecule_exception If it cannot be read.
      */
-    public static function parse(string $text): molecule {
+    public static function parse(string $text, ?array &$positions = null): molecule {
         if (strlen($text) > self::MAX_SIZE) {
             throw new molecule_exception('toolong', self::MAX_SIZE);
         }
@@ -81,6 +82,7 @@ final class mol_parser {
                 throw new molecule_exception('mol', $line + 1);
             }
         }
+        $positions = $parser->positions;
         return $parser->build();
     }
 

@@ -76,3 +76,153 @@
     display: inline-block;
     width: 4rem;
 }
+
+/* Drawing area, in questions and on the editing form. */
+
+.uch-canvas {
+    max-width: 100%;
+}
+
+.uch-canvas .uch-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin-bottom: 0.25rem;
+}
+
+.uch-canvas .uch-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem;
+}
+
+.uch-canvas .uch-tool {
+    min-width: 2rem;
+    min-height: 2rem;
+}
+
+.uch-canvas .uch-tool.active {
+    box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.uch-canvas .uch-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    vertical-align: middle;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+}
+
+.uch-canvas .uch-icon.uch-filled {
+    fill: currentColor;
+}
+
+.uch-canvas .uch-otherfield {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-bottom: 0.25rem;
+}
+
+.uch-canvas .uch-otherfield label {
+    margin-bottom: 0;
+}
+
+.uch-canvas .uch-otherfield .uch-other {
+    width: 4rem;
+}
+
+.uch-canvas .uch-area {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    border: 1px solid var(--bs-border-color, #8f959e);
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #1d2125);
+}
+
+.uch-canvas .uch-area:focus {
+    outline: 3px solid var(--bs-primary, #0f6cbf);
+    outline-offset: 1px;
+}
+
+.uch-canvas .uch-area svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    user-select: none;
+}
+
+.uch-canvas .uch-toolbar ~ .uch-area svg {
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.uch-canvas .uch-line {
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.uch-canvas .uch-wedge {
+    fill: currentColor;
+}
+
+.uch-canvas .uch-atom {
+    fill: currentColor;
+    font: 16px sans-serif;
+}
+
+.uch-canvas .uch-small-text {
+    fill: currentColor;
+    font: 11px sans-serif;
+}
+
+.uch-canvas .uch-focus {
+    fill: none;
+    stroke: var(--bs-primary, #0f6cbf);
+    stroke-width: 2;
+}
+
+.uch-canvas .uch-focus.uch-wide {
+    stroke-width: 14;
+    stroke-linecap: round;
+    opacity: 0.5;
+}
+
+.uch-canvas .uch-partner {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-dasharray: 2 3;
+}
+
+.uch-canvas .uch-preview {
+    stroke: var(--bs-primary, #0f6cbf);
+    stroke-width: 2;
+    stroke-dasharray: 5 4;
+}
+
+.uch-canvas .uch-warning {
+    fill: none;
+    stroke: var(--bs-danger, #ca3120);
+    stroke-width: 2;
+    stroke-dasharray: 4 3;
+}
+
+.uch-canvas .uch-status {
+    min-height: 1.5em;
+}
+
+.uch-keyeditor .uch-import {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+}
+
+.uch-keyeditor .uch-import label {
+    margin-bottom: 0;
+}

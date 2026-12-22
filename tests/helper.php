@@ -42,7 +42,7 @@ class qtype_unichem_test_helper extends question_test_helper {
 
     #[\Override]
     public function get_test_questions() {
-        return ['ice', 'energy', 'redox', 'lewis'];
+        return ['ice', 'energy', 'redox', 'lewis', 'butanol'];
     }
 
     /**
@@ -118,6 +118,26 @@ class qtype_unichem_test_helper extends question_test_helper {
         $data->definition = json_encode(['mode' => 'stoichiometry', 'lewis' => [
             'name' => 'NO3^-', 'structures' => ['[O-][N+](=O)[O-]'], 'ask' => ['electrons' => 1, 'structure' => 2, 'charges' => 1],
         ]]);
+        return $data;
+    }
+
+    /**
+     * Form data of a structure to draw.
+     *
+     * @return stdClass
+     */
+    public function get_unichem_question_form_data_butanol(): stdClass {
+        $data = $this->get_unichem_question_form_data_ice();
+        $data->name = 'Butanol';
+        $data->questiontext['text'] = 'Draw the alcohol.';
+        $data->generalfeedback['text'] = 'The hydroxy group has the highest priority.';
+        $data->definition = json_encode(['mode' => 'structure', 'drawing' => [
+            'name' => '(R)-butan-2-ol', 'structures' => ['C[C@@H](O)CC'], 'feedback' => 'Look at the priorities.',
+        ]]);
+        $data->valencelinter = 'warn';
+        $data->enforcestereo = 1;
+        $data->canvaswidth = 600;
+        $data->canvasheight = 400;
         return $data;
     }
 }

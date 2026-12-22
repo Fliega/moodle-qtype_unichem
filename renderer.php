@@ -23,6 +23,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use qtype_unichem\output\canvas;
 use qtype_unichem\output\formula;
 use qtype_unichem\output\part_view;
 
@@ -81,7 +82,14 @@ class qtype_unichem_renderer extends qtype_renderer {
         $items = [];
         foreach ($question->task->export_key() as $key) {
             $answer = $key['isformula'] ? formula::to_html($key['answer']) : s($key['answer']);
-            $items[] = ['label' => formula::to_html($key['label']), 'answer' => $answer];
+            $canvas = isset($key['drawing']) ? canvas::export(
+                html_writer::random_id('uch-key'),
+                get_string('structureshown', 'qtype_unichem', $key['answer']),
+                $key['drawing'],
+                (int)$question->canvaswidth,
+                (int)$question->canvasheight
+            ) : null;
+            $items[] = ['label' => formula::to_html($key['label']), 'answer' => $answer, 'canvas' => $canvas];
         }
         return $this->render_from_template('qtype_unichem/key', ['items' => $items]);
     }

@@ -2,6 +2,17 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.4.0
+
+- Structures to draw with mouse, touch or keyboard: chains, rings, wedges, charges and any element. Every step is announced
+  to screen readers.
+- Drawings are compared with the right structure, including stereocentres and double bond geometry. The right bonds with
+  other stereochemistry get half marks.
+- Atoms with too many bonds can be marked while students draw.
+- Drawings that never reached the server come back after a reload in the same browser tab.
+- Authors draw the right structure on the editing form, or import SMILES and MOL files (V2000). Drawings can start with a
+  given structure.
+
 ## 0.3.0
 
 - Equations to balance, also redox equations in acidic and basic media. The right coefficients are calculated.

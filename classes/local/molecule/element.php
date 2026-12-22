@@ -50,6 +50,15 @@ final class element {
     }
 
     /**
+     * All symbols in the order of the atomic numbers.
+     *
+     * @return string Symbols with spaces between them.
+     */
+    public static function get_all_symbols(): string {
+        return self::SYMBOLS;
+    }
+
+    /**
      * Atomic number of a symbol.
      *
      * @param string $symbol Symbol with the right upper and lower case.

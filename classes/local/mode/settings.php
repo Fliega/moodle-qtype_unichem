@@ -27,6 +27,15 @@ namespace qtype_unichem\local\mode;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class settings {
+    /** @var string Atoms with too many bonds are marked while students draw, and named in the result. */
+    public const VALENCE_WARN = 'warn';
+
+    /** @var string Atoms with too many bonds are only named in the result. */
+    public const VALENCE_REVIEW = 'penalize';
+
+    /** @var string Atoms with too many bonds are never pointed out. */
+    public const VALENCE_IGNORE = 'ignore';
+
     /**
      * Constructor.
      *
@@ -35,6 +44,10 @@ final class settings {
      * @param int $sigfigtolerance Accepted difference in significant figures.
      * @param float $negativepenalty Share of the weight of an item taken off for a wrong answer.
      * @param bool $cascadegrading Whether an answer that builds on a wrong one is checked against that one.
+     * @param bool $enforcestereo Whether the stereochemistry of drawings counts.
+     * @param string $valencelinter How atoms with too many bonds are treated, one of the constants.
+     * @param int $canvaswidth Width of the drawing area.
+     * @param int $canvasheight Height of the drawing area.
      */
     public function __construct(
         /** @var float Relative tolerance in percent. */
@@ -47,6 +60,14 @@ final class settings {
         public readonly float $negativepenalty = 0.0,
         /** @var bool Whether an answer that builds on a wrong one is checked against that one. */
         public readonly bool $cascadegrading = true,
+        /** @var bool Whether the stereochemistry of drawings counts. */
+        public readonly bool $enforcestereo = true,
+        /** @var string How atoms with too many bonds are treated. */
+        public readonly string $valencelinter = self::VALENCE_REVIEW,
+        /** @var int Width of the drawing area. */
+        public readonly int $canvaswidth = 850,
+        /** @var int Height of the drawing area. */
+        public readonly int $canvasheight = 550,
     ) {
     }
 }

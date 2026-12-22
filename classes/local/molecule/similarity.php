@@ -45,8 +45,11 @@ enum similarity {
     // Another molecular formula.
     case DIFFERENT;
 
+    /** @var int Largest number of ways to read the double bonds of an answer. */
+    private const MAX_READINGS = 100;
+
     /**
-     * Compare two molecules.
+     * Compare two molecules. Any geometry is right for double bonds that the right molecule leaves open.
      *
      * @param molecule $right Right molecule.
      * @param molecule $answer Molecule to check.
@@ -65,14 +68,73 @@ enum similarity {
             return self::SAME;
         }
         $rightform = canonicalizer::canonicalise($right);
-        $answerform = canonicalizer::canonicalise($answer);
-        if ($rightform->key === $answerform->key) {
+        $readings = self::get_readings($right, $answer);
+        $forms = array_map(static fn(molecule $one): canonical_form => canonicalizer::canonicalise($one), $readings);
+        $keys = array_column($forms, 'key');
+        if (in_array($rightform->key, $keys, true)) {
             return self::SAME;
         }
-        if ($answerform->stereocount < $rightform->stereocount) {
+        if (min(array_column($forms, 'stereocount')) < $rightform->stereocount) {
             return self::STEREO_MISSING;
         }
-        $mirrored = canonicalizer::canonicalise($answer->mirror());
-        return $rightform->key === $mirrored->key ? self::ENANTIOMER : self::STEREO_DIFFERENT;
+        foreach ($readings as $reading) {
+            if (canonicalizer::canonicalise($reading->mirror())->key === $rightform->key) {
+                return self::ENANTIOMER;
+            }
+        }
+        return self::STEREO_DIFFERENT;
+    }
+
+    /**
+     * The molecule to check, without geometries of double bonds that the right one leaves open.
+     *
+     * A drawn double bond always shows a geometry, so it cannot be held against the answer. If some double bonds of the
+     * right molecule have a geometry and others do not, every choice of them is a reading.
+     *
+     * @param molecule $right Right molecule.
+     * @param molecule $answer Molecule to check, with the same bonds.
+     * @return molecule[] At least one.
+     */
+    private static function get_readings(molecule $right, molecule $answer): array {
+        $wanted = count(self::get_geometries($right));
+        $geometries = self::get_geometries($answer);
+        if (count($geometries) <= $wanted) {
+            return [$answer];
+        }
+        $choices = [[]];
+        for ($size = 0; $size < $wanted; $size++) {
+            $longer = [];
+            foreach ($choices as $choice) {
+                foreach (array_keys($geometries) as $bond) {
+                    if ($bond > (array_key_last($choice) ?? -1) && count($longer) < self::MAX_READINGS) {
+                        $longer[] = $choice + [$bond => $geometries[$bond]];
+                    }
+                }
+            }
+            $choices = $longer;
+        }
+        return array_map(static fn(array $choice): molecule => $answer->with_stereo($answer->centres, $choice), $choices);
+    }
+
+    /**
+     * Geometries of double bonds that make a difference.
+     *
+     * @param molecule $molecule Molecule.
+     * @return array<int, array> By double bond, in rising order.
+     */
+    private static function get_geometries(molecule $molecule): array {
+        $geometries = $molecule->geometries;
+        ksort($geometries);
+        if (!$geometries) {
+            return [];
+        }
+        $count = static fn(array $some): int =>
+            canonicalizer::canonicalise($molecule->with_stereo($molecule->centres, $some))->stereocount;
+        $without = $count([]);
+        return array_filter(
+            $geometries,
+            static fn(array $geometry, int $bond): bool => $count([$bond => $geometry]) > $without,
+            ARRAY_FILTER_USE_BOTH
+        );
     }
 }

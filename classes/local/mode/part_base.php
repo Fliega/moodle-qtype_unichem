@@ -60,6 +60,15 @@ abstract class part_base {
     abstract public function get_type(): string;
 
     /**
+     * Names of all fields.
+     *
+     * @return string[]
+     */
+    public function get_field_names(): array {
+        return array_keys($this->get_correct_response());
+    }
+
+    /**
      * An answer that earns full marks. Its keys are the names of all fields.
      *
      * @return array<string, string>
@@ -99,7 +108,7 @@ abstract class part_base {
     /**
      * The right answers.
      *
-     * @return array[] With label, answer and whether the answer is a formula.
+     * @return array[] With label, answer, isformula, whether the answer is a formula, and for structures the drawing.
      */
     abstract public function export_key(): array;
 

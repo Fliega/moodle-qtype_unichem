@@ -87,6 +87,15 @@ final class valence {
     }
 
     /**
+     * The table for the drawing area in the browser.
+     *
+     * @return array
+     */
+    public static function export(): array {
+        return ['symbols' => element::get_all_symbols(), 'valences' => (object)self::VALENCES, 'filled' => self::FILLED_UP];
+    }
+
+    /**
      * Find atoms with an unusual number of bonds.
      *
      * @param molecule $molecule Molecule.

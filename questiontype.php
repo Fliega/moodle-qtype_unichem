@@ -106,7 +106,11 @@ class qtype_unichem extends question_type {
             (bool)$options->enforcesigfigs,
             (int)$options->sigfigtolerance,
             (float)$options->negativepenalty,
-            (bool)$options->cascadegrading
+            (bool)$options->cascadegrading,
+            (bool)$options->enforcestereo,
+            (string)$options->valencelinter,
+            (int)$options->canvaswidth,
+            (int)$options->canvasheight
         );
     }
 
