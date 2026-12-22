@@ -1,0 +1,123 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace qtype_unichem;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use qtype_unichem\local\mode\definition;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+require_once($CFG->dirroot . '/question/type/edit_question_form.php');
+require_once($CFG->dirroot . '/question/type/unichem/questiontype.php');
+require_once($CFG->dirroot . '/question/type/unichem/edit_unichem_form.php');
+require_once($CFG->dirroot . '/question/format/xml/format.php');
+
+#[CoversClass(\qtype_unichem::class)]
+#[CoversClass(\qtype_unichem_edit_form::class)]
+/**
+ * Tests for saving, loading, export and import, and for the form.
+ *
+ * @package    qtype_unichem
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_unichem
+ * @covers     \qtype_unichem_edit_form
+ */
+final class question_type_test extends \advanced_testcase {
+    /**
+     * Create a question in a new category.
+     *
+     * @param array $overrides Form data to change.
+     * @return \stdClass Question record.
+     */
+    private function create_question(array $overrides = []): \stdClass {
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        return $generator->create_question('unichem', 'ice', ['category' => $category->id] + $overrides);
+    }
+
+    public function test_save_and_load(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $record = $this->create_question(['numerictolerance' => 5]);
+        $question = \question_bank::load_question($record->id);
+        $this->assertInstanceOf(\qtype_unichem_question::class, $question);
+        $this->assertSame(definition::starter()->to_json(), $question->definition);
+        $this->assertSame(5.0, (float)$question->numerictolerance);
+        $this->assertCount(1, $question->hints);
+        $row = $DB->get_record('qtype_unichem_options', ['questionid' => $record->id], '*', MUST_EXIST);
+        $this->assertSame('stoichiometry', $row->mode);
+        $this->assertEquals(850, $row->canvaswidth);
+    }
+
+    public function test_invalid_definition_is_not_saved(): void {
+        $this->resetAfterTest();
+        $this->expectException(\moodle_exception::class);
+        $this->create_question(['definition' => '{}']);
+    }
+
+    public function test_delete(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $record = $this->create_question();
+        question_delete_question($record->id);
+        $this->assertSame(0, $DB->count_records('qtype_unichem_options'));
+    }
+
+    public function test_xml_round_trip(): void {
+        $this->resetAfterTest();
+        $record = $this->create_question(['negativepenalty' => 0.25]);
+        $format = new \qformat_xml();
+        $xml = $format->writequestion(\question_bank::load_question_data($record->id));
+        $imported = $format->readquestions(['<?xml version="1.0" encoding="UTF-8"?><quiz>' . $xml . '</quiz>'])[0];
+        $this->assertSame('unichem', $imported->qtype);
+        $this->assertSame(definition::starter()->to_json(), $imported->definition);
+        $this->assertEquals(0.25, $imported->negativepenalty);
+        $this->assertEquals(1, $imported->enforcesigfigs);
+        $this->assertNull($imported->procedural);
+        $this->assertSame('Start with the change.', $imported->hint[0]['text']);
+    }
+
+    public function test_form(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $PAGE->set_url('/question/bank/editquestion/question.php');
+        $record = $this->create_question();
+        $question = \question_bank::load_question_data($record->id);
+        $category = (object)['id' => $question->category, 'contextid' => $question->contextid];
+        $question->beingcopied = false;
+        $question->formoptions = (object)['canedit' => true, 'canmove' => true, 'cansaveasnew' => true, 'repeatelements' => true];
+        $contexts = new \core_question\local\bank\question_edit_contexts(\context::instance_by_id($question->contextid));
+        $form = \question_bank::get_qtype('unichem')->create_editing_form('question.php', $question, $category, $contexts, true);
+        $this->assertInstanceOf(\qtype_unichem_edit_form::class, $form);
+
+        $data = [
+            'name' => 'x', 'defaultmark' => 1, 'category' => "{$category->id},{$category->contextid}",
+            'questiontext' => ['text' => 'x', 'format' => FORMAT_HTML], 'definition' => definition::starter()->to_json(),
+            'numerictolerance' => 2, 'negativepenalty' => 0,
+        ];
+        $this->assertSame([], $form->validation($data, []));
+        $wrong = ['definition' => '{"mode": "<b>"}', 'numerictolerance' => 101, 'negativepenalty' => -1];
+        $this->assertSame(array_keys($wrong), array_keys($form->validation($wrong + $data, [])));
+    }
+}

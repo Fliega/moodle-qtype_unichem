@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="question/type/unichem/db" VERSION="20261222" COMMENT="Tables of the chemistry question type"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="qtype_unichem_options" COMMENT="Settings and definition of each chemistry question.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="mode" TYPE="char" LENGTH="32" NOTNULL="true" DEFAULT="stoichiometry" SEQUENCE="false" COMMENT="structure, mechanism, spectroscopy, inorganic, stoichiometry or kinetics"/>
+        <FIELD NAME="definition" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON with the task and its key"/>
+        <FIELD NAME="procedural" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON with the rules for random variants"/>
+        <FIELD NAME="canvaswidth" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="850" SEQUENCE="false"/>
+        <FIELD NAME="canvasheight" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="550" SEQUENCE="false"/>
+        <FIELD NAME="enforcestereo" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Whether stereochemistry must match"/>
+        <FIELD NAME="enforcesigfigs" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether significant figures count"/>
+        <FIELD NAME="sigfigtolerance" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Accepted difference in significant figures"/>
+        <FIELD NAME="numerictolerance" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="2" SEQUENCE="false" DECIMALS="5" COMMENT="Relative tolerance in percent"/>
+        <FIELD NAME="cascadegrading" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Whether errors are carried forward between steps"/>
+        <FIELD NAME="valencelinter" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="penalize" SEQUENCE="false" COMMENT="warn, penalize or ignore"/>
+        <FIELD NAME="negativepenalty" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="5" COMMENT="Share of the weight of an item taken off for a wrong answer"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign-unique" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+  </TABLES>
+</XMLDB>

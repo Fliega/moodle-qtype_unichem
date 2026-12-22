@@ -1,0 +1,167 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace qtype_unichem;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use qtype_unichem\output\quantity_task;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+require_once($CFG->dirroot . '/question/type/unichem/question.php');
+require_once($CFG->dirroot . '/question/type/unichem/renderer.php');
+require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
+
+#[CoversClass(\qtype_unichem_question::class)]
+#[CoversClass(\qtype_unichem_renderer::class)]
+#[CoversClass(quantity_task::class)]
+/**
+ * Tests that answer a question through the question engine.
+ *
+ * @package    qtype_unichem
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_unichem_question
+ * @covers     \qtype_unichem_renderer
+ * @covers     \qtype_unichem\output\quantity_task
+ */
+final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
+    /**
+     * Create a question.
+     *
+     * @param string $which Name in the test helper.
+     * @param array $overrides Form data to change.
+     * @return \qtype_unichem_question
+     */
+    private function make_question(string $which, array $overrides = []): \qtype_unichem_question {
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $record = $generator->create_question('unichem', $which, ['category' => $category->id] + $overrides);
+        return \question_bank::load_question($record->id);
+    }
+
+    public function test_deferred_feedback_full_marks(): void {
+        $this->start_attempt_at_question($this->make_question('ice'), 'deferredfeedback', 8);
+        $this->render();
+        $this->assertStringContainsString('CH<sub>3</sub>COOH', $this->currentoutput);
+        foreach (['0.00211', '0.248', '2.68'] as $key) {
+            $this->assertStringNotContainsString($key, $this->currentoutput);
+        }
+
+        $this->process_submission(\qtype_unichem_test_helper::CORRECT);
+        $this->check_current_state(\question_state::$complete);
+        $this->finish();
+        $this->check_current_state(\question_state::$gradedright);
+        $this->check_current_mark(8);
+        $this->render();
+        $this->assertStringContainsString('The right answers are:', $this->currentoutput);
+        $this->assertStringContainsString('0.00211 M', $this->currentoutput);
+    }
+
+    public function test_partial_marks_and_feedback(): void {
+        $this->start_attempt_at_question($this->make_question('ice', ['negativepenalty' => 0.5]), 'deferredfeedback', 8);
+        // Eight weights in all: the pH counts two. Right, imprecise and wrong value, the rest blank.
+        $this->process_submission(['c_final_ph' => '2.68', 'c_C_base' => '0.0021', 'c_E_acid' => '0.5']);
+        $this->check_current_state(\question_state::$invalid);
+        $this->finish();
+        $this->check_current_state(\question_state::$gradedpartial);
+        $this->check_current_mark(2 + 0.8 - 0.5);
+        $this->render();
+        $this->assertStringContainsString('wrong number of significant figures', $this->currentoutput);
+        $this->assertStringContainsString('Incorrect value', $this->currentoutput);
+        $this->assertStringContainsString('Not answered', $this->currentoutput);
+    }
+
+    public function test_nothing_answered(): void {
+        $this->start_attempt_at_question($this->make_question('ice'), 'deferredfeedback', 1);
+        $this->finish();
+        $this->check_current_state(\question_state::$gaveup);
+        $this->check_current_mark(null);
+    }
+
+    public function test_immediate_feedback_asks_for_a_readable_number(): void {
+        $this->start_attempt_at_question($this->make_question('energy'), 'immediatefeedback', 1);
+        $this->render();
+        $this->assertStringContainsString('with unit', $this->currentoutput);
+        $this->assertStringNotContainsString('kJ', $this->currentoutput);
+        $this->process_submission(['c_ea' => '52.9 kjoule', '-submit' => 1]);
+        $this->check_current_state(\question_state::$invalid);
+        $this->render();
+        $this->assertStringContainsString('with a known unit', $this->currentoutput);
+        $this->process_submission(['c_ea' => '12.6 kcal/mol', '-submit' => 1]);
+        $this->check_current_state(\question_state::$gradedright);
+    }
+
+    public function test_interactive_with_hint(): void {
+        $this->start_attempt_at_question($this->make_question('energy'), 'interactive', 3);
+        $this->process_submission(['c_ea' => '<b>5</b>', '-submit' => 1]);
+        $this->check_current_state(\question_state::$invalid);
+        $this->process_submission(['c_ea' => '5 kJ/mol', '-submit' => 1]);
+        $this->check_current_state(\question_state::$todo);
+        $this->render();
+        $this->assertStringContainsString('Start with the change.', $this->currentoutput);
+        $this->process_submission(['-tryagain' => 1]);
+        $this->process_submission(['c_ea' => '52900 J/mol', '-submit' => 1]);
+        $this->check_current_state(\question_state::$gradedright);
+        $this->check_current_mark(2);
+    }
+
+    public function test_feedback_of_the_author(): void {
+        $this->start_attempt_at_question($this->make_question('energy'), 'deferredfeedback', 1);
+        $this->process_submission(['c_ea' => '52.9']);
+        $this->finish();
+        $this->check_current_state(\question_state::$gradedwrong);
+        $this->render();
+        $this->assertStringContainsString('The unit is missing', $this->currentoutput);
+        $this->assertStringContainsString('Multiply the slope by R.', $this->currentoutput);
+    }
+
+    public function test_answers_are_escaped(): void {
+        $this->start_attempt_at_question($this->make_question('energy'), 'deferredfeedback', 1);
+        $this->process_submission(['c_ea' => '"><script>alert(1)</script>']);
+        $this->render();
+        $this->assertStringNotContainsString('<script>alert(1)', $this->currentoutput);
+    }
+
+    public function test_summary_and_classification(): void {
+        $question = $this->make_question('energy');
+        $question->start_attempt(new \question_attempt_step(), 1);
+        $response = ['c_ea' => '53 kJ/mol'];
+        $this->assertSame('Activation energy: 53 kJ/mol', $question->summarise_response($response));
+        $this->assertNull($question->summarise_response(['c_ea' => ' ']));
+        $classified = $question->classify_response($response)['ea'];
+        $this->assertSame('sigfigs', $classified->responseclassid);
+        $this->assertSame(0.8, $classified->fraction);
+        $this->assertNull($question->classify_response([])['ea']->responseclassid);
+
+        $data = \question_bank::load_question_data($question->id);
+        $possible = \question_bank::get_qtype('unichem')->get_possible_responses($data);
+        $this->assertArrayHasKey('sigfigs', $possible['ea']);
+        $this->assertArrayNotHasKey('blank', $possible['ea']);
+    }
+
+    public function test_regrade_needs_the_same_fields(): void {
+        $question = $this->make_question('ice');
+        $this->assertNull($question->validate_can_regrade_with_other_version($this->make_question('ice')));
+        $this->assertNotNull($question->validate_can_regrade_with_other_version($this->make_question('energy')));
+    }
+}

@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to this plugin are documented here.
+
+## 0.1.0
+
+First development version.
+
+- ICE tables and calculated results, filled in with numbers and units. Works without JavaScript.
+- Units are converted, including prefixes, powers and compound units such as kJ/mol, J/(mol K) and mol L-1.
+- Significant figures can count; for pH and other logarithms the decimal places are checked.
+- Tolerance in percent for the question or as an absolute value for a cell, and an optional deduction for wrong answers.
+- Feedback for each cell and the right answers on review, following the review options of the quiz.
+- Moodle XML import and export, backup and restore.

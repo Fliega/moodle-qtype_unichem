@@ -1,0 +1,101 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * English strings of the chemistry question type.
+ *
+ * @package    qtype_unichem
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+$string['definition'] = 'Task and key (JSON)';
+$string['definition_help'] = 'The task with its right answers. New questions start with a working example.
+
+* <b>reaction_display</b>: equation shown above the table. Write charges with a caret, as in SO4^2-.
+* <b>ice_table_cells</b>: cells of the table and single results. Each needs a <b>cell_id</b>, and either <b>row</b> and <b>column</b> or a <b>label</b>.
+* <b>given</b>: text shown in the cell. Cells without it are filled in by students and need <b>expected</b>.
+* <b>expected</b>: right value as text, for example "0.00211". Its digits must match <b>sigfigs</b>.
+* <b>unit</b>: unit of the right value, for example "M", "kJ/mol" or "pH". Students can use any unit of the same kind.
+* <b>unit_shown</b>: true prints the unit next to the field, so that a plain number is enough.
+* <b>sigfigs</b>: significant figures; for pH and other logarithms, decimal places.
+* <b>weight</b>: weight relative to the other cells, 1 if left out.
+* <b>tolerance</b>: accepted difference in the unit of the right value. Replaces the tolerance in percent.
+* <b>feedback</b>: shown when the answer is not fully right.';
+$string['enforcesigfigs'] = 'Check significant figures';
+$string['enforcesigfigs_help'] = 'A right value with the wrong number of significant figures gets 80% of the marks for its cell. Only cells with "sigfigs" are checked.';
+$string['errorcellexpected'] = 'Cell "{$a}": "expected" must be a number without a unit.';
+$string['errorcellid'] = 'Cell "{$a}": "cell_id" must start with a letter and have up to 28 letters, digits and underscores.';
+$string['errorcellkeys'] = 'Cell "{$a}" has a property that is not known. Check the spelling.';
+$string['errorcelllabel'] = 'Cell "{$a}" needs a "label", or a "row" and a "column".';
+$string['errorcellposition'] = 'Cell "{$a}" needs both "row" and "column", or neither.';
+$string['errorcells'] = '"ice_table_cells" must be a list of 1 to {$a} cells.';
+$string['errorcellsigfigs'] = 'Cell "{$a}": "sigfigs" must be from 1 to 15, and "expected" must be text in quotes with that many significant figures (decimal places for pH).';
+$string['errorcelltext'] = 'Cell "{$a}": labels, units, given values and feedback must be text of up to 500 characters.';
+$string['errorcelltolerance'] = 'Cell "{$a}": "tolerance" must be a number that is not negative.';
+$string['errorcellunit'] = 'Cell "{$a}": the unit is not known.';
+$string['errorcellunitshown'] = 'Cell "{$a}": "unit_shown" must be true or false.';
+$string['errorcellvalue'] = 'Cell "{$a}" needs either "given" or "expected".';
+$string['errorcellweight'] = 'Cell "{$a}": "weight" must be a number that is not negative.';
+$string['errorduplicateid'] = 'Every cell needs its own "cell_id". Upper and lower case count as the same.';
+$string['errorduplicateplace'] = 'Two cells have the same row and column.';
+$string['errorjson'] = 'The definition is not valid JSON: {$a}.';
+$string['errorkeys'] = 'These properties are not known: {$a}.';
+$string['errormode'] = '"mode" must be one of: {$a}.';
+$string['errornoweight'] = 'At least one cell must be filled in by students and have a weight above 0.';
+$string['errorrange'] = 'Enter a number from 0 to {$a}.';
+$string['errorreaction'] = '"reaction_display" and "subtype" must be text.';
+$string['errortoolarge'] = 'The definition is too large.';
+$string['gradingheader'] = 'Grading';
+$string['negativepenalty'] = 'Deduction for wrong answers';
+$string['negativepenalty_help'] = 'Share of the marks of a cell taken off when its answer is wrong, from 0 to 1. Empty cells cost nothing, and the question never gets less than 0.';
+$string['numerictolerance'] = 'Tolerance (%)';
+$string['numerictolerance_help'] = 'How far a value may be from the right one, in percent of the right value. Cells with their own "tolerance" ignore this.';
+$string['outcome_blank'] = 'Not answered';
+$string['outcome_correct'] = 'Correct';
+$string['outcome_incorrect'] = 'Incorrect value';
+$string['outcome_missingunit'] = 'The unit is missing';
+$string['outcome_sigfigs'] = 'Correct value, wrong number of significant figures';
+$string['outcome_unreadable'] = 'Not a number';
+$string['outcome_wrongunit'] = 'The unit does not fit';
+$string['pleasecorrect'] = 'Enter a number, with a known unit if needed. Use a decimal point. Check: {$a}';
+$string['pleasefillall'] = 'Please fill in all fields.';
+$string['pluginname'] = 'Chemistry';
+$string['pluginname_help'] = 'Students fill in ICE tables and calculated results. Units are converted, and significant figures can count.';
+$string['pluginnameadding'] = 'Adding a chemistry question';
+$string['pluginnameediting'] = 'Editing a chemistry question';
+$string['pluginnamesummary'] = 'ICE tables and calculations with units and significant figures.';
+$string['privacy:preference:defaultmark'] = 'Default mark of the last new chemistry question.';
+$string['privacy:preference:enforcesigfigs'] = 'Whether the last new chemistry question checked significant figures.';
+$string['privacy:preference:negativepenalty'] = 'Deduction for wrong answers in the last new chemistry question.';
+$string['privacy:preference:numerictolerance'] = 'Tolerance of the last new chemistry question.';
+$string['privacy:preference:penalty'] = 'Penalty for each wrong try in the last new chemistry question.';
+$string['privacy:preference:sigfigtolerance'] = 'Accepted difference in significant figures in the last new chemistry question.';
+$string['regradefieldsdiffer'] = 'The versions have different answer fields.';
+$string['rightanswers'] = 'The right answers are:';
+$string['row_change'] = 'Change';
+$string['row_equilibrium'] = 'Equilibrium';
+$string['row_initial'] = 'Initial';
+$string['settingenforcesigfigs_desc'] = 'Whether new questions check significant figures.';
+$string['settingnumerictolerance_desc'] = 'Tolerance of new questions in percent.';
+$string['sigfigtolerance'] = 'Accepted difference in significant figures';
+$string['sigfigtolerance_help'] = 'With 1, an answer with one figure too many or too few still gets full marks.';
+$string['tablecaption'] = 'Values to fill in';
+$string['taskheader'] = 'Chemistry task';
+$string['withunit'] = 'with unit';
