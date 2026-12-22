@@ -25,6 +25,7 @@
 
 use qtype_unichem\local\mode\definition;
 use qtype_unichem\local\mode\kinetics_starter;
+use qtype_unichem\local\variant\variant_starter;
 
 /**
  * Test helper for the chemistry question type.
@@ -45,7 +46,7 @@ class qtype_unichem_test_helper extends question_test_helper {
     public function get_test_questions() {
         return [
             'ice', 'energy', 'redox', 'lewis', 'butanol', 'mechanism', 'spectra', 'titration', 'complex', 'kinetics',
-            'profile', 'gas', 'rate',
+            'profile', 'gas', 'rate', 'variants',
         ];
     }
 
@@ -69,6 +70,23 @@ class qtype_unichem_test_helper extends question_test_helper {
             'definition' => definition::starter()->to_json(),
             'hint' => [['text' => 'Start with the change.', 'format' => FORMAT_HTML]],
         ];
+    }
+
+    /**
+     * Form data of an ICE table with random variants.
+     *
+     * @return stdClass
+     */
+    public function get_unichem_question_form_data_variants(): stdClass {
+        $data = $this->get_unichem_question_form_data_ice();
+        $template = variant_starter::get('acid');
+        $data->name = 'Weak acids';
+        $data->questiontext['text'] = '<p>Ka of {{acid.formula:formula}} is {{acid.ka:2}}.</p>';
+        $data->generalfeedback['text'] = 'The pH is {{ph:.2}}.';
+        $data->definition = $template->get_definition_json();
+        $data->procedural = $template->get_rules_json();
+        $data->hint = [['text' => 'Start with {{c}} M.', 'format' => FORMAT_HTML]];
+        return $data;
     }
 
     /**

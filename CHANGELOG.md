@@ -2,6 +2,16 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.9.0
+
+- Random variants: students get different values, substances or structures in the same question. Values are drawn from ranges,
+  lists or sets that belong together, further values are calculated from them, and conditions keep out unsuitable combinations.
+- Products of 19 common reactions can follow from a random starting material.
+- Placeholders in the task, the question text, the feedback and the hints, with significant figures or decimal places.
+- Authors look at 5 variants with their right answers before saving. All variants are checked when the question is saved.
+- Examples with random values for all modes.
+- Attempts keep their values when a corrected version of the question is graded again.
+
 ## 0.8.0
 
 - Energy profiles: students place states and transition states with the mouse or by typing. Conditions such as "ts1 > ts2" check the

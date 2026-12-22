@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace qtype_unichem;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use qtype_unichem\local\variant\placeholder;
 use qtype_unichem\output\canvas;
 use qtype_unichem\output\complex_picture;
 use qtype_unichem\output\complex_task;
@@ -425,5 +426,60 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $question = $this->make_question('ice');
         $this->assertNull($question->validate_can_regrade_with_other_version($this->make_question('ice')));
         $this->assertNotNull($question->validate_can_regrade_with_other_version($this->make_question('energy')));
+    }
+
+    public function test_random_variant(): void {
+        $question = $this->make_question('variants');
+        $this->assertSame(20, $question->get_num_variants());
+        $this->start_attempt_at_question($question, 'interactive', 3, 4);
+        $template = $question->template;
+        $values = $template->get_values($template->draw(4));
+        $params = $this->get_question_attempt()->get_step(0)->get_qt_var('_params');
+        $this->assertEquals($template->draw(4), json_decode($params, true));
+        $this->assertStringNotContainsString('expected', $params);
+        $this->render();
+        $this->assertStringNotContainsString('{{', $this->currentoutput);
+        $this->assertStringContainsString(placeholder::format($values['c'], '3') . ' M', $this->currentoutput);
+        $this->assertStringNotContainsString(placeholder::format($values['x'], '3'), $this->currentoutput);
+
+        // The attempt is loaded again with the same values.
+        $this->save_quba();
+        $this->load_quba();
+        $loaded = $this->quba->get_question($this->slot);
+        $this->assertStringContainsString(placeholder::format($values['acid.ka'], '2'), $loaded->questiontext);
+        $this->assertSame('The pH is ' . placeholder::format($values['ph'], '.2') . '.', $loaded->generalfeedback);
+        $this->assertSame('Start with ' . placeholder::format($values['c']) . ' M.', $loaded->hints[0]->hint);
+        $this->process_submission($loaded->get_correct_response() + ['-submit' => 1]);
+        $this->check_current_state(\question_state::$gradedright);
+        $this->check_current_mark(3);
+    }
+
+    public function test_corrected_key_of_a_variant_counts_after_regrading(): void {
+        $old = $this->make_question('variants');
+        $this->start_attempt_at_question($old, 'deferredfeedback', 8, 2);
+        $this->process_submission($old->get_correct_response());
+        $this->finish();
+        $this->check_current_mark(8);
+
+        $rules = json_decode($old->procedural, true);
+        foreach ($rules['parameters']['acid']['values'] as &$acid) {
+            $acid['ka'] *= 4;
+        }
+        unset($acid);
+        $rules['conditions'] = [];
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $data = \question_bank::load_question_data($old->id);
+        $record = $generator->update_question($data, 'variants', ['procedural' => json_encode($rules)]);
+        $new = \question_bank::load_question($record->id);
+        $this->assertNotEquals($old->id, $new->id);
+        $this->assertNull($this->get_question_attempt()->validate_can_regrade_with_other_version($new));
+        $this->quba->regrade_question($this->slot, true, null, $new);
+        $this->assertLessThan(8, $this->quba->get_question_mark($this->slot));
+        $drawn = json_decode($this->get_question_attempt()->get_step(0)->get_qt_var('_params'), true);
+        $before = $old->template->draw(2);
+        $this->assertSame($before['acid']['formula'], $drawn['acid']['formula']);
+        $this->assertEqualsWithDelta($before['acid']['ka'] * 4, $drawn['acid']['ka'], 1e-12);
+
+        $this->assertNotNull($new->validate_can_regrade_with_other_version($this->make_question('ice')));
     }
 }

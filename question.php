@@ -24,6 +24,9 @@
  */
 
 use qtype_unichem\local\mode\mode_base;
+use qtype_unichem\local\mode\settings;
+use qtype_unichem\local\variant\placeholder;
+use qtype_unichem\local\variant\template;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -39,8 +42,20 @@ require_once($CFG->dirroot . '/question/type/questionbase.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_unichem_question extends question_graded_automatically {
-    /** @var mode_base Task with its key. */
-    public mode_base $task;
+    /** @var string Name of the step data with the values drawn for the attempt. */
+    private const PARAMS = '_params';
+
+    /** @var template Definition with the rules for random variants. */
+    public template $template;
+
+    /** @var settings Grading settings. */
+    public settings $settings;
+
+    /** @var mode_base|null Task with its key, null until it is needed. */
+    private ?mode_base $task = null;
+
+    /** @var array|null Texts with their placeholders, null until values are put in. */
+    private ?array $texts = null;
 
     /** @var string Name of the mode. */
     public $mode;
@@ -78,24 +93,85 @@ class qtype_unichem_question extends question_graded_automatically {
     /** @var float Share of the weight of an item taken off for a wrong answer. */
     public $negativepenalty;
 
+    /**
+     * The task with its key. Before an attempt has started, it is the one of the first variant.
+     *
+     * @return mode_base
+     */
+    public function get_task(): mode_base {
+        return $this->task ??= $this->template->make($this->template->draw(1))->make_mode($this->settings);
+    }
+
+    #[\Override]
+    public function get_num_variants() {
+        return $this->template->count_variants();
+    }
+
+    #[\Override]
+    public function start_attempt(question_attempt_step $step, $variant) {
+        if ($this->template->has_rules()) {
+            $drawn = $this->template->draw((int)$variant);
+            // Only the drawn values are kept, so that a corrected key counts when the attempt is graded again.
+            $step->set_qt_var(self::PARAMS, json_encode($drawn, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $this->use_values($drawn);
+        }
+    }
+
+    #[\Override]
+    public function apply_attempt_state(question_attempt_step $step) {
+        if ($this->template->has_rules()) {
+            $this->use_values(self::read_params($step) ?? $this->template->draw(1));
+        }
+    }
+
+    /**
+     * Values drawn for an attempt.
+     *
+     * @param question_attempt_step $step First step of the attempt.
+     * @return array|null Values by the name of the parameter, null if there are none.
+     */
+    private static function read_params(question_attempt_step $step): ?array {
+        $drawn = json_decode((string)$step->get_qt_var(self::PARAMS), true);
+        return is_array($drawn) ? $drawn : null;
+    }
+
+    /**
+     * Put values into the task and the texts.
+     *
+     * @param array $drawn Values by the name of the parameter.
+     */
+    private function use_values(array $drawn): void {
+        $this->task = $this->template->make($drawn)->make_mode($this->settings);
+        $values = $this->template->get_values($drawn);
+        $this->texts ??= [$this->questiontext, $this->generalfeedback, $this->hints];
+        [$questiontext, $generalfeedback, $hints] = $this->texts;
+        $this->questiontext = placeholder::fill_text((string)$questiontext, $values);
+        $this->generalfeedback = placeholder::fill_text((string)$generalfeedback, $values);
+        $this->hints = array_map(static function (question_hint $hint) use ($values): question_hint {
+            $filled = clone $hint;
+            $filled->hint = placeholder::fill_text((string)$hint->hint, $values);
+            return $filled;
+        }, $hints);
+    }
+
     #[\Override]
     public function get_expected_data() {
-        return $this->task->get_expected_data();
+        return $this->get_task()->get_expected_data();
     }
 
     #[\Override]
     public function get_correct_response() {
-        return $this->task->get_correct_response();
+        return $this->get_task()->get_correct_response();
     }
 
     #[\Override]
     public function is_complete_response(array $response) {
-        return $this->task->get_validation_error($response) === '';
+        return $this->get_task()->get_validation_error($response) === '';
     }
 
     #[\Override]
     public function is_gradable_response(array $response) {
-        return $this->task->summarise($response) !== null;
+        return $this->get_task()->summarise($response) !== null;
     }
 
     #[\Override]
@@ -110,17 +186,17 @@ class qtype_unichem_question extends question_graded_automatically {
 
     #[\Override]
     public function get_validation_error(array $response) {
-        return $this->task->get_validation_error($response);
+        return $this->get_task()->get_validation_error($response);
     }
 
     #[\Override]
     public function summarise_response(array $response) {
-        return $this->task->summarise($response);
+        return $this->get_task()->summarise($response);
     }
 
     #[\Override]
     public function classify_response(array $response) {
-        $items = $this->task->grade($response)->items;
+        $items = $this->get_task()->grade($response)->items;
         $classified = [];
         foreach ($items as $id => $item) {
             $classified[$id] = $item->answered
@@ -132,17 +208,34 @@ class qtype_unichem_question extends question_graded_automatically {
 
     #[\Override]
     public function grade_response(array $response) {
-        $fraction = $this->task->grade($response)->fraction();
+        $fraction = $this->get_task()->grade($response)->fraction();
         return [$fraction, question_state::graded_state_for_fraction($fraction)];
     }
 
     #[\Override]
     public function validate_can_regrade_with_other_version(question_definition $otherversion): ?string {
         $error = parent::validate_can_regrade_with_other_version($otherversion);
-        if ($error === null && $this->get_expected_data() != $otherversion->get_expected_data()) {
+        if ($error !== null) {
+            return $error;
+        }
+        if (!$otherversion instanceof self || $this->get_expected_data() != $otherversion->get_expected_data()) {
             return get_string('regradefieldsdiffer', 'qtype_unichem');
         }
-        return $error;
+        // The engine asks the old version first and then the new one, so both directions have to work.
+        $canreplace = $this->template->can_replace($otherversion->template)
+            && $otherversion->template->can_replace($this->template);
+        return $canreplace ? null : get_string('regradevariantsdiffer', 'qtype_unichem');
+    }
+
+    #[\Override]
+    public function update_attempt_state_data_for_new_version(question_attempt_step $oldstep, question_definition $oldquestion) {
+        $data = parent::update_attempt_state_data_for_new_version($oldstep, $oldquestion);
+        $drawn = self::read_params($oldstep);
+        if ($drawn !== null) {
+            $drawn = $this->template->refresh($drawn);
+            $data[self::PARAMS] = json_encode($drawn, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        }
+        return $data;
     }
 
     #[\Override]

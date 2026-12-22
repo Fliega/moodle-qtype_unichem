@@ -162,7 +162,9 @@ class KeyEditor {
         this.canvas.showNumbers(data.mode === 'spectroscopy');
         const value = this.getPath().reduce((item, key) => item?.[key], data);
         this.load('');
-        if (value && typeof value === 'string') {
+        if (typeof value === 'string' && value.includes('{{')) {
+            this.showError(this.texts[6]);
+        } else if (value && typeof value === 'string') {
             await this.fetch(value);
         } else if (value) {
             this.load(JSON.stringify(value));
@@ -313,6 +315,11 @@ class KeyEditor {
             return;
         }
         this.setDefinition(example);
+        // Rules for random variants belong to the task that was replaced.
+        const rules = this.root.closest('form').querySelector('[name="procedural"]');
+        if (rules) {
+            rules.value = '';
+        }
         await this.read();
     }
 
@@ -345,6 +352,7 @@ export const init = async(id, canvasid) => {
         {key: 'stepnumber', component: 'qtype_unichem', param: '{number}'},
         {key: 'spectrumstructure', component: 'qtype_unichem', param: '{number}'},
         {key: 'spectrumneedsmode', component: 'qtype_unichem'},
+        {key: 'drawingplaceholder', component: 'qtype_unichem'},
     ]);
     if (root && canvas) {
         new KeyEditor(root, canvas, texts);

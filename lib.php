@@ -23,6 +23,9 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use qtype_unichem\local\author;
+use qtype_unichem\local\variant\template;
+
 /**
  * Serve files of the question type. The question engine decides about access.
  *
@@ -39,4 +42,27 @@ function qtype_unichem_pluginfile($course, $cm, $context, $filearea, $args, $for
     global $CFG;
     require_once($CFG->libdir . '/questionlib.php');
     question_pluginfile($course, $context, 'qtype_unichem', $filearea, $args, $forcedownload, $options);
+}
+
+/**
+ * Show authors some random variants with their right answers, before the question is saved.
+ *
+ * @param array $args Context, and from the form definition, procedural and first, the number of the first variant.
+ * @return string HTML.
+ */
+function qtype_unichem_output_fragment_variants(array $args): string {
+    global $PAGE;
+    author::require_access($args['context']);
+    $definition = (string)($args['definition'] ?? '');
+    $rules = (string)($args['procedural'] ?? '');
+    /** @var qtype_unichem_renderer $renderer */
+    $renderer = $PAGE->get_renderer('qtype_unichem');
+    if (trim($rules) === '') {
+        return $renderer->variant_errors([get_string('errorvariantnoparameters', 'qtype_unichem')]);
+    }
+    $errors = template::find_errors($definition, $rules);
+    if ($errors) {
+        return $renderer->variant_errors(array_merge(...array_values($errors)));
+    }
+    return $renderer->variants(template::read($definition, $rules), clean_param($args['first'] ?? 1, PARAM_INT), 5);
 }

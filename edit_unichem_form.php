@@ -27,6 +27,8 @@ use qtype_unichem\local\mode\definition;
 use qtype_unichem\local\mode\kinetics_starter;
 use qtype_unichem\local\mode\settings;
 use qtype_unichem\local\mode\step;
+use qtype_unichem\local\variant\template;
+use qtype_unichem\local\variant\variant_starter;
 use qtype_unichem\output\canvas;
 
 /**
@@ -57,6 +59,18 @@ class qtype_unichem_edit_form extends question_edit_form {
         $mform->setType('definition', PARAM_RAW);
         $mform->addHelpButton('definition', 'definition', 'qtype_unichem');
         $mform->setDefault('definition', definition::starter()->to_json());
+
+        $mform->addElement('header', 'variantsheader', get_string('variantsheader', 'qtype_unichem'));
+        $mform->setExpanded('variantsheader', trim((string)($this->question->options->procedural ?? '')) !== '');
+        $mform->addElement(
+            'textarea',
+            'procedural',
+            get_string('procedural', 'qtype_unichem'),
+            ['rows' => 14, 'cols' => 100, 'class' => 'font-monospace', 'spellcheck' => 'false']
+        );
+        $mform->setType('procedural', PARAM_RAW);
+        $mform->addHelpButton('procedural', 'procedural', 'qtype_unichem');
+        $mform->addElement('html', $this->render_variant_tools());
 
         $mform->addElement('header', 'gradingheader', get_string('gradingheader', 'qtype_unichem'));
         $mform->setExpanded('gradingheader');
@@ -173,6 +187,26 @@ class qtype_unichem_edit_form extends question_edit_form {
     }
 
     /**
+     * Examples of random variants and buttons to look at some of them.
+     *
+     * @return string HTML.
+     */
+    private function render_variant_tools(): string {
+        global $OUTPUT;
+        $examples = [];
+        foreach (variant_starter::NAMES as $name) {
+            $template = variant_starter::get($name);
+            $examples[] = [
+                'label' => get_string("variant_$name", 'qtype_unichem'),
+                'definition' => $template->get_definition_json(),
+                'rules' => $template->get_rules_json(),
+            ];
+        }
+        $data = ['id' => 'uch-variants', 'contextid' => $this->context->id, 'examples' => $examples];
+        return $OUTPUT->render_from_template('qtype_unichem/variant_tools', $data);
+    }
+
+    /**
      * Add a field for a decimal number.
      *
      * @param MoodleQuickForm $mform Form.
@@ -194,9 +228,9 @@ class qtype_unichem_edit_form extends question_edit_form {
     #[\Override]
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
-        $definition = definition::from_json((string)$data['definition']);
-        if ($definition->errors) {
-            $errors['definition'] = implode('<br>', array_map('s', $definition->errors));
+        $problems = template::find_errors((string)$data['definition'], (string)($data['procedural'] ?? ''));
+        foreach ($problems ?: $this->find_text_errors($data) as $field => $texts) {
+            $errors[$field] = implode('<br>', array_map('s', $texts));
         }
         foreach (['numerictolerance' => 100, 'negativepenalty' => 1] as $field => $max) {
             $value = $data[$field] ?? 0;
@@ -210,6 +244,25 @@ class qtype_unichem_edit_form extends question_edit_form {
             }
         }
         return $errors;
+    }
+
+    /**
+     * Problems of placeholders in the texts of the question.
+     *
+     * @param array $data Form data whose definition and rules are valid.
+     * @return array<string, string[]> Problems by field.
+     */
+    private function find_text_errors(array $data): array {
+        $template = template::read((string)$data['definition'], (string)($data['procedural'] ?? ''));
+        $texts = ['questiontext' => $data['questiontext'] ?? '', 'generalfeedback' => $data['generalfeedback'] ?? ''];
+        foreach ($data['hint'] ?? [] as $number => $hint) {
+            $texts["hint[$number]"] = $hint;
+        }
+        $errors = array_map(
+            static fn(mixed $text): string => $template->get_text_error((string)(is_array($text) ? $text['text'] ?? '' : $text)),
+            $texts
+        );
+        return array_map(static fn(string $error): array => [$error], array_filter($errors));
     }
 
     #[\Override]

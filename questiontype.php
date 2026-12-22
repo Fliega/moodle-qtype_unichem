@@ -23,8 +23,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use qtype_unichem\local\mode\definition;
 use qtype_unichem\local\mode\settings;
+use qtype_unichem\local\variant\template;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -77,12 +77,16 @@ class qtype_unichem extends question_type {
 
     #[\Override]
     public function save_question_options($question) {
-        $definition = definition::from_json((string)($question->definition ?? ''));
-        if ($definition->errors) {
-            return (object)['error' => implode(' ', $definition->errors)];
+        $definition = (string)($question->definition ?? '');
+        $rules = (string)($question->procedural ?? '');
+        $errors = template::find_errors($definition, $rules);
+        if ($errors) {
+            return (object)['error' => implode(' ', array_merge(...array_values($errors)))];
         }
-        $question->definition = $definition->to_json();
-        $question->mode = $definition->get_mode();
+        $template = template::read($definition, $rules);
+        $question->definition = $template->get_definition_json();
+        $question->procedural = $template->get_rules_json();
+        $question->mode = $template->get_mode();
         parent::save_question_options($question);
         $this->save_hints($question);
         return true;
@@ -91,7 +95,8 @@ class qtype_unichem extends question_type {
     #[\Override]
     protected function initialise_question_instance(question_definition $question, $questiondata) {
         parent::initialise_question_instance($question, $questiondata);
-        $question->task = definition::from_json($question->definition)->make_mode(self::make_settings($questiondata->options));
+        $question->template = template::read($question->definition, $question->procedural);
+        $question->settings = self::make_settings($questiondata->options);
     }
 
     /**
@@ -129,8 +134,15 @@ class qtype_unichem extends question_type {
     #[\Override]
     public function get_possible_responses($questiondata) {
         $options = $questiondata->options;
-        $mode = definition::from_json($options->definition)->make_mode(self::make_settings($options));
-        $outcomes = $mode->get_outcomes();
+        $template = template::read($options->definition, $options->procedural);
+        $outcomes = [];
+        for ($number = 1; $number <= $template->count_variants(); $number++) {
+            // Variants have the same parts, but some results are only possible in some of them.
+            $mode = $template->make($template->draw($number))->make_mode(self::make_settings($options));
+            foreach ($mode->get_outcomes() as $id => $possible) {
+                $outcomes[$id] = ($outcomes[$id] ?? []) + $possible;
+            }
+        }
         $parts = [];
         foreach ($outcomes as $id => $possible) {
             foreach ($possible as $code => $outcome) {

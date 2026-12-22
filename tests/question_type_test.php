@@ -20,6 +20,7 @@ namespace qtype_unichem;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use qtype_unichem\local\mode\definition;
+use qtype_unichem\local\variant\variant_starter;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -117,7 +118,67 @@ final class question_type_test extends \advanced_testcase {
             'numerictolerance' => 2, 'negativepenalty' => 0,
         ];
         $this->assertSame([], $form->validation($data, []));
+        $template = variant_starter::get('acid');
+        $variants = ['definition' => $template->get_definition_json(), 'procedural' => $template->get_rules_json()];
+        $this->assertSame([], $form->validation($variants + $data, []));
+        $texts = ['questiontext' => ['text' => '{{y}}', 'format' => FORMAT_HTML], 'hint' => [['text' => '{{z}}']]];
+        $this->assertSame(['questiontext', 'hint[0]'], array_keys($form->validation($texts + $variants + $data, [])));
+        $this->assertSame(['procedural'], array_keys($form->validation(['procedural' => '{'] + $data, [])));
         $wrong = ['definition' => '{"mode": "<b>"}', 'numerictolerance' => 101, 'negativepenalty' => -1];
         $this->assertSame(array_keys($wrong), array_keys($form->validation($wrong + $data, [])));
+    }
+
+    public function test_variants_round_trip_and_analysis(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $record = $generator->create_question('unichem', 'variants', ['category' => $category->id]);
+        $data = \question_bank::load_question_data($record->id);
+        $this->assertSame('stoichiometry', $data->options->mode);
+        $format = new \qformat_xml();
+        $xml = '<?xml version="1.0" encoding="UTF-8"?><quiz>' . $format->writequestion($data) . '</quiz>';
+        $imported = $format->readquestions([$xml])[0];
+        $this->assertSame($data->options->procedural, $imported->procedural);
+        $this->assertSame($data->options->definition, $imported->definition);
+
+        $possible = \question_bank::get_qtype('unichem')->get_possible_responses($data);
+        $question = \question_bank::load_question($record->id);
+        $this->assertSame(array_keys($possible), array_keys($question->classify_response($question->get_correct_response())));
+    }
+
+    public function test_invalid_rules_are_not_saved(): void {
+        $this->resetAfterTest();
+        $this->expectException(\moodle_exception::class);
+        $this->create_question(['procedural' => '{"parameters": {}}']);
+    }
+
+    public function test_preview_of_variants(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $PAGE->set_url('/question/bank/editquestion/question.php');
+        $template = variant_starter::get('acid');
+        $args = [
+            'context' => \core\context\system::instance(), 'definition' => $template->get_definition_json(),
+            'procedural' => $template->get_rules_json(), 'first' => 6,
+        ];
+        $html = qtype_unichem_output_fragment_variants($args);
+        $this->assertSame(5, substr_count($html, '<section'));
+        $this->assertStringContainsString('Variants 6 to 10 of 20', $html);
+        $this->assertStringContainsString('data-uch-next="11"', $html);
+        $this->assertStringContainsString('data-uch-next="1"', qtype_unichem_output_fragment_variants(['first' => 16] + $args));
+        $this->assertStringContainsString('alert-danger', qtype_unichem_output_fragment_variants(['procedural' => ''] + $args));
+        $html = qtype_unichem_output_fragment_variants(['procedural' => '{"<b>": 1}'] + $args);
+        $this->assertStringContainsString('&lt;b&gt;', $html);
+        foreach (variant_starter::NAMES as $name) {
+            $template = variant_starter::get($name);
+            $change = ['definition' => $template->get_definition_json(), 'procedural' => $template->get_rules_json()];
+            $this->assertStringNotContainsString('alert-danger', qtype_unichem_output_fragment_variants($change + $args));
+        }
+
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->expectException(\required_capability_exception::class);
+        qtype_unichem_output_fragment_variants($args);
     }
 }

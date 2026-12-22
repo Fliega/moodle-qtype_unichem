@@ -22,6 +22,7 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use qtype_unichem\local\author;
 use qtype_unichem\local\molecule\drawing_maker;
 use qtype_unichem\local\molecule\mol_parser;
 use qtype_unichem\local\molecule\molecule_exception;
@@ -61,10 +62,7 @@ final class read_structure extends external_api {
         );
         $context = \core\context::instance_by_id($contextid);
         self::validate_context($context);
-        $capabilities = ['moodle/question:add', 'moodle/question:editall', 'moodle/question:editmine'];
-        if (!has_any_capability($capabilities, $context)) {
-            throw new \required_capability_exception($context, $capabilities[0], 'nopermissions', '');
-        }
+        author::require_access($context);
         try {
             if (strlen($text) > mol_parser::MAX_SIZE) {
                 throw new molecule_exception('toolong', mol_parser::MAX_SIZE);

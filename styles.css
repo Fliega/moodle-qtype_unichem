@@ -503,3 +503,16 @@
 .que.unichem .uch-gas .uch-diagram {
     touch-action: manipulation;
 }
+
+.uch-variant {
+    border-top: 1px solid var(--bs-border-color, currentcolor);
+    padding-top: 1rem;
+}
+
+.uch-variant-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    list-style: none;
+    padding: 0;
+}

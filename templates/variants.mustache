@@ -1,0 +1,63 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_unichem/variants
+
+    Some random variants with their values and right answers, for authors.
+
+    Classes required for JS:
+    * uch-variants-shown - Has the number of the variant that is shown next.
+
+    Data attributes required for JS:
+    * data-uch-next - This number.
+
+    Context variables required for this template:
+    * first, last - Numbers of the variants shown.
+    * total - Number of all variants.
+    * next - Number of the variant to show next.
+    * errors - Problems that keep the variants from being shown.
+    * variants - Each with number, values (name and value), reaction as HTML and, as key, data of the template qtype_unichem/key.
+
+    Example context (json):
+    {
+        "first": 1, "last": 1, "total": 20, "next": 2, "errors": [],
+        "variants": [{
+            "number": 1, "values": [{"name": "c", "value": "0.25"}], "reaction": "",
+            "key": {"items": [{"label": "pH", "answer": "2.68", "canvas": null, "plot": null, "picture": null}]}
+        }]
+    }
+}}
+<div class="uch-variants-shown" data-uch-next="{{next}}">
+    {{#errors}}
+        <div class="alert alert-danger">{{.}}</div>
+    {{/errors}}
+    {{#total}}
+        <p>{{#str}}variantsshown, qtype_unichem, {"first": {{first}}, "last": {{last}}, "total": {{total}} }{{/str}}</p>
+    {{/total}}
+    {{#variants}}
+        <section class="uch-variant" aria-label="{{#str}}variantnumber, qtype_unichem, {{number}}{{/str}}">
+            <h4>{{#str}}variantnumber, qtype_unichem, {{number}}{{/str}}</h4>
+            <ul class="uch-variant-values">
+                {{#values}}
+                    <li><code>{{name}}</code> = {{value}}</li>
+                {{/values}}
+            </ul>
+            {{#reaction}}<p>{{{reaction}}}</p>{{/reaction}}
+            {{#key}}{{> qtype_unichem/key }}{{/key}}
+        </section>
+    {{/variants}}
+</div>

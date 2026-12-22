@@ -23,6 +23,10 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use qtype_unichem\local\mode\mode_base;
+use qtype_unichem\local\mode\settings;
+use qtype_unichem\local\variant\placeholder;
+use qtype_unichem\local\variant\template;
 use qtype_unichem\output\canvas;
 use qtype_unichem\output\complex_picture;
 use qtype_unichem\output\formula;
@@ -43,8 +47,8 @@ class qtype_unichem_renderer extends qtype_renderer {
         /** @var qtype_unichem_question $question */
         $question = $qa->get_question();
         $response = $qa->get_last_qt_data();
-        $result = $options->correctness ? $question->task->grade($response) : null;
-        $task = $question->task->export_task();
+        $result = $options->correctness ? $question->get_task()->grade($response) : null;
+        $task = $question->get_task()->export_task();
         $parts = [];
         foreach ($task['parts'] as $part) {
             $class = part_view::VIEWS[$part['type']];
@@ -64,9 +68,9 @@ class qtype_unichem_renderer extends qtype_renderer {
     public function specific_feedback(question_attempt $qa) {
         /** @var qtype_unichem_question $question */
         $question = $qa->get_question();
-        $feedback = $question->task->get_feedback();
+        $feedback = $question->get_task()->get_feedback();
         $items = [];
-        foreach ($question->task->grade($qa->get_last_qt_data())->items as $item) {
+        foreach ($question->get_task()->grade($qa->get_last_qt_data())->items as $item) {
             $items[] = [
                 'label' => formula::to_html($item->label),
                 'message' => $item->message,
@@ -81,15 +85,26 @@ class qtype_unichem_renderer extends qtype_renderer {
     public function correct_response(question_attempt $qa) {
         /** @var qtype_unichem_question $question */
         $question = $qa->get_question();
+        return $this->render_from_template('qtype_unichem/key', self::export_key($question->get_task(), $question->settings));
+    }
+
+    /**
+     * Data for showing the right answers.
+     *
+     * @param mode_base $task Task.
+     * @param settings $settings Grading settings.
+     * @return array Data for the template qtype_unichem/key.
+     */
+    private static function export_key(mode_base $task, settings $settings): array {
         $items = [];
-        foreach ($question->task->export_key() as $key) {
+        foreach ($task->export_key() as $key) {
             $answer = $key['isformula'] ? formula::to_html($key['answer']) : s($key['answer']);
             $canvas = isset($key['drawing']) ? canvas::export(
                 html_writer::random_id('uch-key'),
                 get_string('structureshown', 'qtype_unichem', $key['answer']),
                 $key['drawing'],
-                (int)$question->canvaswidth,
-                (int)$question->canvasheight
+                $settings->canvaswidth,
+                $settings->canvasheight
             ) : null;
             $plot = match (true) {
                 !isset($key['plot']) => null,
@@ -101,7 +116,51 @@ class qtype_unichem_renderer extends qtype_renderer {
                 'picture' => isset($key['complex']) ? complex_picture::export_complex(...$key['complex']) : null,
             ];
         }
-        return $this->render_from_template('qtype_unichem/key', ['items' => $items]);
+        return ['items' => $items];
+    }
+
+    /**
+     * Variants with their values and right answers, for authors.
+     *
+     * @param template $template Definition with rules that have no errors.
+     * @param int $first Number of the first variant to show.
+     * @param int $count Number of variants to show.
+     * @return string HTML.
+     */
+    public function variants(template $template, int $first, int $count): string {
+        $total = $template->count_variants();
+        $first = $first > $total ? 1 : max(1, $first);
+        $last = min($total, $first + $count - 1);
+        $variants = [];
+        foreach (range($first, $last) as $number) {
+            $drawn = $template->draw($number);
+            $values = [];
+            foreach ($template->get_values($drawn) as $name => $value) {
+                $values[] = ['name' => $name, 'value' => placeholder::format($value)];
+            }
+            $settings = new settings();
+            $task = $template->make($drawn)->make_mode($settings);
+            $variants[] = [
+                'number' => $number, 'values' => $values, 'reaction' => formula::to_html($task->export_task()['reaction']),
+                'key' => self::export_key($task, $settings),
+            ];
+        }
+        return $this->render_from_template('qtype_unichem/variants', [
+            'first' => $first, 'last' => $last, 'total' => $total, 'next' => $last < $total ? $last + 1 : 1,
+            'variants' => $variants, 'errors' => [],
+        ]);
+    }
+
+    /**
+     * Problems that keep variants from being shown.
+     *
+     * @param string[] $errors Problems.
+     * @return string HTML.
+     */
+    public function variant_errors(array $errors): string {
+        return $this->render_from_template('qtype_unichem/variants', [
+            'first' => 0, 'last' => 0, 'total' => 0, 'next' => 1, 'variants' => [], 'errors' => array_values($errors),
+        ]);
     }
 
     /**

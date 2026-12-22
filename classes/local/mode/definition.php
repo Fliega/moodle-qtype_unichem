@@ -59,19 +59,49 @@ final class definition {
      * @return self
      */
     public static function from_json(string $json): self {
+        [$data, $error] = self::decode($json);
+        return $data === null ? new self(null, [$error]) : self::from_data($data);
+    }
+
+    /**
+     * Decode a definition without checking it.
+     *
+     * @param string $json JSON.
+     * @return array Decoded definition or null, and the problem in the language of the user or an empty text.
+     */
+    public static function decode(string $json): array {
         if (strlen($json) > self::MAX_SIZE) {
-            return new self(null, [get_string('errortoolarge', 'qtype_unichem')]);
+            return [null, get_string('errortoolarge', 'qtype_unichem')];
         }
         try {
             $data = json_decode($json, true, 32, JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
-            return new self(null, [get_string('errorjson', 'qtype_unichem', $e->getMessage())]);
+            return [null, get_string('errorjson', 'qtype_unichem', $e->getMessage())];
         }
-        $mode = is_array($data) ? ($data['mode'] ?? null) : null;
+        return is_array($data) ? [$data, ''] : [null, self::get_mode_error()];
+    }
+
+    /**
+     * Check a decoded definition.
+     *
+     * @param array $data Decoded definition.
+     * @return self
+     */
+    public static function from_data(array $data): self {
+        $mode = $data['mode'] ?? null;
         if (!is_string($mode) || !isset(self::MODES[$mode])) {
-            return new self(null, [get_string('errormode', 'qtype_unichem', implode(', ', array_keys(self::MODES)))]);
+            return new self(null, [self::get_mode_error()]);
         }
         return new self($data, self::MODES[$mode]::validate($data));
+    }
+
+    /**
+     * Problem of a definition without a known mode.
+     *
+     * @return string
+     */
+    private static function get_mode_error(): string {
+        return get_string('errormode', 'qtype_unichem', implode(', ', array_keys(self::MODES)));
     }
 
     /**
@@ -89,8 +119,18 @@ final class definition {
      * @return string
      */
     public function to_json(): string {
+        return self::encode($this->data ?? []);
+    }
+
+    /**
+     * Write a definition as readable JSON.
+     *
+     * @param array $data Decoded definition.
+     * @return string
+     */
+    public static function encode(array $data): string {
         $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION;
-        return json_encode($this->data, $flags | JSON_THROW_ON_ERROR);
+        return json_encode($data, $flags | JSON_THROW_ON_ERROR);
     }
 
     /**
