@@ -2,6 +2,11 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.2.0
+
+- Molecules are read from SMILES and MOL files (V2000) and compared, including stereocentres, double bond geometry and
+  aromatic rings. Question types that use this follow in later versions.
+
 ## 0.1.0
 
 First development version.
