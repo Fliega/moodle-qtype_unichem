@@ -64,7 +64,7 @@
         {{#haspeaks}}
             <div class="table-responsive">
                 <table class="table table-bordered table-sm uch-table">
-                    <caption class="accesshide">{{#str}}peakscaption, qtype_unichem{{/str}}</caption>
+                    <caption class="uch-offscreen">{{#str}}peakscaption, qtype_unichem{{/str}}</caption>
                     <thead>
                         <tr>
                             {{#hasfields}}<th scope="col">{{#str}}peak, qtype_unichem{{/str}}</th>{{/hasfields}}
@@ -86,7 +86,7 @@
                                 {{#hasfields}}
                                     <td>
                                         {{#input}}
-                                            <label class="accesshide" for="{{id}}">{{label}}</label>
+                                            <label class="uch-offscreen" for="{{id}}">{{label}}</label>
                                             <span class="uch-field">
                                                 <input type="text" class="form-control {{stateclass}}" name="{{name}}"
                                                     id="{{id}}" value="{{value}}" size="12" maxlength="200" autocomplete="off"
