@@ -108,6 +108,19 @@ final class drawing_part_test extends \basic_testcase {
         $this->assertSame($mode->get_correct_response()['answer'], $key['drawing']);
     }
 
+    public function test_resonance_and_typical_mistakes(): void {
+        $mode = $this->make_mode([
+            'structures' => ['CC=CO'], 'feedback' => 'x',
+            'misconceptions' => [['code' => 'KETO', 'structure' => 'CCC=O', 'feedback' => 'Not the aldehyde.']],
+        ]);
+        $item = $this->grade($mode, 'CCC=O');
+        $this->assertSame(['m_KETO', 0.0, 'Not the aldehyde.'], [$item->code, $item->fraction, $item->feedback]);
+        $this->assertArrayHasKey('m_KETO', $mode->get_outcomes()[drawing_part::ID]);
+        $mode = $this->make_mode(['structures' => ['CC(=O)N'], 'resonance' => true]);
+        $this->assertSame('correct', $this->grade($mode, 'CC([O-])=[NH2+]')->code);
+        $this->assertSame('isomer', $this->grade($mode, 'CC(O)=N')->code);
+    }
+
     public function test_blank_and_unreadable_answers(): void {
         $mode = $this->make_mode(['structures' => ['CC'], 'name' => 'Ethane']);
         foreach ([[], ['answer' => ''], ['answer' => '{"atoms":[],"bonds":[]}']] as $response) {
@@ -131,7 +144,8 @@ final class drawing_part_test extends \basic_testcase {
             ['structures' => ['C(C)(C)(C)(C)C']], ['structures' => array_fill(0, 11, 'C')], ['structures' => ['C1CCCCCCC/C=C/1']],
             ['structures' => [['atoms' => []]]], ['structures' => ['C'], 'weight' => 0], ['structures' => ['C'], 'weight' => 'x'],
             ['structures' => ['C'], 'name' => 5], ['structures' => ['C'], 'smiles' => 'C'],
-            ['structures' => ['C'], 'initial_canvas' => ['atoms' => 5]],
+            ['structures' => ['C'], 'initial_canvas' => ['atoms' => 5]], ['structures' => ['C'], 'resonance' => 'x'],
+            ['structures' => ['C'], 'misconceptions' => [['code' => 'A']]],
         ];
         foreach ($wrong as $drawing) {
             $json = json_encode(['mode' => 'structure', 'drawing' => $drawing]);

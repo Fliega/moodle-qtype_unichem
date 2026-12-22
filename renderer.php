@@ -69,7 +69,7 @@ class qtype_unichem_renderer extends qtype_renderer {
                 'label' => formula::to_html($item->label),
                 'message' => $item->message,
                 'icon' => $this->feedback_icon($item->fraction),
-                'feedback' => $item->fraction < 1 ? $feedback[$item->id] ?? '' : '',
+                'feedback' => $item->fraction < 1 ? $item->feedback ?: $feedback[$item->id] ?? '' : '',
             ];
         }
         return $this->render_from_template('qtype_unichem/results', ['items' => $items]);

@@ -21,10 +21,12 @@ namespace qtype_unichem;
 use PHPUnit\Framework\Attributes\CoversClass;
 use qtype_unichem\output\canvas;
 use qtype_unichem\output\drawing_task;
+use qtype_unichem\output\drawing_view;
 use qtype_unichem\output\equation_task;
 use qtype_unichem\output\lewis_task;
 use qtype_unichem\output\part_view;
 use qtype_unichem\output\quantity_task;
+use qtype_unichem\output\steps_task;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -41,6 +43,8 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
 #[CoversClass(equation_task::class)]
 #[CoversClass(lewis_task::class)]
 #[CoversClass(drawing_task::class)]
+#[CoversClass(drawing_view::class)]
+#[CoversClass(steps_task::class)]
 #[CoversClass(canvas::class)]
 /**
  * Tests that answer a question through the question engine.
@@ -56,6 +60,8 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
  * @covers     \qtype_unichem\output\equation_task
  * @covers     \qtype_unichem\output\lewis_task
  * @covers     \qtype_unichem\output\drawing_task
+ * @covers     \qtype_unichem\output\drawing_view
+ * @covers     \qtype_unichem\output\steps_task
  * @covers     \qtype_unichem\output\canvas
  */
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
@@ -240,6 +246,36 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->assertStringContainsString('Structure with the formula C4H10O', $this->currentoutput);
         $this->assertStringContainsString('C<sub>4</sub>H<sub>10</sub>O', $this->currentoutput);
         $this->assertStringNotContainsString('Single bond', $this->currentoutput);
+    }
+
+    public function test_mechanism(): void {
+        $question = $this->make_question('mechanism');
+        $this->start_attempt_at_question($question, 'deferredfeedback', 2);
+        $this->render();
+        $this->assertStringContainsString('Step 1: Draw the arrows of the substitution', $this->currentoutput);
+        $this->assertStringContainsString('Arrow for an electron pair', $this->currentoutput);
+        foreach (['ELECTROPHILE', 'RETENTION', '&quot;to&quot;:&quot;a4', 'opposite'] as $key) {
+            $this->assertStringNotContainsString($key, $this->currentoutput);
+        }
+        $right = $question->get_correct_response();
+        $this->process_submission(['st_1' => $right['st_1']]);
+        $this->check_current_state(\question_state::$invalid);
+        $this->render();
+        $this->assertStringContainsString('Step 2: Please draw a structure.', $this->currentoutput);
+        // The product with retention gets half of the marks for its step.
+        $mirrored = strtr($right['st_2'], ['"wedge"' => '"dash"', '"dash"' => '"wedge"']);
+        $this->process_submission(['st_1' => $right['st_1'], 'st_2' => $mirrored]);
+        $this->check_current_state(\question_state::$complete);
+        $this->finish();
+        $this->check_current_mark(1.5);
+        $this->render();
+        $this->assertStringContainsString('the configuration turns over', $this->currentoutput);
+        $this->assertStringContainsString("C3\u{2013}Br4 \u{2192} Br4", $this->currentoutput);
+
+        $classified = $question->classify_response(['st_2' => $mirrored])['_step2'];
+        $this->assertSame('m_RETENTION', $classified->responseclassid);
+        $possible = \question_bank::get_qtype('unichem')->get_possible_responses(\question_bank::load_question_data($question->id));
+        $this->assertSame('Typical mistake: RETENTION', $possible['_step2']['m_RETENTION']->responseclass);
     }
 
     public function test_regrade_needs_the_same_fields(): void {

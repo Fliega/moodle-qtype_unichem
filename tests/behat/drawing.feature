@@ -81,8 +81,8 @@ Feature: Draw structures
     When I set the field "Task and key (JSON)" to "{\"mode\": \"stoichiometry\"}"
     And I press the tab key
     And I click on "Let students draw a structure" "button"
-    And I click on "Replace" "button" in the "Let students draw a structure" "dialogue"
-    Then I should see "Right structure"
+    And I click on "Replace" "button" in the "Replace the task" "dialogue"
+    Then I should see "Right answer"
     And I set the field "Question name" to "New structure"
     And I press "id_submitbutton"
     And I am on the "New structure" "core_question > preview" page

@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Drawing area on the editing form. It writes the right structure and the starting drawing into the definition.
+ * Drawing area on the editing form. It writes right structures, arrows, starting drawings and typical mistakes into the
+ * definition.
  *
  * @module     qtype_unichem/key_editor
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -25,11 +26,14 @@
 import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
-import {getString} from 'core/str';
+import {getString, getStrings} from 'core/str';
 import {init as initCanvas} from 'qtype_unichem/canvas';
 
 /** @type {string} Name of the drawing that students start from, as in the definition. */
 const INITIAL = 'initial_canvas';
+
+/** @type {Object<string, string>} Part of the definition with the drawings, by mode. */
+const PARTS = {structure: 'drawing', mechanism: 'steps'};
 
 /**
  * Connects the drawing area with the definition.
@@ -40,9 +44,11 @@ class KeyEditor {
      *
      * @param {HTMLElement} root Element of the template qtype_unichem/key_editor.
      * @param {Canvas} canvas Drawing area.
+     * @param {string[]} texts Names of the drawings, see {@see init}.
      */
-    constructor(root, canvas) {
+    constructor(root, canvas, texts) {
         this.root = root;
+        this.texts = texts;
         this.canvas = canvas;
         this.definition = root.closest('form').querySelector('[name="definition"]');
         this.target = root.querySelector('.uch-target');
@@ -50,12 +56,14 @@ class KeyEditor {
         this.error = root.querySelector('.uch-error');
         this.isWriting = false;
         this.requests = 0;
+        this.slots = [];
 
         canvas.input.addEventListener('change', () => this.write());
         this.definition.addEventListener('change', () => this.isWriting || this.read());
         this.target.addEventListener('change', () => this.read());
         root.querySelector('.uch-read').addEventListener('click', () => this.importText());
-        root.querySelector('.uch-example').addEventListener('click', () => this.useExample());
+        root.querySelectorAll('.uch-example').forEach((button) =>
+            button.addEventListener('click', () => this.useExample(button.dataset.uchExample)));
         root.querySelector('.uch-file').addEventListener('change', (event) => this.readFile(event.target));
         this.read();
     }
@@ -63,33 +71,87 @@ class KeyEditor {
     /**
      * The definition.
      *
-     * @returns {Object|null} Null if it is not a structure to draw.
+     * @returns {Object|null} Null if it has no structures to draw.
      */
     parse() {
         try {
             const data = JSON.parse(this.definition.value);
-            return data?.mode === 'structure' ? data : null;
+            return PARTS[data?.mode] ? data : null;
         } catch (error) {
             return null;
         }
     }
 
     /**
-     * Show the structure of the definition.
+     * Drawings of an item that can be changed here.
+     *
+     * @param {Object} item Drawing or step in the definition.
+     * @param {Array} path Keys that lead to the item.
+     * @param {string} prefix Text before the names.
+     * @returns {Object[]} Each with name and path.
+     */
+    getSlots(item, path, prefix) {
+        const [right, initial, mistake] = this.texts;
+        const slots = [{name: prefix + right, path: [...path, 'structures', 0]}];
+        if (item?.task !== 'arrows') {
+            slots.push({name: prefix + initial, path: [...path, INITIAL]});
+        }
+        const mistakes = Array.isArray(item?.misconceptions) ? item.misconceptions : [];
+        mistakes.forEach((data, index) => slots.push({
+            name: prefix + mistake.replace('{code}', data?.code ?? index + 1),
+            path: [...path, 'misconceptions', index, 'structure'],
+        }));
+        return slots;
+    }
+
+    /**
+     * List the drawings of the definition.
+     *
+     * @param {Object} data Definition.
+     */
+    listSlots(data) {
+        const part = data[PARTS[data.mode]];
+        const step = this.texts[3];
+        this.slots = data.mode === 'structure'
+            ? this.getSlots(part, ['drawing'], '')
+            : (Array.isArray(part) ? part : []).flatMap((item, index) =>
+                this.getSlots(item, ['steps', index], step.replace('{number}', index + 1) + ': '));
+        const chosen = this.target.value;
+        this.target.replaceChildren(...this.slots.map(({name, path}) => new Option(name, path.join(' '))));
+        if (this.slots.some(({path}) => path.join(' ') === chosen)) {
+            this.target.value = chosen;
+        }
+    }
+
+    /**
+     * Keys that lead to the chosen drawing.
+     *
+     * @returns {Array} Empty if there is none.
+     */
+    getPath() {
+        return this.slots[this.target.selectedIndex]?.path ?? [];
+    }
+
+    /**
+     * Show the chosen drawing of the definition.
      *
      * @returns {Promise<void>}
      */
     async read() {
         const data = this.parse();
         this.root.querySelector('.uch-editor').hidden = !data;
-        this.root.querySelector('.uch-start').hidden = Boolean(data);
+        this.root.querySelectorAll('.uch-example').forEach((button) => {
+            button.hidden = button.dataset.uchMode === data?.mode;
+        });
         this.showError('');
         if (!data) {
             return;
         }
-        const value = this.target.value === 'initial' ? data.drawing?.[INITIAL] : data.drawing?.structures?.[0];
+        this.listSlots(data);
+        this.canvas.allowArrows(data.mode === 'mechanism');
+        const value = this.getPath().reduce((item, key) => item?.[key], data);
         this.load('');
-        if (typeof value === 'string') {
+        if (value && typeof value === 'string') {
             await this.fetch(value);
         } else if (value) {
             this.load(JSON.stringify(value));
@@ -111,19 +173,22 @@ class KeyEditor {
      */
     write() {
         const data = this.parse();
-        if (!data) {
+        const path = this.getPath();
+        if (!data || !path.length) {
             return;
         }
         const drawing = JSON.parse(this.canvas.input.value);
-        const part = {structures: [], ...data.drawing};
-        if (this.target.value !== 'initial') {
-            part.structures = [drawing, ...part.structures.slice(1)];
-        } else if (drawing.atoms.length) {
-            part[INITIAL] = drawing;
+        const last = path[path.length - 1];
+        const parent = path.slice(0, -1).reduce((item, key) => {
+            item[key] = item[key] ?? (key === 'structures' ? [] : {});
+            return item[key];
+        }, data);
+        if (last === INITIAL && !drawing.atoms.length) {
+            delete parent[last];
         } else {
-            delete part[INITIAL];
+            parent[last] = drawing;
         }
-        this.setDefinition(JSON.stringify({...data, drawing: part}, null, 4));
+        this.setDefinition(JSON.stringify(data, null, 4));
     }
 
     /**
@@ -193,18 +258,19 @@ class KeyEditor {
     }
 
     /**
-     * Replace the definition with an example of a structure to draw.
+     * Replace the definition with an example.
      *
+     * @param {string} example Definition.
      * @returns {Promise<void>}
      */
-    async useExample() {
-        const texts = ['drawstructures', 'replacedefinition', 'replace'].map((name) => getString(name, 'qtype_unichem'));
+    async useExample(example) {
+        const texts = ['replacetitle', 'replacedefinition', 'replace'].map((name) => getString(name, 'qtype_unichem'));
         try {
             await Notification.saveCancelPromise(...await Promise.all(texts));
         } catch (error) {
             return;
         }
-        this.setDefinition(this.root.dataset.uchExample);
+        this.setDefinition(example);
         await this.read();
     }
 
@@ -229,7 +295,14 @@ class KeyEditor {
 export const init = async(id, canvasid) => {
     const root = document.getElementById(id);
     const canvas = await initCanvas(canvasid);
+    // The numbers and codes are put in later, so that the texts are requested only once.
+    const texts = await getStrings([
+        {key: 'rightdrawing', component: 'qtype_unichem'},
+        {key: 'startingdrawing', component: 'qtype_unichem'},
+        {key: 'misconception', component: 'qtype_unichem', param: '{code}'},
+        {key: 'stepnumber', component: 'qtype_unichem', param: '{number}'},
+    ]);
     if (root && canvas) {
-        new KeyEditor(root, canvas);
+        new KeyEditor(root, canvas, texts);
     }
 };

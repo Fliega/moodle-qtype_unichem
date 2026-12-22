@@ -22,6 +22,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {getCurve, writePath} from 'qtype_unichem/arrows';
 import {BOND_LENGTH, getAngle, getDistance, move} from 'qtype_unichem/structure';
 
 /** @type {string} Namespace of SVG elements. */
@@ -90,9 +91,9 @@ export class StructureView {
      * Show a structure.
      *
      * @param {Structure} structure Structure.
-     * @param {Object|null} focus Atom or bond that has the focus.
-     * @param {Object|null} partner Atom from which a bond is about to be drawn.
-     * @param {Object[]|null} preview Two places between which a line shows the next bond.
+     * @param {Object|null} focus Atom, bond or arrow that has the focus.
+     * @param {Object|null} partner Atom or bond from which a bond or an arrow is about to be drawn.
+     * @param {Object|null} preview The next bond with from and to, or the next arrow with source, sink and head.
      */
     show(structure, focus = null, partner = null, preview = null) {
         this.structure = structure;
@@ -106,8 +107,10 @@ export class StructureView {
         }
         structure.bonds.forEach((bond) => parts.push(...this.drawBond(bond)));
         structure.atoms.forEach((atom) => parts.push(...this.drawAtom(atom)));
+        structure.arrows.forEach((arrow) => parts.push(this.drawArrow(arrow, 'uch-arrow')));
         if (preview) {
-            parts.push(this.drawLine(preview[0], preview[1], 'uch-preview'));
+            parts.push(preview.source
+                ? this.drawArrow(preview, 'uch-arrow uch-preview') : this.drawLine(preview.from, preview.to, 'uch-preview'));
         }
         this.svg.replaceChildren(...parts);
     }
@@ -145,13 +148,27 @@ export class StructureView {
     }
 
     /**
-     * Mark an atom or a bond.
+     * Draw a curved arrow.
      *
-     * @param {Object} item Atom or bond.
+     * @param {Object} arrow Arrow with source, sink and head.
+     * @param {string} name Class.
+     * @returns {SVGElement}
+     */
+    drawArrow(arrow, name) {
+        return make('path', {d: writePath(getCurve(arrow, this.structure), arrow.head), 'class': name});
+    }
+
+    /**
+     * Mark an atom, a bond or an arrow.
+     *
+     * @param {Object} item Atom, bond or arrow.
      * @param {string} name Class.
      * @returns {SVGElement}
      */
     drawFocus(item, name) {
+        if (item.source) {
+            return this.drawArrow(item, name + ' uch-wide');
+        }
         return item.from
             ? this.drawLine(item.from, item.to, name + ' uch-wide')
             : make('circle', {cx: item.x, cy: item.y, r: 15, 'class': name});

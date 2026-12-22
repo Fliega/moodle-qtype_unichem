@@ -19,7 +19,7 @@ declare(strict_types=1);
 namespace qtype_unichem\local\molecule;
 
 /**
- * A structure as it was drawn: atoms with their places, and bonds with wedges.
+ * A structure as it was drawn: atoms with their places, bonds with wedges, and curved arrows.
  *
  * Coordinates are those of the screen, with the y axis pointing down.
  *
@@ -49,12 +49,15 @@ final class drawing {
      *
      * @param array[] $atoms Atoms with id, element, x, y, charge, isotope and radical.
      * @param array[] $bonds Bonds with from, to (indexes of atoms), order and stereo.
+     * @param arrow[] $arrows Curved arrows.
      */
     public function __construct(
         /** @var array[] Atoms with id, element, x, y, charge, isotope and radical, the number of bonds left open. */
         public readonly array $atoms,
         /** @var array[] Bonds with from, to (indexes of atoms), order and stereo: wedge, dash, either or empty. */
         public readonly array $bonds,
+        /** @var arrow[] Curved arrows. */
+        public readonly array $arrows = [],
     ) {
     }
 
@@ -80,8 +83,8 @@ final class drawing {
      * @throws molecule_exception If it is not a drawing.
      */
     public static function from_data(mixed $data): self {
-        $lists = is_array($data) ? [$data['atoms'] ?? null, $data['bonds'] ?? []] : [];
-        if (count(array_filter($lists, static fn(mixed $list): bool => is_array($list) && array_is_list($list))) !== 2) {
+        $lists = is_array($data) ? [$data['atoms'] ?? null, $data['bonds'] ?? [], $data['arrows'] ?? []] : [];
+        if (count(array_filter($lists, static fn(mixed $list): bool => is_array($list) && array_is_list($list))) !== 3) {
             throw new molecule_exception('drawing');
         }
         [$atoms, $places] = [[], []];
@@ -93,7 +96,15 @@ final class drawing {
             $places[$atom['id']] = count($atoms);
             $atoms[] = $atom;
         }
-        return new self($atoms, array_map(static fn(mixed $bond): array => self::read_bond($bond, $places), $lists[1]));
+        $bonds = array_map(static fn(mixed $bond): array => self::read_bond($bond, $places), $lists[1]);
+        if (count($lists[2]) > arrow::MAX_ARROWS) {
+            throw new molecule_exception('arrows', arrow::MAX_ARROWS);
+        }
+        return new self(
+            $atoms,
+            $bonds,
+            array_map(static fn(mixed $arrow): arrow => self::read_arrow($arrow, $places, $bonds), $lists[2])
+        );
     }
 
     /**
@@ -156,6 +167,64 @@ final class drawing {
     }
 
     /**
+     * Read an arrow.
+     *
+     * @param mixed $data Entry of the list.
+     * @param int[] $places Index of the atoms by their id.
+     * @param array[] $bonds Bonds.
+     * @return arrow
+     * @throws molecule_exception If it is not valid.
+     */
+    private static function read_arrow(mixed $data, array $places, array $bonds): arrow {
+        $type = is_array($data) ? $data['type'] ?? 'full' : null;
+        if (!in_array($type, ['full', 'half'], true) || array_diff(array_keys($data), ['type', 'from', 'to'])) {
+            throw new molecule_exception('drawing');
+        }
+        $ends = [];
+        foreach (['from', 'to'] as $name) {
+            $ids = $data[$name] ?? null;
+            $ids = is_array($ids) ? array_values($ids) : [$ids];
+            $end = [];
+            foreach ($ids as $id) {
+                $end[] = is_string($id) ? $places[$id] ?? -1 : -1;
+            }
+            sort($end);
+            $isbond = array_filter($bonds, static fn(array $bond): bool =>
+                [min($bond['from'], $bond['to']), max($bond['from'], $bond['to'])] === $end);
+            if (in_array(-1, $end, true) || (count($end) !== 1 && !$isbond)) {
+                throw new molecule_exception('drawing');
+            }
+            $ends[] = $end;
+        }
+        if ($ends[0] === $ends[1]) {
+            throw new molecule_exception('drawing');
+        }
+        return new arrow($type === 'half', ...$ends);
+    }
+
+    /**
+     * The same structure with other arrows.
+     *
+     * @param arrow[] $arrows Arrows.
+     * @return self
+     */
+    public function with_arrows(array $arrows): self {
+        return new self($this->atoms, $this->bonds, $arrows);
+    }
+
+    /**
+     * The arrows in one line, such as O1 → C3, C3–Br4 → Br4.
+     *
+     * @return string
+     */
+    public function describe_arrows(): string {
+        $name = fn(int $atom): string => $this->atoms[$atom]['element'] . ($atom + 1);
+        $end = static fn(array $atoms): string => implode("\u{2013}", array_map($name, $atoms));
+        return implode(', ', array_map(static fn(arrow $arrow): string =>
+            $end($arrow->source) . ($arrow->half ? " \u{21C0} " : " \u{2192} ") . $end($arrow->sink), $this->arrows));
+    }
+
+    /**
      * The drawing as data for JSON, without numbers that are 0 and empty marks.
      *
      * @return array
@@ -176,7 +245,12 @@ final class drawing {
             // A coordinate of 0 is a value and stays.
             $atoms[$index] = array_merge($atom, ['x' => $this->atoms[$index]['x'], 'y' => $this->atoms[$index]['y']]);
         }
-        return ['atoms' => $atoms, 'bonds' => $bonds];
+        $end = fn(array $end): string|array => count($end) === 1
+            ? $this->atoms[$end[0]]['id'] : [$this->atoms[$end[0]]['id'], $this->atoms[$end[1]]['id']];
+        $arrows = array_map(static fn(arrow $arrow): array => [
+            'type' => $arrow->half ? 'half' : 'full', 'from' => $end($arrow->source), 'to' => $end($arrow->sink),
+        ], $this->arrows);
+        return ['atoms' => $atoms, 'bonds' => $bonds] + ($arrows ? ['arrows' => $arrows] : []);
     }
 
     /**

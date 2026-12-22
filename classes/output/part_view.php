@@ -33,7 +33,7 @@ abstract class part_view {
     /** @var array<string, class-string<part_view>> Views by the type of the part. */
     public const VIEWS = [
         'cells' => quantity_task::class, 'equation' => equation_task::class, 'lewis' => lewis_task::class,
-        'drawing' => drawing_task::class,
+        'drawing' => drawing_task::class, 'steps' => steps_task::class,
     ];
 
     /**

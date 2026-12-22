@@ -25,6 +25,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['announcearrow'] = 'Curved arrow for {$a->type}, from {$a->from} to {$a->to}.';
+$string['announcearrowstart'] = 'The arrow starts at {$a->from}. Go to the atom or bond it points to and use the same tool again.';
 $string['announceatom'] = 'Atom {$a->number}: {$a->element}, hydrogen atoms: {$a->hydrogens}, charge: {$a->charge}, bound to: {$a->neighbours}.';
 $string['announcebond'] = 'Bond from {$a->from} to {$a->to}: {$a->type}.';
 $string['announceempty'] = 'The drawing area is empty.';
@@ -32,6 +34,11 @@ $string['announcejoin'] = 'Go to another atom and press J to connect it with ato
 $string['announceremoved'] = 'Removed.';
 $string['announcetoolarge'] = 'A structure can have up to {$a->max} atoms.';
 $string['announcetoomany'] = 'This atom has too many bonds.';
+$string['announcetoomanyarrows'] = 'A drawing can have up to {$a->max} curved arrows.';
+$string['arrowarea'] = 'Drawing area for curved arrows';
+$string['arrowfull'] = 'an electron pair';
+$string['arrowhalf'] = 'a single electron';
+$string['arrowhelp'] = 'Drag from the electrons to where they go, or click both one after the other. An arrow from an atom takes its lone pair or single electron, an arrow from a bond the electrons of the bond.';
 $string['atom'] = 'Atom';
 $string['atomscaption'] = 'Electrons and charges of the atoms';
 $string['balanceany'] = 'Balance the equation. Enter whole numbers or fractions such as 1/2, also when a coefficient is 1.';
@@ -41,6 +48,7 @@ $string['bond'] = 'Bond';
 $string['bonddash'] = 'Dashed bond, away from the viewer';
 $string['bonddouble'] = 'Double bond';
 $string['bondeither'] = 'Double bond with open geometry';
+$string['bondname'] = 'bond {$a->from}–{$a->to}';
 $string['bondorder'] = 'Bond order';
 $string['bondscaption'] = 'Bonds';
 $string['bondsingle'] = 'Single bond';
@@ -50,12 +58,12 @@ $string['boundhydrogens'] = 'Bound hydrogen atoms';
 $string['canvasheight'] = 'Height of the drawing area';
 $string['canvaswidth'] = 'Width of the drawing area';
 $string['cascadegrading'] = 'Check answers against earlier ones';
-$string['cascadegrading_help'] = 'If set to yes, formal charges are checked against the Lewis structure of the student, even if that structure is wrong. Otherwise they only count together with a right structure.';
+$string['cascadegrading_help'] = 'If set to yes, formal charges are checked against the Lewis structure of the student, even if that structure is wrong. Otherwise they only count together with a right structure. In a synthesis, a step with "transform" is checked against what the reaction makes of the student\'s own structure in the step before.';
 $string['charge'] = 'charge';
 $string['coefficientleft'] = 'Coefficient of {$a} on the left';
 $string['coefficientright'] = 'Coefficient of {$a} on the right';
 $string['definition'] = 'Task and key (JSON)';
-$string['definition_help'] = 'The task with its right answers. New questions start with a working example. With the mode "stoichiometry", a task has one or more of <b>ice_table_cells</b>, <b>equation</b> and <b>lewis</b>. With the mode "structure", it has a <b>drawing</b>.
+$string['definition_help'] = 'The task with its right answers. New questions start with a working example. With the mode "stoichiometry", a task has one or more of <b>ice_table_cells</b>, <b>equation</b> and <b>lewis</b>. With the mode "structure", it has a <b>drawing</b>, with the mode "mechanism" a list of <b>steps</b>.
 
 Table and single results:
 
@@ -86,17 +94,29 @@ Structure to draw, for example {"mode": "structure", "drawing": {"structures": [
 
 * <b>structures</b>: right structures as SMILES or as drawings. The first one is the key; the drawing area above changes it.
 * <b>initial_canvas</b>: drawing that students start with.
-* <b>name</b>: text above the drawing area.';
+* <b>name</b>: text above the drawing area.
+* <b>resonance</b>: true accepts all resonance structures of the right ones.
+* <b>misconceptions</b>: typical mistakes, each with a <b>code</b> for the statistics, a <b>structure</b> and a <b>feedback</b>.
+
+Steps of a mechanism or a synthesis. They can have the same properties as a drawing, and:
+
+* <b>task</b>: "arrows" for curved arrows on a given structure, "structure" for a structure, "both" for a structure with arrows. Draw right structures and mistakes with their arrows in the drawing area above.
+* <b>reagents</b>: text above the drawing area.
+* <b>transform</b>: reaction that leads from the step before to this one, for example "pcc" or "nabh4". It is used to carry errors forward.';
 $string['draftrestored'] = 'Your last changes had not reached the server. They have been restored.';
 $string['drawingarea'] = 'Drawing area for a structure';
 $string['drawingheader'] = 'Drawing';
 $string['drawinghelp'] = 'Choose a tool, then click in the drawing area. Drag from an atom to draw a bond in a direction. Hydrogen atoms on carbon are left out, those on other atoms are added.';
+$string['drawmechanisms'] = 'Let students draw a mechanism';
 $string['drawnhere'] = 'Draw';
 $string['drawstructures'] = 'Let students draw a structure';
 $string['enforcesigfigs'] = 'Check significant figures';
 $string['enforcesigfigs_help'] = 'A right value with the wrong number of significant figures gets 80% of the marks for its cell. Only cells with "sigfigs" are checked.';
 $string['enforcestereo'] = 'Check stereochemistry';
 $string['enforcestereo_help'] = 'If set to yes, wedges and the geometry of double bonds must match. A structure with the right bonds but other stereochemistry gets 50%. Double bonds that the right structure leaves open can have any geometry.';
+$string['errorarrowsmissing'] = 'Right structure {$a} has no arrows. Draw them, or change "task".';
+$string['errorarrowsnoelectrons'] = 'Right structure {$a}: an arrow starts at an atom without electrons to give.';
+$string['errorarrowsoctet'] = 'Right structure {$a}: the arrows give an atom too many electrons.';
 $string['errorcellexpected'] = 'Cell "{$a}": "expected" must be a number without a unit.';
 $string['errorcellid'] = 'Cell "{$a}": "cell_id" must start with a letter and have up to 28 letters, digits and underscores.';
 $string['errorcellkeys'] = 'Cell "{$a}" has a property that is not known. Check the spelling.';
@@ -115,7 +135,7 @@ $string['errordrawingkeys'] = '"drawing" can have these properties: {$a}.';
 $string['errordrawingstructure'] = 'Right structure {$a->number}: {$a->error}';
 $string['errordrawingstructures'] = '"structures" must be a list of 1 to {$a} structures, each as SMILES or as a drawing.';
 $string['errordrawingvalence'] = 'An atom of {$a} has too many bonds.';
-$string['errordrawingvalues'] = '"name" and "feedback" must be text of up to 500 characters, and "weight" a number that is not negative.';
+$string['errordrawingvalues'] = '"name" and "feedback" must be text of up to 500 characters, "weight" a number that is not negative, and "resonance" true or false.';
 $string['errorduplicateid'] = 'Every cell needs its own "cell_id". Upper and lower case count as the same.';
 $string['errorduplicateplace'] = 'Two cells have the same row and column.';
 $string['errorequationambiguous'] = 'The equation can be balanced in more than one way. Split it into separate reactions.';
@@ -138,8 +158,11 @@ $string['errorlewisskeleton'] = '"{$a}" does not have the same atoms, connection
 $string['errorlewissmiles'] = 'Structure "{$a->smiles}": {$a->error}';
 $string['errorlewisstructures'] = '"structures" must be a list of 1 to {$a} SMILES.';
 $string['errorlewistext'] = '"name" and "feedback" must be text of up to 500 characters.';
+$string['errormisconception'] = 'Typical mistake "{$a->code}": {$a->error}';
+$string['errormisconceptions'] = '"misconceptions" must be a list of up to {$a} mistakes. Each needs a "structure" and its own "code" of letters, digits and underscores, and can have a "feedback".';
 $string['errormode'] = '"mode" must be one of: {$a}.';
 $string['errormoleculearomatic'] = 'The double bonds of an aromatic ring cannot be placed. Hydrogen atoms on nitrogen must be written, as in [nH].';
+$string['errormoleculearrows'] = 'A drawing can have up to {$a} curved arrows.';
 $string['errormoleculebond'] = 'Two atoms have more than one bond line between them, or an atom has a bond to itself.';
 $string['errormoleculecomplex'] = 'The structure is too symmetrical and too large to compare.';
 $string['errormoleculedrawing'] = 'The drawing cannot be read.';
@@ -161,6 +184,13 @@ $string['errornoweight'] = 'At least one item must be filled in by students and 
 $string['errorrange'] = 'Enter a number from 0 to {$a}.';
 $string['errorreaction'] = '"reaction_display" and "subtype" must be text.';
 $string['errorsize'] = 'Enter a whole number from {$a->min} to {$a->max}.';
+$string['errorstepinitial'] = 'A step with the task "arrows" shows its right structure without the arrows, so it cannot have an "initial_canvas".';
+$string['errorstepkeys'] = 'A step can have these properties: {$a}.';
+$string['errorsteps'] = '"steps" must be a list of 1 to {$a} steps.';
+$string['errorsteptransform'] = '"transform" must be one of: {$a}.';
+$string['errorsteptransformplace'] = '"transform" needs a step with a structure to draw, right after another one.';
+$string['errorsteptransformproduct'] = 'The reaction "{$a}" does not turn the right structure of the step before into this one. Check both, or leave out "transform".';
+$string['errorstepvalues'] = '"name", "reagents" and "feedback" must be text of up to 500 characters, "weight" a number that is not negative, "resonance" true or false, and "task" one of: {$a}.';
 $string['errortoolarge'] = 'The definition is too large.';
 $string['fieldlabel'] = '{$a->field}, {$a->name}';
 $string['formalcharge'] = 'Formal charge';
@@ -170,6 +200,7 @@ $string['importfile'] = 'or open a file:';
 $string['importstructure'] = 'SMILES or contents of a MOL file (V2000)';
 $string['keyapart'] = 'Add an atom that is not bound to the others.';
 $string['keyarrows'] = 'Go to the next atom or bond in this direction.';
+$string['keyarrowtools'] = 'Start a curved arrow at the atom or bond, and press it again where the arrow ends. M moves an electron pair, K a single electron (half a head).';
 $string['keyatoms'] = 'Change the element of the atom. L is chlorine, R is bromine.';
 $string['keyboard'] = 'Keyboard';
 $string['keybonds'] = 'At an atom: add a carbon atom with a single, double, triple, wedged or dashed bond. At a bond: change it. The same wedge again turns it around.';
@@ -183,6 +214,7 @@ $string['lewischarges'] = 'Formal charges';
 $string['lewiselectrons'] = 'Valence electrons in total';
 $string['lewishelp'] = 'Enter the order of each bond, and for each atom the number of electrons (not pairs) that are not in bonds.';
 $string['lewisstructure'] = 'Lewis structure';
+$string['misconception'] = 'Typical mistake: {$a}';
 $string['needsjavascript'] = 'Drawing needs JavaScript.';
 $string['negativepenalty'] = 'Deduction for wrong answers';
 $string['negativepenalty_help'] = 'Share of the marks of a cell or another item taken off when its answer is wrong, from 0 to 1. Empty fields cost nothing, and the question never gets less than 0.';
@@ -192,7 +224,10 @@ $string['numerictolerance'] = 'Tolerance (%)';
 $string['numerictolerance_help'] = 'How far a value may be from the right one, in percent of the right value. Cells with their own "tolerance" ignore this.';
 $string['optionalspecies'] = 'If needed, add on either side: {$a}. Leave the other fields empty.';
 $string['otherelement'] = 'Other element';
+$string['outcome_arrowheads'] = 'Right arrows, but whole and half heads are mixed up';
+$string['outcome_arrows'] = 'The arrows are not right';
 $string['outcome_blank'] = 'Not answered';
+$string['outcome_carried'] = 'Right for your structure in the step before';
 $string['outcome_correct'] = 'Correct';
 $string['outcome_different'] = 'Another molecule';
 $string['outcome_electrons'] = 'The number of electrons in the structure is not right';
@@ -201,9 +236,12 @@ $string['outcome_incorrect'] = 'Incorrect value';
 $string['outcome_isomer'] = 'Right molecular formula, but the atoms are connected differently';
 $string['outcome_missingunit'] = 'The unit is missing';
 $string['outcome_multiple'] = 'Balanced, but not with the smallest whole numbers';
+$string['outcome_noelectrons'] = 'An arrow starts at an atom without electrons to give';
 $string['outcome_nostructure'] = 'Depends on the Lewis structure, which is missing or not right';
+$string['outcome_octet'] = 'The arrows give an atom too many electrons';
 $string['outcome_partial'] = 'Partly right';
 $string['outcome_possible'] = 'Follows the octet rule, but there is a better structure';
+$string['outcome_reversed'] = 'An arrow points the wrong way. Arrows start at the electrons.';
 $string['outcome_shells'] = 'Some atoms have too few or too many electrons';
 $string['outcome_sigfigs'] = 'Correct value, wrong number of significant figures';
 $string['outcome_stereo'] = 'Right bonds, but the stereochemistry differs';
@@ -217,13 +255,14 @@ $string['pleasecorrect'] = 'Enter a number, with a known unit if needed. Use a d
 $string['pleasecorrectcoefficients'] = 'Enter coefficients as whole numbers, fractions such as 1/2 or decimals such as 0.5.';
 $string['pleasecorrectlewis'] = 'Enter bond orders from 1 to 3, electrons as whole numbers, and charges such as +1, 0 or -1.';
 $string['pleasedraw'] = 'Please draw a structure.';
+$string['pleasedrawarrows'] = 'Please draw the curved arrows.';
 $string['pleasefillall'] = 'Please fill in all fields.';
 $string['pleasefillcoefficients'] = 'Please enter all coefficients, also when they are 1.';
 $string['pluginname'] = 'Chemistry';
-$string['pluginname_help'] = 'Students fill in ICE tables and calculated results, balance equations, work out Lewis structures and draw structures. Units are converted, and significant figures and stereochemistry can count.';
+$string['pluginname_help'] = 'Students fill in ICE tables and calculated results, balance equations, work out Lewis structures, and draw structures, mechanisms with curved arrows and syntheses. Units are converted, and significant figures and stereochemistry can count.';
 $string['pluginnameadding'] = 'Adding a chemistry question';
 $string['pluginnameediting'] = 'Editing a chemistry question';
-$string['pluginnamesummary'] = 'Drawing structures, ICE tables, calculations with units and significant figures, balancing equations and Lewis structures.';
+$string['pluginnamesummary'] = 'Drawing structures and mechanisms, ICE tables, calculations with units and significant figures, balancing equations and Lewis structures.';
 $string['privacy:preference:defaultmark'] = 'Default mark of the last new chemistry question.';
 $string['privacy:preference:enforcesigfigs'] = 'Whether the last new chemistry question checked significant figures.';
 $string['privacy:preference:negativepenalty'] = 'Deduction for wrong answers in the last new chemistry question.';
@@ -233,9 +272,10 @@ $string['privacy:preference:sigfigtolerance'] = 'Accepted difference in signific
 $string['redo'] = 'Redo';
 $string['regradefieldsdiffer'] = 'The versions have different answer fields.';
 $string['replace'] = 'Replace';
-$string['replacedefinition'] = 'The task and key below will be replaced with an example of a structure to draw.';
+$string['replacedefinition'] = 'The task and key below will be replaced with an example.';
+$string['replacetitle'] = 'Replace the task';
 $string['rightanswers'] = 'The right answers are:';
-$string['rightstructure'] = 'Right structure';
+$string['rightdrawing'] = 'Right answer';
 $string['row_change'] = 'Change';
 $string['row_equilibrium'] = 'Equilibrium';
 $string['row_initial'] = 'Initial';
@@ -244,11 +284,20 @@ $string['settingnumerictolerance_desc'] = 'Tolerance of new questions in percent
 $string['sigfigtolerance'] = 'Accepted difference in significant figures';
 $string['sigfigtolerance_help'] = 'With 1, an answer with one figure too many or too few still gets full marks.';
 $string['startagain'] = 'Start again';
+$string['starterarrows'] = 'Draw the arrows of the substitution';
+$string['starterproduct'] = 'Draw the product';
+$string['starterretention'] = 'Hydroxide comes from the side opposite to bromine, so the configuration turns over.';
+$string['starterreversed'] = 'Hydroxide has the electrons. The arrow starts at its lone pair.';
 $string['startingdrawing'] = 'Drawing that students start with';
+$string['steperror'] = 'Step {$a->number}: {$a->error}';
+$string['stepname'] = '{$a->step}: {$a->name}';
+$string['stepnumber'] = 'Step {$a}';
 $string['structure'] = 'Structure';
 $string['structureshown'] = 'Structure with the formula {$a}. Use the arrow keys to go through its atoms and bonds.';
 $string['tablecaption'] = 'Values to fill in';
 $string['taskheader'] = 'Chemistry task';
+$string['toolarrowfull'] = 'Arrow for an electron pair';
+$string['toolarrowhalf'] = 'Arrow for a single electron';
 $string['toolbenzene'] = 'Benzene ring';
 $string['toolelement'] = 'Element {$a}';
 $string['toolerase'] = 'Erase';
@@ -258,6 +307,7 @@ $string['toolplus'] = 'Charge +1';
 $string['toolring5'] = 'Ring of five atoms';
 $string['toolring6'] = 'Ring of six atoms';
 $string['tools'] = 'Drawing tools';
+$string['toolsarrows'] = 'Curved arrows';
 $string['toolsatoms'] = 'Atoms and charges';
 $string['toolsbonds'] = 'Bonds';
 $string['toolsedit'] = 'Edit';

@@ -53,6 +53,10 @@
     margin-top: 1.5rem;
 }
 
+.que.unichem .uch-steps > li + li {
+    margin-top: 1.5rem;
+}
+
 .que.unichem .uch-lewis .uch-table {
     margin-bottom: 1rem;
 }
@@ -179,6 +183,14 @@
     font: 11px sans-serif;
 }
 
+.uch-canvas .uch-arrow {
+    fill: none;
+    stroke: var(--bs-danger-text-emphasis, #a02418);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .uch-canvas .uch-focus {
     fill: none;
     stroke: var(--bs-primary, #0f6cbf);
@@ -196,6 +208,12 @@
     stroke: currentColor;
     stroke-width: 2;
     stroke-dasharray: 2 3;
+}
+
+.uch-canvas .uch-partner.uch-wide {
+    stroke-width: 14;
+    stroke-dasharray: 3 3;
+    opacity: 0.35;
 }
 
 .uch-canvas .uch-preview {

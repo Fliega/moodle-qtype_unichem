@@ -25,6 +25,7 @@
 
 use qtype_unichem\local\mode\definition;
 use qtype_unichem\local\mode\settings;
+use qtype_unichem\local\mode\step;
 use qtype_unichem\output\canvas;
 
 /**
@@ -107,7 +108,18 @@ class qtype_unichem_edit_form extends question_edit_form {
         return $OUTPUT->render_from_template('qtype_unichem/key_editor', [
             'id' => 'uch-key-editor',
             'contextid' => $this->context->id,
-            'example' => definition::structure_starter()->to_json(),
+            'examples' => [
+                [
+                    'mode' => 'structure',
+                    'label' => get_string('drawstructures', 'qtype_unichem'),
+                    'definition' => definition::structure_starter()->to_json(),
+                ],
+                [
+                    'mode' => 'mechanism',
+                    'label' => get_string('drawmechanisms', 'qtype_unichem'),
+                    'definition' => definition::mechanism_starter()->to_json(),
+                ],
+            ],
             'canvas' => canvas::export(
                 'uch-key-canvas',
                 get_string('drawingarea', 'qtype_unichem'),
@@ -116,7 +128,9 @@ class qtype_unichem_edit_form extends question_edit_form {
                 $size('canvasheight'),
                 null,
                 false,
-                true
+                true,
+                '',
+                step::BOTH
             ),
         ]);
     }

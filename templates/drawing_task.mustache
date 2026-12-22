@@ -21,6 +21,7 @@
 
     Context variables required for this template:
     * name - What to draw as HTML, possibly empty.
+    * reagents - Reagents and conditions as HTML, possibly empty.
     * icon - Icon of the result as HTML, possibly empty.
     * stateclass - Class of the result, possibly empty.
     * canvas - Data of the template qtype_unichem/canvas.
@@ -28,13 +29,15 @@
     Example context (json):
     {
         "name": "Butan-2-ol",
+        "reagents": "",
         "icon": "",
         "stateclass": "",
         "canvas": {
             "id": "q1:1_answer_id", "label": "Drawing area", "value": "", "name": "q1:1_answer", "width": 850, "height": 550,
             "readonly": false,
             "config": "{\"width\":850,\"height\":550,\"readonly\":false,\"warn\":false,\"initial\":\"\"}",
-            "groups": [{"label": "Bonds", "buttons": [
+            "haselements": true, "help": "Choose a tool.",
+            "groups": [{"name": "bonds", "label": "Bonds", "buttons": [
                 {"tool": "bond:1", "action": "", "label": "Single bond", "path": "M3 17L17 3", "filled": false, "text": "",
                 "active": true},
                 {"tool": "", "action": "undo", "label": "Undo", "path": "", "filled": false, "text": "Undo", "active": false}
@@ -45,6 +48,7 @@
 }}
 <div class="uch-drawing {{stateclass}}">
     {{#name}}<p><strong>{{{name}}}</strong></p>{{/name}}
+    {{#reagents}}<p class="uch-reagents" dir="ltr">{{{reagents}}}</p>{{/reagents}}
     {{#canvas}}{{> qtype_unichem/canvas }}{{/canvas}}
     {{{icon}}}
 </div>

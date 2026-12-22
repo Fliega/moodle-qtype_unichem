@@ -20,30 +20,32 @@
     Drawing area for the right structure on the editing form.
 
     Classes required for JS:
-    * uch-start - Shown when the definition is not a structure to draw.
-    * uch-editor - Shown when it is.
+    * uch-start - Buttons that replace the definition with an example.
+    * uch-editor - Shown when the definition has structures to draw.
     * uch-example, uch-target, uch-source, uch-file, uch-read, uch-error - Controls.
 
     Data attributes required for JS:
     * data-uch-context - Context id of the question.
-    * data-uch-example - Example definition as JSON.
+    * data-uch-example - Example definition of a button as JSON.
+    * data-uch-mode - Mode of this example.
 
     Context variables required for this template:
     * id - Element id.
     * contextid - Context id of the question.
-    * example - Example definition as JSON.
+    * examples - Examples with mode, label and definition as JSON.
     * canvas - Data of the template qtype_unichem/canvas.
 
     Example context (json):
     {
         "id": "uch-key-editor",
         "contextid": 1,
-        "example": "{}",
+        "examples": [{"mode": "structure", "label": "Let students draw a structure", "definition": "{}"}],
         "canvas": {
             "id": "q1:1_answer_id", "label": "Drawing area", "value": "", "name": "q1:1_answer", "width": 850, "height": 550,
             "readonly": false,
             "config": "{\"width\":850,\"height\":550,\"readonly\":false,\"warn\":false,\"initial\":\"\"}",
-            "groups": [{"label": "Bonds", "buttons": [
+            "haselements": true, "help": "Choose a tool.",
+            "groups": [{"name": "bonds", "label": "Bonds", "buttons": [
                 {"tool": "bond:1", "action": "", "label": "Single bond", "path": "M3 17L17 3", "filled": false, "text": "",
                 "active": true},
                 {"tool": "", "action": "undo", "label": "Undo", "path": "", "filled": false, "text": "Undo", "active": false}
@@ -52,17 +54,17 @@
         }
     }
 }}
-<div class="uch-keyeditor" id="{{id}}" data-uch-context="{{contextid}}" data-uch-example="{{example}}">
+<div class="uch-keyeditor" id="{{id}}" data-uch-context="{{contextid}}">
     <p class="uch-start">
-        <button type="button" class="btn btn-secondary uch-example">{{#str}}drawstructures, qtype_unichem{{/str}}</button>
+        {{#examples}}
+            <button type="button" class="btn btn-secondary uch-example" data-uch-mode="{{mode}}"
+                data-uch-example="{{definition}}">{{label}}</button>
+        {{/examples}}
     </p>
     <div class="uch-editor" hidden>
         <div class="mb-3">
             <label for="{{id}}_target">{{#str}}drawnhere, qtype_unichem{{/str}}</label>
-            <select class="form-select custom-select w-auto uch-target" id="{{id}}_target">
-                <option value="key">{{#str}}rightstructure, qtype_unichem{{/str}}</option>
-                <option value="initial">{{#str}}startingdrawing, qtype_unichem{{/str}}</option>
-            </select>
+            <select class="form-select custom-select w-auto uch-target" id="{{id}}_target"></select>
         </div>
         {{#canvas}}{{> qtype_unichem/canvas }}{{/canvas}}
         <div class="mb-3">

@@ -38,6 +38,7 @@ final class item_result {
      * @param string $code Result in one word, used in the response analysis.
      * @param string $message Result for students.
      * @param string $answer The answer in one line.
+     * @param string $feedback Feedback of the author for this mistake, replaces that of the part.
      */
     public function __construct(
         /** @var string Id of the part in the definition. */
@@ -56,6 +57,8 @@ final class item_result {
         public readonly string $message,
         /** @var string The answer in one line. */
         public readonly string $answer = '',
+        /** @var string Feedback of the author for this mistake. */
+        public readonly string $feedback = '',
     ) {
     }
 }

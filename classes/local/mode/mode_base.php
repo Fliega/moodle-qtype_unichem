@@ -113,7 +113,7 @@ abstract class mode_base {
     /**
      * All results that a part can have, for the response analysis.
      *
-     * @return array<string, array<string, \BackedEnum>> Results by the id of the part and their code.
+     * @return array<string, array<string, possible_result>> Results by the id of the part and their code.
      */
     abstract public function get_outcomes(): array;
 }

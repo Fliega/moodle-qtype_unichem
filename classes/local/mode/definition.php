@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace qtype_unichem\local\mode;
 
+use qtype_unichem\local\molecule\drawing_maker;
+
 /**
  * Reads and checks the JSON definition of a question.
  *
@@ -31,7 +33,9 @@ final class definition {
     public const MAX_SIZE = 200000;
 
     /** @var array<string, class-string<mode_base>> Modes that can be used. */
-    private const MODES = ['stoichiometry' => stoichiometry_mode::class, 'structure' => structure_mode::class];
+    private const MODES = [
+        'stoichiometry' => stoichiometry_mode::class, 'structure' => structure_mode::class, 'mechanism' => mechanism_mode::class,
+    ];
 
     /**
      * Constructor.
@@ -111,6 +115,45 @@ final class definition {
         return self::from_json(json_encode([
             'mode' => 'structure',
             'drawing' => ['name' => '(R)-butan-2-ol', 'structures' => ['C[C@@H](O)CC'], 'weight' => 1, 'feedback' => ''],
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * A small working example of a mechanism.
+     *
+     * @return self
+     */
+    public static function mechanism_starter(): self {
+        $start = drawing_maker::read('[OH-].C[C@@H](Br)CC')->to_data();
+        $draw = static fn(array ...$arrows): array => $start + ['arrows' => array_map(
+            static fn(array $arrow): array => ['type' => 'full', 'from' => $arrow[0], 'to' => $arrow[1]],
+            $arrows
+        )];
+        $text = static fn(string $name): string => get_string('starter' . $name, 'qtype_unichem');
+        return self::from_json(json_encode([
+            'mode' => 'mechanism',
+            'steps' => [
+                [
+                    'name' => $text('arrows'),
+                    'task' => step::ARROWS,
+                    'structures' => [$draw(['a1', 'a3'], [['a3', 'a4'], 'a4'])],
+                    'weight' => 1,
+                    'feedback' => '',
+                    'misconceptions' => [
+                        ['code' => 'ELECTROPHILE_ATTACKS', 'structure' => $draw(['a3', 'a1']), 'feedback' => $text('reversed')],
+                    ],
+                ],
+                [
+                    'name' => $text('product'),
+                    'task' => step::STRUCTURE,
+                    'structures' => ['C[C@H](O)CC'],
+                    'weight' => 1,
+                    'feedback' => '',
+                    'misconceptions' => [
+                        ['code' => 'RETENTION', 'structure' => 'C[C@@H](O)CC', 'feedback' => $text('retention')],
+                    ],
+                ],
+            ],
         ], JSON_THROW_ON_ERROR));
     }
 

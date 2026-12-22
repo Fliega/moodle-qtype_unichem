@@ -20,13 +20,7 @@ namespace qtype_unichem\local\mode;
 
 use qtype_unichem\local\molecule\canonicalizer;
 use qtype_unichem\local\molecule\drawing;
-use qtype_unichem\local\molecule\drawing_maker;
-use qtype_unichem\local\molecule\element;
-use qtype_unichem\local\molecule\molecule;
 use qtype_unichem\local\molecule\molecule_exception;
-use qtype_unichem\local\molecule\similarity;
-use qtype_unichem\local\molecule\smiles_parser;
-use qtype_unichem\local\molecule\valence;
 
 /**
  * A structure that students draw.
@@ -46,16 +40,7 @@ final class drawing_part extends part_base {
     private const FIELD = 'answer';
 
     /** @var string[] Allowed keys in the definition. */
-    private const KEYS = ['name', 'structures', 'initial_canvas', 'weight', 'feedback'];
-
-    /** @var int Largest number of accepted structures. */
-    private const MAX_STRUCTURES = 10;
-
-    /** @var verdict[] Results from the best to the worst. */
-    private const RANKS = [
-        verdict::CORRECT, verdict::ENANTIOMER, verdict::STEREOMISSING, verdict::STEREO, verdict::ISOMER, verdict::DIFFERENT,
-        verdict::UNUSABLE,
-    ];
+    private const KEYS = ['name', 'structures', 'initial_canvas', 'resonance', 'weight', 'feedback', 'misconceptions'];
 
     #[\Override]
     public static function validate(mixed $data): array {
@@ -63,19 +48,13 @@ final class drawing_part extends part_base {
             return [get_string('errordrawingkeys', 'qtype_unichem', implode(', ', self::KEYS))];
         }
         $texts = self::is_text($data['name'] ?? '') && self::is_text($data['feedback'] ?? '');
-        if (!$texts || !self::is_weight($data['weight'] ?? 1)) {
+        if (!$texts || !self::is_weight($data['weight'] ?? 1) || !is_bool($data['resonance'] ?? false)) {
             return [get_string('errordrawingvalues', 'qtype_unichem')];
         }
-        $structures = $data['structures'] ?? null;
-        $islist = is_array($structures) && $structures && array_is_list($structures);
-        if (!$islist || count($structures) > self::MAX_STRUCTURES) {
-            return [get_string('errordrawingstructures', 'qtype_unichem', self::MAX_STRUCTURES)];
-        }
-        foreach ($structures as $index => $structure) {
-            $error = self::validate_structure($structure);
-            if ($error !== '') {
-                return [get_string('errordrawingstructure', 'qtype_unichem', ['number' => $index + 1, 'error' => $error])];
-            }
+        $error = structure_judge::validate_list($data['structures'] ?? null)
+            ?: structure_judge::validate_misconceptions($data['misconceptions'] ?? []);
+        if ($error !== '') {
+            return [$error];
         }
         try {
             if (isset($data['initial_canvas'])) {
@@ -85,44 +64,6 @@ final class drawing_part extends part_base {
             return [get_string('errordrawinginitial', 'qtype_unichem', $e->getMessage())];
         }
         return [];
-    }
-
-    /**
-     * Check a right structure.
-     *
-     * @param mixed $structure SMILES or a drawing.
-     * @return string Problem; empty if there is none.
-     */
-    private static function validate_structure(mixed $structure): string {
-        try {
-            $molecule = self::read_structure($structure);
-            if (!$molecule->atoms) {
-                return get_string('errormoleculeempty', 'qtype_unichem');
-            }
-            $exceeded = array_search(valence::EXCEEDED, valence::check($molecule), true);
-            if ($exceeded !== false) {
-                return get_string('errordrawingvalence', 'qtype_unichem', element::get_symbol($molecule->atoms[$exceeded]->number));
-            }
-            if (is_string($structure)) {
-                drawing_maker::make($molecule);
-            } else {
-                canonicalizer::canonicalise($molecule);
-            }
-        } catch (molecule_exception $e) {
-            return $e->getMessage();
-        }
-        return '';
-    }
-
-    /**
-     * The molecule of a right structure.
-     *
-     * @param mixed $structure SMILES or a drawing.
-     * @return molecule
-     * @throws molecule_exception If it cannot be read.
-     */
-    private static function read_structure(mixed $structure): molecule {
-        return is_string($structure) ? smiles_parser::parse($structure) : drawing::from_data($structure)->to_molecule();
     }
 
     #[\Override]
@@ -146,8 +87,7 @@ final class drawing_part extends part_base {
      * @return drawing
      */
     private function get_key_drawing(): drawing {
-        $key = $this->data['structures'][0];
-        return is_string($key) ? drawing_maker::make(smiles_parser::parse($key)) : drawing::from_data($key);
+        return structure_judge::read_drawing($this->data['structures'][0]);
     }
 
     /**
@@ -173,58 +113,46 @@ final class drawing_part extends part_base {
     #[\Override]
     public function grade(array $response): array {
         $answered = !self::is_blank($response);
-        [$verdict, $text] = $answered ? $this->judge(self::read($response, self::FIELD)) : [verdict::BLANK, ''];
+        [$verdict, $text, $mistake] = $answered ? $this->judge(self::read($response, self::FIELD)) : [verdict::BLANK, '', null];
         return [self::ID => new item_result(
             self::ID,
             $this->get_label(),
             (float)($this->data['weight'] ?? 1),
             $verdict->fraction(),
             $answered,
-            $verdict->value,
+            $mistake?->get_code() ?? $verdict->value,
             $verdict->description(),
-            $text
+            $text,
+            $mistake?->get_feedback() ?? ''
         )];
+    }
+
+    /**
+     * Tool for comparing structures.
+     *
+     * @return structure_judge
+     */
+    private function get_judge(): structure_judge {
+        return new structure_judge($this->data['structures'], $this->settings, $this->data['resonance'] ?? false);
     }
 
     /**
      * Check a drawing.
      *
      * @param string $answer Answer.
-     * @return array Verdict and the structure as SMILES.
+     * @return array Verdict, the structure as SMILES, and the typical mistake or null.
      */
     private function judge(string $answer): array {
         try {
             $molecule = drawing::from_json($answer)->to_molecule(false);
             $text = canonicalizer::canonicalise($molecule)->smiles;
-            $ranks = array_map(
-                fn(mixed $structure): int => array_search($this->compare(self::read_structure($structure), $molecule), self::RANKS),
-                $this->data['structures']
-            );
+            $verdict = $this->get_judge()->judge($molecule);
+            $mistake = $verdict === verdict::CORRECT
+                ? null : structure_judge::find_misconception($this->data['misconceptions'] ?? [], $molecule);
         } catch (molecule_exception $e) {
-            return [verdict::UNUSABLE, get_string('unreadabledrawing', 'qtype_unichem')];
+            return [verdict::UNUSABLE, get_string('unreadabledrawing', 'qtype_unichem'), null];
         }
-        $verdict = self::RANKS[min($ranks)];
-        $points = $this->settings->valencelinter !== settings::VALENCE_IGNORE && !$verdict->fraction()
-            && in_array(valence::EXCEEDED, valence::check($molecule), true);
-        return [$points ? verdict::VALENCE : $verdict, $text];
-    }
-
-    /**
-     * Compare a drawing with a right structure.
-     *
-     * @param molecule $right Right structure.
-     * @param molecule $molecule Structure of the student.
-     * @return verdict
-     */
-    private function compare(molecule $right, molecule $molecule): verdict {
-        return match (similarity::compare($right, $molecule, $this->settings->enforcestereo)) {
-            similarity::SAME => verdict::CORRECT,
-            similarity::ENANTIOMER => verdict::ENANTIOMER,
-            similarity::STEREO_MISSING => verdict::STEREOMISSING,
-            similarity::STEREO_DIFFERENT => verdict::STEREO,
-            similarity::ISOMER => verdict::ISOMER,
-            similarity::DIFFERENT => verdict::DIFFERENT,
-        };
+        return [$verdict, $text, $mistake];
     }
 
     #[\Override]
@@ -272,8 +200,13 @@ final class drawing_part extends part_base {
     #[\Override]
     public function get_outcomes(): array {
         $outcomes = [];
-        foreach ([...self::RANKS, verdict::VALENCE] as $verdict) {
+        foreach ([...structure_judge::RANKS, verdict::VALENCE] as $verdict) {
             $outcomes[self::ID][$verdict->value] = $verdict;
+        }
+        foreach ($this->data['misconceptions'] ?? [] as $data) {
+            $verdict = $this->get_judge()->judge(structure_judge::read_molecule($data['structure']));
+            $mistake = new misconception($data, $verdict->fraction());
+            $outcomes[self::ID][$mistake->get_code()] = $mistake;
         }
         return $outcomes;
     }

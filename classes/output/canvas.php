@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace qtype_unichem\output;
 
+use qtype_unichem\local\mode\step;
 use qtype_unichem\local\molecule\valence;
 
 /**
@@ -31,6 +32,10 @@ use qtype_unichem\local\molecule\valence;
 final class canvas {
     /** @var array[][] Tools by group, each with the language string of its name and its icon or text. */
     private const TOOLS = [
+        'arrows' => [
+            'arrow:full' => ['toolarrowfull', 'path' => 'M2 15C4 3 14 3 16 13M12 10L16 14L18.5 9'],
+            'arrow:half' => ['toolarrowhalf', 'path' => 'M2 15C4 3 14 3 16 13M12 10L16 14'],
+        ],
         'bonds' => [
             'bond:1' => ['bondsingle', 'path' => 'M3 17L17 3'],
             'bond:2' => ['bonddouble', 'path' => 'M2 14L14 2M6 18L18 6'],
@@ -64,11 +69,18 @@ final class canvas {
         ],
     ];
 
+    /** @var string[] Groups of tools, and keys, that are only there if arrows can be drawn. */
+    private const ONLY_ARROWS = ['arrows', 'arrowtools'];
+
+    /** @var string[] Tools and keys that change the structure. */
+    private const ONLY_STRUCTURE = ['bonds', 'rings', 'atoms', 'charge', 'join', 'apart', 'nudge', 'select:'];
+
     /** @var array<string, string> Names of the actions. */
     private const ACTIONS = ['undo' => 'undo', 'redo' => 'redo', 'clear' => 'startagain'];
 
     /** @var string[] Keys that are explained below the drawing area. */
     private const KEYS = [
+        'arrowtools' => 'M K',
         'arrows' => '← ↑ → ↓',
         'bonds' => '1 2 3 W D',
         'atoms' => 'C N O S P F I B H L R',
@@ -93,6 +105,7 @@ final class canvas {
      * @param bool $readonly Whether the drawing can only be looked at.
      * @param bool $warn Whether atoms with too many bonds are marked.
      * @param string $initial Drawing to start with as JSON, possibly empty.
+     * @param string $tools What can be drawn, a constant of {@see step}.
      * @return array
      */
     public static function export(
@@ -105,10 +118,11 @@ final class canvas {
         bool $readonly = true,
         bool $warn = false,
         string $initial = '',
+        string $tools = step::STRUCTURE,
     ): array {
         $config = [
             'width' => $width, 'height' => $height, 'readonly' => $readonly, 'warn' => $warn, 'initial' => $initial,
-            'elements' => valence::export(),
+            'elements' => valence::export(), 'arrows' => $tools !== step::STRUCTURE, 'locked' => $tools === step::ARROWS,
         ];
         return [
             'id' => $id,
@@ -119,29 +133,48 @@ final class canvas {
             'height' => $height,
             'readonly' => $readonly,
             'config' => json_encode($config, JSON_THROW_ON_ERROR),
-            'groups' => $readonly ? [] : self::export_tools(),
-            'keys' => $readonly ? [] : self::export_keys(),
+            'haselements' => !$readonly && $tools !== step::ARROWS,
+            'help' => get_string($tools === step::ARROWS ? 'arrowhelp' : 'drawinghelp', 'qtype_unichem'),
+            'groups' => $readonly ? [] : self::export_tools($tools),
+            'keys' => $readonly ? [] : self::export_keys($tools),
         ];
+    }
+
+    /**
+     * Names of the tools and keys that are left out.
+     *
+     * @param string $tools What can be drawn.
+     * @return string[]
+     */
+    private static function get_hidden(string $tools): array {
+        return match ($tools) {
+            step::STRUCTURE => self::ONLY_ARROWS,
+            step::ARROWS => self::ONLY_STRUCTURE,
+            default => [],
+        };
     }
 
     /**
      * Groups of buttons.
      *
+     * @param string $shown What can be drawn.
      * @return array[]
      */
-    private static function export_tools(): array {
+    private static function export_tools(string $shown): array {
         $groups = [];
-        foreach (self::TOOLS as $group => $tools) {
+        $hidden = array_flip(self::get_hidden($shown));
+        $first = $shown === step::ARROWS ? 'arrow:full' : 'bond:1';
+        foreach (array_diff_key(self::TOOLS, $hidden) as $group => $tools) {
             $buttons = [];
-            foreach ($tools as $tool => $data) {
+            foreach (array_diff_key($tools, $hidden) as $tool => $data) {
                 $label = get_string($data[0], 'qtype_unichem', $data['text'] ?? '');
-                $isfirst = $tool === 'bond:1';
+                $isfirst = $tool === $first;
                 $buttons[] = [
                     'tool' => $tool, 'action' => '', 'label' => $label, 'path' => $data['path'] ?? '',
                     'filled' => $data['filled'] ?? false, 'text' => $data['text'] ?? $label, 'active' => $isfirst,
                 ];
             }
-            $groups[] = ['label' => get_string('tools' . $group, 'qtype_unichem'), 'buttons' => $buttons];
+            $groups[] = ['name' => $group, 'label' => get_string('tools' . $group, 'qtype_unichem'), 'buttons' => $buttons];
         }
         foreach (self::ACTIONS as $action => $string) {
             $label = get_string($string, 'qtype_unichem');
@@ -156,11 +189,12 @@ final class canvas {
     /**
      * Keys with what they do.
      *
+     * @param string $shown What can be drawn.
      * @return array[]
      */
-    private static function export_keys(): array {
+    private static function export_keys(string $shown): array {
         $keys = [];
-        foreach (self::KEYS as $name => $key) {
+        foreach (array_diff_key(self::KEYS, array_flip(self::get_hidden($shown))) as $name => $key) {
             $keys[] = ['key' => $key, 'text' => get_string('key' . $name, 'qtype_unichem')];
         }
         return $keys;

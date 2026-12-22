@@ -115,7 +115,7 @@ abstract class part_base {
     /**
      * All results that an item can have, for the response analysis.
      *
-     * @return array<string, array<string, \BackedEnum>> Results by the id of the item and their code.
+     * @return array<string, array<string, possible_result>> Results by the id of the item and their code.
      */
     abstract public function get_outcomes(): array;
 

@@ -28,6 +28,7 @@
     * data-uch-config - Settings as JSON.
     * data-uch-tool - Tool of a button.
     * data-uch-action - Action of a button.
+    * data-uch-group - Name of a group of tools.
 
     Context variables required for this template:
     * id - Element id.
@@ -38,6 +39,8 @@
     * height - Height.
     * readonly - Whether the drawing can only be looked at.
     * config - Settings as JSON.
+    * haselements - Whether there is a field for other elements.
+    * help - How to draw.
     * groups - Groups of buttons.
     * keys - Keys with what they do.
 
@@ -46,7 +49,8 @@
         "id": "q1:1_answer_id", "label": "Drawing area", "value": "", "name": "q1:1_answer", "width": 850, "height": 550,
         "readonly": false,
         "config": "{\"width\":850,\"height\":550,\"readonly\":false,\"warn\":false,\"initial\":\"\"}",
-        "groups": [{"label": "Bonds", "buttons": [
+        "haselements": true, "help": "Choose a tool.",
+        "groups": [{"name": "bonds", "label": "Bonds", "buttons": [
             {"tool": "bond:1", "action": "", "label": "Single bond", "path": "M3 17L17 3", "filled": false, "text": "",
                 "active": true},
             {"tool": "", "action": "undo", "label": "Undo", "path": "", "filled": false, "text": "Undo", "active": false}
@@ -58,7 +62,7 @@
     {{^readonly}}
         <div class="uch-toolbar" role="toolbar" aria-label="{{#str}}tools, qtype_unichem{{/str}}">
             {{#groups}}
-                <div class="uch-tools" role="group" aria-label="{{label}}">
+                <div class="uch-tools" role="group" aria-label="{{label}}" data-uch-group="{{name}}">
                     {{#buttons}}
                         <button type="button" class="btn btn-secondary btn-sm uch-tool {{#active}}active{{/active}}"
                             title="{{label}}" aria-label="{{label}}" tabindex="{{#active}}0{{/active}}{{^active}}-1{{/active}}"
@@ -76,12 +80,14 @@
                 </div>
             {{/groups}}
         </div>
+    {{/readonly}}
+    {{#haselements}}
         <div class="uch-otherfield">
             <label for="{{id}}_other">{{#str}}otherelement, qtype_unichem{{/str}}</label>
             <input type="text" class="form-control form-control-sm uch-other" id="{{id}}_other" size="3" maxlength="2"
                 autocomplete="off" autocapitalize="off" spellcheck="false">
         </div>
-    {{/readonly}}
+    {{/haselements}}
     <div class="uch-area" role="application" tabindex="0" aria-label="{{label}}" dir="ltr"
         {{^readonly}}aria-describedby="{{id}}_help"{{/readonly}}>
         <svg viewBox="0 0 {{width}} {{height}}" width="{{width}}" height="{{height}}" aria-hidden="true" focusable="false"></svg>
@@ -89,7 +95,7 @@
     <input type="hidden" value="{{value}}" {{#name}}name="{{name}}"{{/name}}>
     <div class="uch-status small" role="status"></div>
     {{^readonly}}
-        <p class="small" id="{{id}}_help">{{#str}}drawinghelp, qtype_unichem{{/str}}</p>
+        <p class="small" id="{{id}}_help">{{help}}</p>
         <details class="small">
             <summary>{{#str}}keyboard, qtype_unichem{{/str}}</summary>
             <ul>

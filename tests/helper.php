@@ -42,7 +42,7 @@ class qtype_unichem_test_helper extends question_test_helper {
 
     #[\Override]
     public function get_test_questions() {
-        return ['ice', 'energy', 'redox', 'lewis', 'butanol'];
+        return ['ice', 'energy', 'redox', 'lewis', 'butanol', 'mechanism'];
     }
 
     /**
@@ -138,6 +138,20 @@ class qtype_unichem_test_helper extends question_test_helper {
         $data->enforcestereo = 1;
         $data->canvaswidth = 600;
         $data->canvasheight = 400;
+        return $data;
+    }
+
+    /**
+     * Form data of a nucleophilic substitution with arrows and product.
+     *
+     * @return stdClass
+     */
+    public function get_unichem_question_form_data_mechanism(): stdClass {
+        $data = $this->get_unichem_question_form_data_butanol();
+        $data->name = 'Substitution';
+        $data->questiontext['text'] = 'Bromobutane reacts with hydroxide.';
+        $data->generalfeedback['text'] = 'The reaction has a single step.';
+        $data->definition = definition::mechanism_starter()->to_json();
         return $data;
     }
 }

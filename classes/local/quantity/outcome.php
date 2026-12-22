@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace qtype_unichem\local\quantity;
 
+use qtype_unichem\local\mode\possible_result;
+
 /**
  * Result of comparing an answer with a quantity.
  *
@@ -26,7 +28,7 @@ namespace qtype_unichem\local\quantity;
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-enum outcome: string {
+enum outcome: string implements possible_result {
     // Right value and right number of significant figures.
     case CORRECT = 'correct';
 
@@ -48,11 +50,7 @@ enum outcome: string {
     // No answer.
     case BLANK = 'blank';
 
-    /**
-     * Fraction earned.
-     *
-     * @return float
-     */
+    #[\Override]
     public function fraction(): float {
         return match ($this) {
             self::CORRECT => 1.0,
@@ -61,11 +59,7 @@ enum outcome: string {
         };
     }
 
-    /**
-     * Description for students.
-     *
-     * @return string
-     */
+    #[\Override]
     public function description(): string {
         return get_string('outcome_' . $this->value, 'qtype_unichem');
     }

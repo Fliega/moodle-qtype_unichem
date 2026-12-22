@@ -26,7 +26,7 @@ namespace qtype_unichem\local\mode;
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-enum verdict: string {
+enum verdict: string implements possible_result {
     // Right.
     case CORRECT = 'correct';
 
@@ -72,6 +72,24 @@ enum verdict: string {
     // A drawing that cannot be read or compared.
     case UNUSABLE = 'unusable';
 
+    // Follows from the student's own, wrong structure in the step before.
+    case CARRIED = 'carried';
+
+    // Right arrows, but some have the wrong head.
+    case ARROWHEADS = 'arrowheads';
+
+    // An arrow that points from the place that lacks electrons to the one that has them.
+    case REVERSED = 'reversed';
+
+    // An arrow that starts where there are no electrons.
+    case NOELECTRONS = 'noelectrons';
+
+    // Arrows that give an atom too many electrons.
+    case OCTET = 'octet';
+
+    // Other wrong arrows.
+    case ARROWS = 'arrows';
+
     // Wrong.
     case INCORRECT = 'incorrect';
 
@@ -86,20 +104,17 @@ enum verdict: string {
      *
      * @return float
      */
+    #[\Override]
     public function fraction(): float {
         return match ($this) {
-            self::CORRECT => 1.0,
+            self::CORRECT, self::CARRIED => 1.0,
             self::MULTIPLE => 0.8,
-            self::PARTIAL, self::POSSIBLE, self::ENANTIOMER, self::STEREOMISSING, self::STEREO => 0.5,
+            self::PARTIAL, self::POSSIBLE, self::ENANTIOMER, self::STEREOMISSING, self::STEREO, self::ARROWHEADS => 0.5,
             default => 0.0,
         };
     }
 
-    /**
-     * Description for students.
-     *
-     * @return string
-     */
+    #[\Override]
     public function description(): string {
         return get_string('outcome_' . $this->value, 'qtype_unichem');
     }

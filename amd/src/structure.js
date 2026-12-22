@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * A structure while it is drawn: atoms with places and the bonds between them.
+ * A structure while it is drawn: atoms with places, the bonds between them and curved arrows.
  *
  * @module     qtype_unichem/structure
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -27,6 +27,9 @@ export const BOND_LENGTH = 40;
 
 /** @type {number} Largest number of atoms, as on the server. */
 export const MAX_ATOMS = 250;
+
+/** @type {number} Largest number of arrows, as on the server. */
+export const MAX_ARROWS = 8;
 
 /** @type {string[]} Numbers of an atom that are left out when they are 0. */
 const NUMBERS = ['charge', 'isotope', 'radical'];
@@ -63,7 +66,7 @@ export const move = (from, angle, length = BOND_LENGTH) => ({
 export const getDistance = (one, other) => Math.hypot(one.x - other.x, one.y - other.y);
 
 /**
- * Atoms and bonds.
+ * Atoms, bonds and arrows.
  */
 export class Structure {
     /**
@@ -85,6 +88,11 @@ export class Structure {
         this.bonds = (data?.bonds ?? [])
             .map((bond) => ({order: 1, stereo: '', ...bond, from: byId.get(bond.from), to: byId.get(bond.to)}))
             .filter((bond) => bond.from && bond.to);
+        const getEnd = (end) => (Array.isArray(end) ? this.findBond(...end.map((id) => byId.get(id))) : byId.get(end));
+        /** @type {Object[]} Arrows with head (full or half), source and sink (atoms or bonds). */
+        this.arrows = (data?.arrows ?? [])
+            .map((arrow) => ({head: arrow.type ?? 'full', source: getEnd(arrow.from), sink: getEnd(arrow.to)}))
+            .filter((arrow) => arrow.source && arrow.sink);
     }
 
     /**
@@ -105,7 +113,9 @@ export class Structure {
             const data = {from: bond.from.id, to: bond.to.id, order: bond.order};
             return bond.stereo ? {...data, stereo: bond.stereo} : data;
         });
-        return JSON.stringify({atoms, bonds});
+        const getEnd = (end) => (end.from ? [end.from.id, end.to.id] : end.id);
+        const arrows = this.arrows.map(({head, source, sink}) => ({type: head, from: getEnd(source), to: getEnd(sink)}));
+        return JSON.stringify(arrows.length ? {atoms, bonds, arrows} : {atoms, bonds});
     }
 
     /**
@@ -221,13 +231,35 @@ export class Structure {
     }
 
     /**
-     * Remove an atom with its bonds, or a bond.
+     * Remove an atom with its bonds, a bond, or an arrow. Arrows that lose an end go as well.
      *
-     * @param {Object} item Atom or bond.
+     * @param {Object} item Atom, bond or arrow.
      */
     remove(item) {
         this.atoms = this.atoms.filter((atom) => atom !== item);
         this.bonds = this.bonds.filter((bond) => bond !== item && bond.from !== item && bond.to !== item);
+        const isLeft = (end) => this.atoms.includes(end) || this.bonds.includes(end);
+        this.arrows = this.arrows.filter((arrow) => arrow !== item && isLeft(arrow.source) && isLeft(arrow.sink));
+    }
+
+    /**
+     * Add an arrow, or change the head of the one that is already there.
+     *
+     * @param {Object} source Atom or bond.
+     * @param {Object} sink Atom or bond.
+     * @param {string} head The value full or half.
+     * @returns {Object|null} Arrow, null if there are too many.
+     */
+    addArrow(source, sink, head) {
+        let arrow = this.arrows.find((one) => one.source === source && one.sink === sink);
+        if (!arrow) {
+            if (this.arrows.length >= MAX_ARROWS) {
+                return null;
+            }
+            arrow = {source, sink};
+            this.arrows.push(arrow);
+        }
+        return Object.assign(arrow, {head});
     }
 
     /**

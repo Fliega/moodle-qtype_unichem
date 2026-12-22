@@ -2,6 +2,14 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.5.0
+
+- Mechanisms with curved arrows for electron pairs and single electrons, drawn with mouse, touch or keyboard. Arrows are
+  compared whatever the position and numbering of the atoms, and impossible ones are pointed out.
+- Syntheses and mechanisms in up to 10 steps, with reagents. Errors can be carried forward through 19 common reactions.
+- Resonance structures of the right structure can get full marks without being listed.
+- Typical mistakes with their own feedback, which also appear in the quiz statistics.
+
 ## 0.4.0
 
 - Structures to draw with mouse, touch or keyboard: chains, rings, wedges, charges and any element. Every step is announced

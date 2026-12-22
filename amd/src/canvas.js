@@ -14,10 +14,10 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Drawing area for structures, for mouse, touch and keyboard.
+ * Drawing area for structures and curved arrows, for mouse, touch and keyboard.
  *
- * The arrow keys move between atoms and bonds. Letters change an atom, digits add or change bonds. Every step is announced
- * to screen readers, and the drawing is kept as JSON in a hidden field.
+ * The arrow keys move between atoms, bonds and curved arrows. Letters change an atom, digits add or change bonds. Every step is
+ * announced to screen readers, and the drawing is kept as JSON in a hidden field.
  *
  * @module     qtype_unichem/canvas
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -27,13 +27,16 @@
 
 import {getStrings} from 'core/str';
 import Pending from 'core/pending';
+import {getCurve, getCurveDistance, getCurvePlace} from 'qtype_unichem/arrows';
 import Draft from 'qtype_unichem/draft';
-import {BOND_LENGTH, MAX_ATOMS, Structure, getAngle, getDistance, move} from 'qtype_unichem/structure';
+import {BOND_LENGTH, MAX_ARROWS, MAX_ATOMS, Structure, getAngle, getDistance, move} from 'qtype_unichem/structure';
 import {StructureView, writeCharge} from 'qtype_unichem/structure_view';
 import Valences from 'qtype_unichem/valences';
 
 /** @type {Object<string, string[]>} Texts with the values that are put in. */
 const TEXTS = {
+    announcearrow: ['type', 'from', 'to'],
+    announcearrowstart: ['from'],
     announceatom: ['number', 'element', 'hydrogens', 'charge', 'neighbours'],
     announcebond: ['from', 'to', 'type'],
     announceempty: [],
@@ -41,6 +44,10 @@ const TEXTS = {
     announceremoved: [],
     announcetoomany: [],
     announcetoolarge: ['max'],
+    announcetoomanyarrows: ['max'],
+    arrowfull: [],
+    arrowhalf: [],
+    bondname: ['from', 'to'],
     bondsingle: [],
     bonddouble: [],
     bondtriple: [],
@@ -60,6 +67,7 @@ const TOOL_KEYS = {
     c: 'element:C', n: 'element:N', o: 'element:O', s: 'element:S', p: 'element:P', f: 'element:F', i: 'element:I',
     b: 'element:B', h: 'element:H', l: 'element:Cl', r: 'element:Br',
     a: 'ring:6a', '6': 'ring:6', '5': 'ring:5',
+    m: 'arrow:full', k: 'arrow:half',
     '+': 'charge:1', '-': 'charge:-1', Delete: 'erase:', Backspace: 'erase:',
 };
 
@@ -75,16 +83,11 @@ const ATOM_REACH = 15;
 /** @type {number} How close to a bond counts as the bond. */
 const BOND_REACH = 9;
 
+/** @type {number} How close to a curved arrow counts as the arrow. */
+const ARROW_REACH = 8;
+
 /** @type {number} Largest number of steps that can be undone. */
 const MAX_HISTORY = 200;
-
-/**
- * Place of an atom, or the middle of a bond.
- *
- * @param {Object} item Atom or bond.
- * @returns {Object}
- */
-const getPlace = (item) => (item.from ? {x: (item.from.x + item.to.x) / 2, y: (item.from.y + item.to.y) / 2} : item);
 
 /**
  * Distance of a place from a bond.
@@ -121,7 +124,7 @@ export class Canvas {
         this.status = root.querySelector('.uch-status');
         this.valences = new Valences(this.config.elements);
         this.view = new StructureView(this.svg, this.valences, this.config.warn);
-        this.tool = 'bond:1';
+        this.tool = this.config.locked ? 'arrow:full' : 'bond:1';
         this.focus = null;
         this.partner = null;
         this.drag = null;
@@ -158,6 +161,9 @@ export class Canvas {
         });
         toolbar.addEventListener('keydown', (event) => this.moveInToolbar(event, [...toolbar.querySelectorAll('button')]));
         const other = this.root.querySelector('.uch-other');
+        if (!other) {
+            return;
+        }
         other.addEventListener('input', () => {
             const element = this.valences.findElement(other.value);
             if (element) {
@@ -241,24 +247,43 @@ export class Canvas {
     }
 
     /**
-     * Name of an atom, such as O3.
+     * Name of an atom such as O3, or of a bond.
      *
-     * @param {Object} atom Atom.
+     * @param {Object} item Atom or bond.
      * @returns {string}
      */
-    getName(atom) {
-        return atom.element + this.structure.getNumber(atom);
+    getName(item) {
+        return item.from
+            ? this.write('bondname', {from: this.getName(item.from), to: this.getName(item.to)})
+            : item.element + this.structure.getNumber(item);
     }
 
     /**
-     * Describe an atom or a bond.
+     * Place of an atom, or the middle of a bond or an arrow.
      *
-     * @param {Object|null} item Atom or bond.
+     * @param {Object} item Atom, bond or arrow.
+     * @returns {Object}
+     */
+    getPlace(item) {
+        if (item.source) {
+            return getCurvePlace(getCurve(item, this.structure), 0.5);
+        }
+        return item.from ? {x: (item.from.x + item.to.x) / 2, y: (item.from.y + item.to.y) / 2} : item;
+    }
+
+    /**
+     * Describe an atom, a bond or an arrow.
+     *
+     * @param {Object|null} item Atom, bond or arrow.
      * @returns {string}
      */
     describe(item) {
         if (!item) {
             return this.texts.announceempty;
+        }
+        if (item.source) {
+            const type = this.texts[item.head === 'half' ? 'arrowhalf' : 'arrowfull'];
+            return this.write('announcearrow', {type, from: this.getName(item.source), to: this.getName(item.sink)});
         }
         if (item.from) {
             const names = {'1': 'bondsingle', '2': 'bonddouble', '3': 'bondtriple'};
@@ -316,7 +341,7 @@ export class Canvas {
             return;
         }
         this.step += direction;
-        const place = this.focus && getPlace(this.focus);
+        const place = this.focus && this.getPlace(this.focus);
         this.structure = new Structure(json);
         this.partner = null;
         this.focus = place && this.getNearest(place);
@@ -334,6 +359,14 @@ export class Canvas {
      */
     use(tool, item, place) {
         const [kind, value] = tool.split(':');
+        if (!this.canUse(kind, item)) {
+            return;
+        }
+        if (kind === 'arrow') {
+            this.useArrow(item, value);
+            return;
+        }
+        this.partner = null;
         const isAdding = !['charge', 'erase', 'select'].includes(kind);
         if (isAdding && this.structure.atoms.length + (kind === 'ring' ? 6 : 2) > MAX_ATOMS) {
             this.announce(this.write('announcetoolarge', {max: MAX_ATOMS}));
@@ -353,6 +386,56 @@ export class Canvas {
         } else {
             this.commit(focus);
         }
+    }
+
+    /**
+     * Whether a tool does something here. A given structure cannot be changed, only its arrows.
+     *
+     * @param {string} kind Kind of the tool.
+     * @param {Object|null} item Atom, bond or arrow.
+     * @returns {boolean}
+     */
+    canUse(kind, item) {
+        if (kind === 'arrow') {
+            return this.config.arrows;
+        }
+        return item?.source ? ['erase', 'select'].includes(kind) : !this.config.locked;
+    }
+
+    /**
+     * Start an arrow, finish it, or change its head.
+     *
+     * @param {Object|null} item Atom, bond or arrow.
+     * @param {string} head The value full or half.
+     */
+    useArrow(item, head) {
+        const partner = this.partner;
+        this.partner = null;
+        if (!item) {
+            this.show();
+        } else if (item.source) {
+            item.head = head;
+            this.commit(item);
+        } else if (item === partner) {
+            this.commit(item);
+        } else if (partner) {
+            this.connectArrow(partner, item, head);
+        } else {
+            this.partner = item;
+            this.commit(item, this.write('announcearrowstart', {from: this.getName(item)}));
+        }
+    }
+
+    /**
+     * Add an arrow.
+     *
+     * @param {Object} source Atom or bond.
+     * @param {Object} sink Atom or bond.
+     * @param {string} head The value full or half.
+     */
+    connectArrow(source, sink, head) {
+        const arrow = this.structure.addArrow(source, sink, head);
+        this.commit(arrow ?? sink, arrow ? null : this.write('announcetoomanyarrows', {max: MAX_ARROWS}));
     }
 
     /**
@@ -414,7 +497,7 @@ export class Canvas {
         if (!item) {
             return null;
         }
-        const place = getPlace(item);
+        const place = this.getPlace(item);
         this.structure.remove(item);
         return this.getNearest(place);
     }
@@ -431,7 +514,7 @@ export class Canvas {
     }
 
     /**
-     * The atom or bond at a place.
+     * The atom, bond or arrow at a place.
      *
      * @param {Object} place Place.
      * @returns {Object|null}
@@ -441,7 +524,9 @@ export class Canvas {
         if (atom && getDistance(atom, place) <= ATOM_REACH) {
             return atom;
         }
-        return this.structure.bonds.find((bond) => getBondDistance(place, bond) <= BOND_REACH) ?? null;
+        return this.structure.bonds.find((bond) => getBondDistance(place, bond) <= BOND_REACH)
+            ?? this.structure.arrows.find((arrow) => getCurveDistance(place, getCurve(arrow, this.structure)) <= ARROW_REACH)
+            ?? null;
     }
 
     /**
@@ -468,7 +553,9 @@ export class Canvas {
         this.area.focus({preventScroll: true});
         this.svg.setPointerCapture(event.pointerId);
         const start = this.getPointer(event);
-        this.partner = null;
+        if (!this.tool.startsWith('arrow:')) {
+            this.partner = null;
+        }
         this.drag = {start, last: start, item: this.getItem(start), isMoving: false};
     }
 
@@ -487,15 +574,27 @@ export class Canvas {
         if (!this.drag.isMoving) {
             return;
         }
-        if (this.tool === 'select:') {
+        if (this.isPullingArrow()) {
+            this.preview = {source: item, sink: this.getItem(place) ?? place, head: this.tool.split(':')[1]};
+        } else if (this.tool === 'select:' && !item?.source) {
             const picked = item?.from ? [item.from, item.to] : [item];
             this.structure.shift(item ? picked : this.structure.atoms, place.x - last.x, place.y - last.y);
             this.drag.last = place;
         } else if (this.canPull()) {
             const from = item ?? start;
-            this.preview = [from, this.getTarget(from, place)];
+            this.preview = {from, to: this.getTarget(from, place)};
         }
         this.show();
+    }
+
+    /**
+     * Whether dragging draws a new arrow.
+     *
+     * @returns {boolean}
+     */
+    isPullingArrow() {
+        const {item} = this.drag;
+        return this.tool.startsWith('arrow:') && Boolean(item) && !item.source;
     }
 
     /**
@@ -504,7 +603,7 @@ export class Canvas {
      * @returns {boolean}
      */
     canPull() {
-        return /^(bond|element):/.test(this.tool) && !this.drag.item?.from;
+        return !this.drag.item?.source && /^(bond|element):/.test(this.tool) && !this.drag.item?.from;
     }
 
     /**
@@ -537,9 +636,12 @@ export class Canvas {
         const place = this.getPointer(event);
         const {item, start, isMoving} = this.drag;
         const canPull = this.canPull();
+        const isPullingArrow = this.isPullingArrow();
         this.drag = this.preview = null;
         if (!isMoving) {
             this.use(this.tool, item, place);
+        } else if (isPullingArrow) {
+            this.pullArrow(item, this.getItem(place));
         } else if (canPull) {
             this.pull(item ?? this.structure.addAtom('C', start), place);
         } else {
@@ -562,6 +664,21 @@ export class Canvas {
     }
 
     /**
+     * Draw the arrow that was dragged.
+     *
+     * @param {Object} source Atom or bond.
+     * @param {Object|null} sink What is at the pointer.
+     */
+    pullArrow(source, sink) {
+        this.partner = null;
+        if (sink && sink !== source && !sink.source) {
+            this.connectArrow(source, sink, this.tool.split(':')[1]);
+        } else {
+            this.commit(source);
+        }
+    }
+
+    /**
      * Forget a movement that the browser took over.
      */
     cancelDrag() {
@@ -578,7 +695,8 @@ export class Canvas {
         if (this.drag) {
             return;
         }
-        if (!this.structure.atoms.includes(this.focus) && !this.structure.bonds.includes(this.focus)) {
+        const {atoms, bonds, arrows} = this.structure;
+        if (![...atoms, ...bonds, ...arrows].includes(this.focus)) {
             this.focus = this.structure.atoms[0] ?? null;
         }
         this.show();
@@ -625,7 +743,7 @@ export class Canvas {
      */
     handlePlainKey(key, isShift) {
         if (ARROWS[key]) {
-            if (isShift && !this.config.readonly) {
+            if (isShift && !this.config.readonly && !this.config.locked) {
                 this.nudge(...ARROWS[key]);
             } else {
                 this.walk(...ARROWS[key]);
@@ -640,7 +758,7 @@ export class Canvas {
             this.commit(this.focus);
             return true;
         }
-        if (key === 'j') {
+        if (key === 'j' && !this.config.locked) {
             this.join();
             return true;
         }
@@ -670,19 +788,20 @@ export class Canvas {
     }
 
     /**
-     * Move the focus to the next atom or bond in a direction.
+     * Move the focus to the next atom, bond or arrow in a direction.
      *
      * @param {number} x Direction to the right.
      * @param {number} y Direction down.
      */
     walk(x, y) {
-        const here = this.focus && getPlace(this.focus);
+        const here = this.focus && this.getPlace(this.focus);
         let [best, bestcost] = [this.focus ?? this.structure.atoms[0] ?? null, Infinity];
-        [...this.structure.atoms, ...this.structure.bonds].forEach((item) => {
+        const {atoms, bonds, arrows} = this.structure;
+        [...atoms, ...bonds, ...arrows].forEach((item) => {
             if (!here || item === this.focus) {
                 return;
             }
-            const place = getPlace(item);
+            const place = this.getPlace(item);
             const along = (place.x - here.x) * x + (place.y - here.y) * y;
             const across = Math.abs((place.x - here.x) * y) + Math.abs((place.y - here.y) * x);
             const cost = along + 2 * across;
@@ -702,7 +821,7 @@ export class Canvas {
      * @param {number} y Direction down.
      */
     nudge(x, y) {
-        if (this.focus) {
+        if (this.focus && !this.focus.source) {
             this.structure.shift(this.focus.from ? [this.focus.from, this.focus.to] : [this.focus], 10 * x, 10 * y);
             this.commit(this.focus);
         }
@@ -712,10 +831,11 @@ export class Canvas {
      * Remember an atom, or connect the remembered one with the one that has the focus.
      */
     join() {
-        if (!this.focus || this.focus.from) {
+        if (!this.focus || this.focus.from || this.focus.source) {
             return;
         }
-        const partner = this.partner;
+        // A bond can only be the start of an arrow.
+        const partner = this.partner?.from ? null : this.partner;
         if (!partner) {
             this.partner = this.focus;
             this.commit(this.focus, this.write('announcejoin', {number: this.structure.getNumber(this.focus)}));
@@ -757,11 +877,28 @@ export class Canvas {
      */
     setTool(tool) {
         this.tool = tool;
+        if (this.partner) {
+            this.partner = null;
+            this.show();
+        }
         this.root.querySelectorAll('[data-uch-tool]').forEach((button) => {
             const isActive = button.dataset.uchTool === tool;
             button.classList.toggle('active', isActive);
             button.setAttribute('aria-pressed', String(isActive));
         });
+    }
+
+    /**
+     * Allow arrows or not.
+     *
+     * @param {boolean} isAllowed Whether arrows can be drawn.
+     */
+    allowArrows(isAllowed) {
+        this.config.arrows = isAllowed;
+        this.root.querySelector('[data-uch-group="arrows"]').hidden = !isAllowed;
+        if (!isAllowed && this.tool.startsWith('arrow:')) {
+            this.setTool('bond:1');
+        }
     }
 
     /**

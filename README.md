@@ -5,9 +5,9 @@
 ![License GPL v3 or later](https://img.shields.io/badge/license-GPL%20v3%2B-blue)
 [![Moodle Plugin CI](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml)
 
-A Moodle question type for university chemistry. This early version covers drawing structures, ICE tables, calculations with
-units, balancing equations and Lewis structures; see the roadmap for the other task types. Everything runs on your Moodle server, without
-external services.
+A Moodle question type for university chemistry. This early version covers structures, mechanisms, syntheses, ICE tables,
+calculations with units, balancing equations and Lewis structures; see the roadmap for the other task types. Everything runs on
+your Moodle server, without external services.
 
 ## What it does
 
@@ -21,6 +21,9 @@ external services.
   molecule whose connections are shown. It does not matter which of several equivalent atoms gets the double bond.
 - **Structures:** students draw molecules with the mouse, a finger or the keyboard. It does not matter how a structure is
   turned or where the double bonds of a benzene ring are. Stereochemistry can count.
+- **Mechanisms and syntheses:** students draw curved arrows, products and intermediates in several steps. In a synthesis, a
+  step can count as right if it follows from a wrong structure in the step before.
+- **Typical mistakes:** authors name mistakes and give each its own feedback. The quiz statistics show how often they occur.
 - **Unsent work:** a drawing that did not reach the server comes back after a reload in the same browser tab.
 - **Partial marks:** every cell has a weight and its own feedback. Wrong answers can cost marks.
 - **No answers in the page:** right values, tolerances and weights never reach the browser before the review.
@@ -31,7 +34,7 @@ A question is described in JSON. New questions start with a working example.
 
 | Property | Meaning |
 | --- | --- |
-| `mode` | `stoichiometry` for the parts below, `structure` for [structures to draw](#structures-to-draw) |
+| `mode` | `stoichiometry` for the parts below, `structure` for [structures to draw](#structures-to-draw), `mechanism` for [mechanisms and syntheses](#mechanisms-and-syntheses) |
 | `reaction_display` | Equation above the task. Write charges with a caret, as in `SO4^2-`. |
 | `ice_table_cells` | List of up to 100 cells |
 | `equation` | Equation to balance |
@@ -98,6 +101,8 @@ structure; the setting *Check answers against earlier ones* turns this off.
 | `structures` | Right structures as SMILES or as drawings: first the key, then others that get full marks |
 | `initial_canvas` | Drawing that students start with |
 | `name` | Text above the drawing area |
+| `resonance` | `true` gives full marks for resonance structures of the right ones, which are found automatically |
+| `misconceptions` | [Typical mistakes](#typical-mistakes) |
 | `weight`, `feedback` | As for cells |
 
 ```json
@@ -116,6 +121,59 @@ files. These settings are under *Drawing*:
 
 Keys in the drawing area: the arrow keys go to the next atom or bond, `1` `2` `3` `W` `D` add or change bonds, letters change
 the element, `+` and `-` the charge, and `A` `6` `5` add rings. The full list is below each drawing area.
+
+In mechanisms, `M` starts and ends the arrow of an electron pair, `K` that of a single electron.
+
+### Mechanisms and syntheses
+
+The mode `mechanism` has a list of up to 10 `steps`. Each step has its own drawing area.
+
+| Property of a step | Meaning |
+| --- | --- |
+| `task` | `arrows` for curved arrows on a given structure, `structure` for a structure (default), `both` for a structure with arrows |
+| `structures` | Right answers as for `drawing`. With arrows they must be drawings, made on the editing form. |
+| `reagents` | Text shown with the step, such as `NaBH4, CH3OH` |
+| `transform` | Reaction that leads from the step before to this one, from the list below |
+| `initial_canvas`, `resonance`, `name`, `weight`, `feedback`, `misconceptions` | As for `drawing`; `arrows` steps have no `initial_canvas` |
+
+```json
+{
+    "mode": "mechanism",
+    "steps": [
+        {"name": "Intermediate", "reagents": "H2O, H2SO4", "structures": ["CC(O)C"]},
+        {"name": "Product", "reagents": "PCC", "structures": ["CC(=O)C"], "transform": "pcc"}
+    ]
+}
+```
+
+**Arrows** get partial marks: the share of right arrows, less if there are too many. An arrow with the
+wrong kind of head does not count. Wrong heads, arrows that start without electrons and full octets are pointed out. With `both`, structure and
+arrows count half each. An `arrows` step shows its structure to students, so use `both` where that would give away an earlier
+answer.
+
+**Errors carried forward:** if the step before is wrong, a step with `transform` also gets full marks for what the reaction
+makes of the student's own structure, up to 60 atoms. The setting *Check answers against earlier ones* turns this off.
+
+| Reaction | Names for `transform` |
+| --- | --- |
+| Oxidation | `pcc`, `jones` |
+| Reduction | `nabh4`, `lialh4`, `h2`, `lindlar` |
+| Addition to double bonds | `hydration`, `hydroboration`, `hcl`, `hbr`, `hbr_peroxide`, `br2` |
+| Substitution | `socl2`, `pbr3`, `naoh`, `nacn` |
+| Carbonyl compounds | `memgbr`, `hydrolysis`, `methanol` |
+
+These are textbook rules for common functional groups. The form refuses a `transform` that does not lead to the right structure.
+
+### Typical mistakes
+
+`misconceptions` is a list of up to 20 mistakes for a drawing or a step. An answer that is not fully right and matches one
+shows its feedback and is counted under its code.
+
+| Property | Meaning |
+| --- | --- |
+| `code` | Name in the statistics: letters, digits and underscores |
+| `structure` | The wrong answer as SMILES or drawing. In `arrows` steps, a drawing with the wrong arrows. |
+| `feedback` | Shown to students instead of the general feedback of the item |
 
 ## How answers are read
 
@@ -150,15 +208,16 @@ of the last new chemistry question are kept as user preferences, which the priva
 
 ## Limitations
 
-- Apart from structures, questions are written as JSON; there is no visual editor yet.
+- Apart from structures and arrows, questions are written as JSON; there is no visual editor yet.
 - Drawing needs JavaScript. Double bonds in large rings are drawn as cis; import a MOL file for trans ones.
 - MOL files of version V3000, allenes and square planar centres are not supported.
 - Lewis structures are entered as numbers in tables, for main group elements only.
-- Mechanisms, spectra, complexes and energy profiles are not available yet.
+- Lone pairs are not drawn; an arrow from an atom takes its lone pair. A drawing holds up to 8 arrows.
+- Stereocentres that a `transform` creates can have any configuration.
+- Spectra, complexes and energy profiles are not available yet.
 
 ## Roadmap
 
-- Reaction mechanisms
 - Spectra, coordination complexes and energy profiles
 - Random variants
 - Visual editor
