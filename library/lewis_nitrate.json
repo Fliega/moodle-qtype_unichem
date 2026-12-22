@@ -1,0 +1,16 @@
+{
+    "definition": {
+        "mode": "stoichiometry",
+        "lewis": {
+            "name": "NO3^-",
+            "structures": [
+                "[O-][N+](=O)[O-]"
+            ],
+            "ask": {
+                "electrons": 1,
+                "structure": 2,
+                "charges": 1
+            }
+        }
+    }
+}

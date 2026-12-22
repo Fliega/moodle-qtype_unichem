@@ -1,0 +1,13 @@
+{
+    "definition": {
+        "mode": "structure",
+        "drawing": {
+            "name": "CH3COO^-",
+            "structures": [
+                "CC(=O)[O-]"
+            ],
+            "weight": 1,
+            "resonance": true
+        }
+    }
+}

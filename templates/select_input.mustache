@@ -33,7 +33,7 @@
         "options": [{"value": "NH3", "text": "NH₃", "selected": true}]
     }
 }}
-<select class="form-select custom-select w-auto {{stateclass}}" name="{{name}}" id="{{id}}" {{#readonly}}disabled{{/readonly}}>
+<select class="form-select form-control w-auto {{stateclass}}" name="{{name}}" id="{{id}}" {{#readonly}}disabled{{/readonly}}>
     <option value="">{{nothing}}</option>
     {{#options}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{text}}</option>{{/options}}
 </select>

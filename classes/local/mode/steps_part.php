@@ -122,11 +122,21 @@ final class steps_part extends part_base {
     }
 
     #[\Override]
+    public function export_comparison(array $response): array {
+        $pictures = [];
+        foreach ($this->steps as $step) {
+            $pictures[$step->get_id()] = $step->export_comparison(self::read($response, $step->get_field()));
+        }
+        return array_filter($pictures);
+    }
+
+    #[\Override]
     public function export_key(): array {
         return array_map(static function (step $step): array {
             $drawing = $step->get_key();
             $isstructure = $step->get_task() === step::STRUCTURE;
             return [
+                'id' => $step->get_id(),
                 'label' => $step->get_label(),
                 'answer' => $isstructure ? $drawing->to_molecule()->get_formula() : $drawing->describe_arrows(),
                 'isformula' => $isstructure,

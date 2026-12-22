@@ -70,6 +70,24 @@ function qtype_unichem_output_fragment_variants(array $args): string {
 }
 
 /**
+ * Show authors the task as students see it, with the right answers, before the question is saved.
+ *
+ * @param array $args Context, and from the form definition and procedural.
+ * @return string HTML.
+ */
+function qtype_unichem_output_fragment_preview(array $args): string {
+    global $PAGE;
+    author::require_access($args['context']);
+    $definition = (string)($args['definition'] ?? '');
+    $rules = (string)($args['procedural'] ?? '');
+    /** @var qtype_unichem_renderer $renderer */
+    $renderer = $PAGE->get_renderer('qtype_unichem');
+    $errors = template::find_errors($definition, $rules);
+    return $errors ? $renderer->variant_errors(array_merge(...array_values($errors)))
+        : $renderer->preview(template::read($definition, $rules));
+}
+
+/**
  * Show the answer after a recorded step.
  *
  * @param array $args Context, and from the page attempt, the id of the question attempt, and step, the number of the step.

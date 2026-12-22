@@ -79,7 +79,10 @@ Feature: Draw energy profiles, find rate laws and follow changes of a gas
 
   Scenario: Start with an example
     Given I am on the "Rate law" "core_question > edit" page logged in as "teacher"
-    When I press "Let students read a phase diagram"
+    When I press "Templates"
+    And I set the field "Search" to "carbon dioxide phase"
+    And I should not see "Phase diagram of water"
+    And I press "Phase diagram of carbon dioxide"
     And I click on "Replace" "button" in the "Replace the task" "dialogue"
     And I set the field "Question name" to "Carbon dioxide"
     And I press "id_submitbutton"

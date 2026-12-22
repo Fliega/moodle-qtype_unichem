@@ -1,0 +1,50 @@
+{
+    "definition": {
+        "mode": "stoichiometry",
+        "reaction_display": "N2(g) + 3 H2(g) -> 2 NH3(g)",
+        "ice_table_cells": [
+            {
+                "cell_id": "m_n2",
+                "label": "m(N2)",
+                "given": "28.0 g"
+            },
+            {
+                "cell_id": "m_h2",
+                "label": "m(H2)",
+                "given": "9.00 g"
+            },
+            {
+                "cell_id": "n_n2",
+                "label": "n(N2)",
+                "expected": "0.999",
+                "unit": "mol",
+                "sigfigs": 3,
+                "weight": 1
+            },
+            {
+                "cell_id": "n_h2",
+                "label": "n(H2)",
+                "expected": "4.46",
+                "unit": "mol",
+                "sigfigs": 3,
+                "weight": 1
+            },
+            {
+                "cell_id": "n_nh3",
+                "label": "n(NH3)",
+                "expected": "2.00",
+                "unit": "mol",
+                "sigfigs": 3,
+                "weight": 1
+            },
+            {
+                "cell_id": "m_nh3",
+                "label": "m(NH3)",
+                "expected": "34.0",
+                "unit": "g",
+                "sigfigs": 3,
+                "weight": 2
+            }
+        ]
+    }
+}

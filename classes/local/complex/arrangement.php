@@ -110,6 +110,36 @@ final class arrangement {
     }
 
     /**
+     * Positions where another complex of the same geometry has something else. Letters of chelates do not matter.
+     *
+     * @param string[] $tokens What sits at each position of the other complex.
+     * @return int[] Indexes of the positions.
+     */
+    public function find_differences(array $tokens): array {
+        $plain = static fn(string $token): string => preg_replace('~ [a-z]\b~', '', $token);
+        return array_keys(array_diff_assoc(array_map($plain, $tokens), array_map($plain, $this->tokens)));
+    }
+
+    /**
+     * The same complex, turned so that it looks as much as possible like another one.
+     *
+     * @param self $other Complex of the same geometry.
+     * @return self
+     */
+    public function turn_towards(self $other): self {
+        $best = $this;
+        $fewest = count($this->find_differences($other->tokens));
+        foreach (symmetry::get_operations($this->geometry) as $operation) {
+            $turned = $operation->is_proper() ? new self($this->geometry, $this->move($operation)) : $this;
+            $count = count($turned->find_differences($other->tokens));
+            if ($count < $fewest) {
+                [$best, $fewest] = [$turned, $count];
+            }
+        }
+        return $best;
+    }
+
+    /**
      * Whether the complex differs from its mirror image.
      *
      * @return bool

@@ -104,9 +104,19 @@ abstract class mode_base {
     abstract public function get_feedback(): array;
 
     /**
+     * Pictures that show how a wrong answer differs from the key. They give the key away.
+     *
+     * @param array $response Answer.
+     * @return array<string, array> By the id of the item, for items with such a picture. For structures: rights, the right
+     *     drawings, answer, the drawing of the student, and arrows, whether these count. For complexes: complex, with metal,
+     *     geometry, tokens, the right ones turned to fit best, and marks, the places that differ. For profiles: stops.
+     */
+    abstract public function export_comparison(array $response): array;
+
+    /**
      * The key for showing the right answers.
      *
-     * @return array[] With label, answer, isformula, whether the answer is a formula, and for structures the drawing.
+     * @return array[] With id, label, answer, isformula, whether the answer is a formula, and for structures the drawing.
      */
     abstract public function export_key(): array;
 

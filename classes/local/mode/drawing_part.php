@@ -187,9 +187,19 @@ final class drawing_part extends part_base {
     }
 
     #[\Override]
+    public function export_comparison(array $response): array {
+        $answer = self::read($response, self::FIELD);
+        return self::is_blank($response) ? [] : [self::ID => [
+            'rights' => structure_judge::get_right_drawings($this->data['structures'], $this->data['resonance'] ?? false),
+            'answer' => $answer, 'arrows' => false,
+        ]];
+    }
+
+    #[\Override]
     public function export_key(): array {
         $drawing = $this->get_key_drawing();
         return [[
+            'id' => self::ID,
             'label' => $this->get_label(),
             'answer' => $drawing->to_molecule()->get_formula(),
             'isformula' => true,

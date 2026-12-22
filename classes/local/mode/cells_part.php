@@ -175,7 +175,7 @@ final class cells_part extends part_base {
     #[\Override]
     public function export_key(): array {
         return array_map(static fn(cell $cell): array => [
-            'label' => $cell->get_label(),
+            'id' => $cell->get_id(), 'label' => $cell->get_label(),
             'answer' => trim($cell->get_correct_answer() . ' ' . $cell->get_shown_unit()),
             'isformula' => false,
         ], $this->get_fields());

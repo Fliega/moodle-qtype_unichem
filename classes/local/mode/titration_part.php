@@ -195,7 +195,8 @@ final class titration_part extends part_base {
         foreach ($this->points as $point) {
             $marks[] = ['x' => $point->get_volume(), 'y' => $this->curve->get_value($point->get_volume())];
             $items[] = [
-                'label' => $point->get_label(), 'answer' => $point->write($point->get_answer()), 'isformula' => false,
+                'id' => $point->get_id(), 'label' => $point->get_label(),
+                'answer' => $point->write($point->get_answer()), 'isformula' => false,
             ];
         }
         $items[count($items) - 1]['plot'] = $this->export_plot(true) + ['marks' => $marks, 'unit' => $this->curve->get_unit()];

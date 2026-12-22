@@ -20,6 +20,7 @@ namespace qtype_unichem;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use qtype_unichem\local\mode\definition;
+use qtype_unichem\local\studio\library;
 use qtype_unichem\local\variant\variant_starter;
 
 defined('MOODLE_INTERNAL') || die();
@@ -151,6 +152,26 @@ final class question_type_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->expectException(\moodle_exception::class);
         $this->create_question(['procedural' => '{"parameters": {}}']);
+    }
+
+    public function test_preview_of_a_task(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $PAGE->set_url('/question/bank/editquestion/question.php');
+        $args = ['context' => \core\context\system::instance(), 'definition' => '', 'procedural' => ''];
+        foreach (['weak_acid', 'random_acid', 'aspirin', 'energy_profile'] as $name) {
+            $template = library::get($name);
+            $change = ['definition' => $template->get_definition_json(), 'procedural' => (string)$template->get_rules_json()];
+            $html = qtype_unichem_output_fragment_preview($change + $args);
+            $this->assertStringContainsString('uch-task', $html, $name);
+            $this->assertStringNotContainsString('alert-danger', $html, $name);
+        }
+        $this->assertStringNotContainsString('uch-task', qtype_unichem_output_fragment_preview($args));
+
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->expectException(\required_capability_exception::class);
+        qtype_unichem_output_fragment_preview($args);
     }
 
     public function test_preview_of_variants(): void {

@@ -194,6 +194,10 @@ class Picture {
         if (index === this.active) {
             parts.push(make('circle', {cx: x, cy: y, r: 17, 'class': 'uch-current-site'}));
         }
+        if (this.config.marks?.includes(index)) {
+            const outwards = Math.abs(site[0]) < 0.3 ? 0 : Math.sign(site[0]);
+            parts.push(make('circle', {cx: x + 8 * outwards, cy: y, r: 22, 'class': 'uch-wrong'}));
+        }
         if (!label) {
             parts.push(
                 make('circle', {cx: x, cy: y, r: 12, 'class': 'uch-free'}),

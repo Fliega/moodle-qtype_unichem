@@ -350,6 +350,7 @@ final class field_part extends part_base {
         $key = [];
         foreach (array_keys($this->get_weights()) as $item) {
             $key[] = [
+                'id' => self::ITEMS[$item],
                 'label' => get_string('field_' . $item, 'qtype_unichem'),
                 'answer' => $this->write($response, $item),
                 'isformula' => false,

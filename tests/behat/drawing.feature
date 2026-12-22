@@ -47,6 +47,8 @@ Feature: Draw structures
     And I press "Submit and finish"
     And I should see "The mirror image of the right structure"
     And I should see "The right answers are:"
+    And I should see "Your structure" in the ".uch-comparison" "css_element"
+    And I should see "Other configuration, or none: C3" in the ".uch-comparison" "css_element"
     And the ".que.unichem" "css_element" should meet accessibility standards
 
   Scenario: Choose tools and undo steps
@@ -78,9 +80,12 @@ Feature: Draw structures
 
   Scenario: Switch a new question to a structure
     Given I am on the "Butanol" "core_question > edit" page logged in as "teacher"
-    When I set the field "Task and key (JSON)" to "{\"mode\": \"stoichiometry\"}"
+    When I press "Task as JSON"
+    And I set the field "Task and key (JSON)" to "{\"mode\": \"stoichiometry\"}"
     And I press the tab key
-    And I click on "Let students draw a structure" "button"
+    And I should see "Before you can save, please correct:"
+    And I press "Templates"
+    And I press "Molecule with a stereocentre"
     And I click on "Replace" "button" in the "Replace the task" "dialogue"
     Then I should see "Right answer"
     And I set the field "Question name" to "New structure"

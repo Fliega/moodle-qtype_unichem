@@ -1,0 +1,96 @@
+{{!
+    @template qtype_unichem/studio
+
+    Visual editor for tasks on the editing form. It needs JavaScript; without it, the definition is edited as JSON.
+
+    Classes required for JS:
+    * uch-library, uch-search, uch-filter, uch-entries, uch-entry, uch-noentry - Template library with its filters.
+    * uch-mode, uch-studio-parts, uch-studio-add - Mode, parts and buttons for more parts.
+    * uch-check - Whether the task has problems.
+    * uch-studio-preview - Place for the preview.
+
+    Data attributes required for JS:
+    * data-uch-context - Context id of the question.
+    * data-uch-schema - Modes, parts and their fields as JSON.
+    * data-uch-new - Whether the question is new.
+    * data-uch-do - What a button does.
+    * data-uch-entry, data-uch-mode - Name and mode of a template.
+
+    Context variables required for this template:
+    * id - Element id.
+    * contextid - Context id of the question.
+    * schema - Data of the class qtype_unichem\\local\\studio\\schema as JSON.
+    * isnew - Whether the question is new.
+    * modes - Modes with value and text.
+    * entries - Templates with name, title, mode, modename, contents and israndom.
+
+    Example context (json):
+    {
+        "id": "uch-studio", "contextid": 1, "schema": "[]", "isnew": true,
+        "modes": [{"value": "structure", "text": "Structures to draw"}],
+        "entries": [{
+            "name": "aspirin", "title": "Structure of a drug", "mode": "structure", "modename": "Structures to draw",
+            "contents": "Structure to draw", "israndom": false
+        }]
+    }
+}}
+<div class="uch-studio" id="{{id}}" data-uch-context="{{contextid}}" data-uch-schema="{{schema}}"
+    data-uch-new="{{#isnew}}1{{/isnew}}" hidden>
+    <div class="uch-studio-bar" role="group" aria-label="{{#str}}studiotools, qtype_unichem{{/str}}">
+        <button type="button" class="btn btn-primary" data-uch-do="library" aria-expanded="false" aria-controls="{{id}}_library">
+            {{#str}}librarytitle, qtype_unichem{{/str}}
+        </button>
+        <button type="button" class="btn btn-secondary" data-uch-do="undo" disabled>{{#str}}studioundo, qtype_unichem{{/str}}</button>
+        <button type="button" class="btn btn-secondary" data-uch-do="preview" aria-expanded="false"
+            aria-controls="{{id}}_preview">{{#str}}studiopreview, qtype_unichem{{/str}}</button>
+        <button type="button" class="btn btn-secondary" data-uch-do="json" aria-pressed="false">
+            {{#str}}studiojson, qtype_unichem{{/str}}
+        </button>
+    </div>
+    <section class="uch-library" id="{{id}}_library" aria-label="{{#str}}librarytitle, qtype_unichem{{/str}}" hidden>
+        <p>{{#str}}libraryhelp, qtype_unichem{{/str}}</p>
+        <div class="uch-library-filter">
+            <div>
+                <label for="{{id}}_search">{{#str}}librarysearch, qtype_unichem{{/str}}</label>
+                <input type="search" class="form-control uch-search" id="{{id}}_search" autocomplete="off">
+            </div>
+            <div>
+                <label for="{{id}}_filter">{{#str}}librarymode, qtype_unichem{{/str}}</label>
+                <select class="form-select form-control uch-filter" id="{{id}}_filter">
+                    <option value="">{{#str}}libraryall, qtype_unichem{{/str}}</option>
+                    {{#modes}}<option value="{{value}}">{{text}}</option>{{/modes}}
+                </select>
+            </div>
+        </div>
+        <ul class="uch-entries">
+            {{#entries}}
+                <li data-uch-mode="{{mode}}">
+                    <button type="button" class="btn btn-outline-secondary uch-entry" data-uch-entry="{{name}}">
+                        <strong>{{title}}</strong>
+                        <span class="small">{{modename}}: {{contents}}</span>
+                        {{#israndom}}<span class="small">{{#str}}libraryrandom, qtype_unichem{{/str}}</span>{{/israndom}}
+                    </button>
+                </li>
+            {{/entries}}
+        </ul>
+        <p class="uch-noentry" role="status"></p>
+    </section>
+    <div class="uch-check" role="status"></div>
+    <section class="uch-studio-preview" id="{{id}}_preview" tabindex="-1"
+        aria-label="{{#str}}studiopreview, qtype_unichem{{/str}}" hidden></section>
+    <div class="uch-studio-editor">
+        <div class="uch-studio-field">
+            <label for="{{id}}_mode">{{#str}}studiomode, qtype_unichem{{/str}}</label>
+            <select class="form-select form-control uch-mode" id="{{id}}_mode">
+                {{#modes}}<option value="{{value}}">{{text}}</option>{{/modes}}
+            </select>
+        </div>
+        <div class="uch-studio-parts"></div>
+        <div class="uch-studio-add" role="group" aria-label="{{#str}}studioaddpart, qtype_unichem{{/str}}"></div>
+    </div>
+</div>
+{{#js}}
+require(['qtype_unichem/studio', 'core/notification'], function(Studio, Notification) {
+    Studio.init('{{id}}').catch(Notification.exception);
+});
+{{/js}}

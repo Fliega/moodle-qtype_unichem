@@ -181,7 +181,8 @@ abstract class questions_part extends part_base {
     #[\Override]
     public function export_key(): array {
         return array_values(array_map(static fn(question $question): array => [
-            'label' => $question->label, 'answer' => $question->write($question->get_answer()), 'isformula' => false,
+            'id' => $question->id, 'label' => $question->label,
+            'answer' => $question->write($question->get_answer()), 'isformula' => false,
         ], $this->get_questions()));
     }
 

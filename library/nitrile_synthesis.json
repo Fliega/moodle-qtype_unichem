@@ -1,0 +1,34 @@
+{
+    "definition": {
+        "mode": "mechanism",
+        "reaction_display": "CH3CH2Br",
+        "steps": [
+            {
+                "name": "[[library_text_product]]",
+                "reagents": "NaCN, DMSO",
+                "structures": [
+                    "CCC#N"
+                ],
+                "weight": 1
+            },
+            {
+                "name": "[[library_text_product]]",
+                "reagents": "H3O^+, H2O",
+                "structures": [
+                    "CCC(=O)O"
+                ],
+                "transform": "hydrolysis",
+                "weight": 1
+            },
+            {
+                "name": "[[library_text_product]]",
+                "reagents": "CH3OH, H^+",
+                "structures": [
+                    "CCC(=O)OC"
+                ],
+                "transform": "methanol",
+                "weight": 1
+            }
+        ]
+    }
+}

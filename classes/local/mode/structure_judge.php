@@ -154,6 +154,22 @@ final class structure_judge {
     }
 
     /**
+     * Drawings of the right structures, to find the one that is closest to an answer.
+     *
+     * @param array $structures Structures from the definition.
+     * @param bool $resonance Whether resonance structures are right too.
+     * @return drawing[] At least one.
+     */
+    public static function get_right_drawings(array $structures, bool $resonance): array {
+        $drawings = array_map([self::class, 'read_drawing'], $structures);
+        if ($resonance) {
+            $forms = resonance::get_forms(self::read_molecule($structures[0]));
+            array_push($drawings, ...array_map([drawing_maker::class, 'make'], array_slice($forms, 0, self::MAX_STRUCTURES)));
+        }
+        return $drawings;
+    }
+
+    /**
      * Check a molecule.
      *
      * @param molecule $molecule Structure of the student.

@@ -240,6 +240,27 @@ final class step {
     }
 
     /**
+     * What is needed to show how an answer differs from the key.
+     *
+     * @param string $answer Drawing as JSON.
+     * @return array As in {@see part_base::export_comparison()}, empty without an answer that can be read.
+     */
+    public function export_comparison(string $answer): array {
+        if ($this->is_blank($answer)) {
+            return [];
+        }
+        try {
+            $rights = structure_judge::get_right_drawings($this->data['structures'], $this->data['resonance'] ?? false);
+            return [
+                'rights' => $rights, 'answer' => $this->read_answer($answer)->to_json(),
+                'arrows' => $this->get_task() !== self::STRUCTURE,
+            ];
+        } catch (molecule_exception $e) {
+            return [];
+        }
+    }
+
+    /**
      * An answer in one line.
      *
      * @param drawing $drawing Answer or key.

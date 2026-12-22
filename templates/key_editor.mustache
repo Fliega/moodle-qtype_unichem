@@ -20,26 +20,21 @@
     Drawing area for the right structure on the editing form.
 
     Classes required for JS:
-    * uch-start - Buttons that replace the definition with an example.
     * uch-editor - Shown when the definition has structures to draw.
-    * uch-example, uch-target, uch-target-choice, uch-target-canvas, uch-source, uch-file, uch-read, uch-error - Controls.
+    * uch-target, uch-target-choice, uch-target-canvas, uch-source, uch-file, uch-read, uch-error - Controls.
 
     Data attributes required for JS:
     * data-uch-context - Context id of the question.
-    * data-uch-example - Example definition of a button as JSON.
-    * data-uch-mode - Mode of this example.
 
     Context variables required for this template:
     * id - Element id.
     * contextid - Context id of the question.
-    * examples - Examples with mode, label and definition as JSON.
     * canvas - Data of the template qtype_unichem/canvas.
 
     Example context (json):
     {
         "id": "uch-key-editor",
         "contextid": 1,
-        "examples": [{"mode": "structure", "label": "Let students draw a structure", "definition": "{}"}],
         "canvas": {
             "id": "q1:1_answer_id", "label": "Drawing area", "value": "", "name": "q1:1_answer", "width": 850, "height": 550,
             "readonly": false,
@@ -55,16 +50,10 @@
     }
 }}
 <div class="uch-keyeditor" id="{{id}}" data-uch-context="{{contextid}}">
-    <p class="uch-start">
-        {{#examples}}
-            <button type="button" class="btn btn-secondary uch-example" data-uch-mode="{{mode}}"
-                data-uch-example="{{definition}}">{{label}}</button>
-        {{/examples}}
-    </p>
     <div class="uch-editor" hidden>
         <div class="mb-3 uch-target-choice">
             <label for="{{id}}_target">{{#str}}drawnhere, qtype_unichem{{/str}}</label>
-            <select class="form-select custom-select w-auto uch-target" id="{{id}}_target"></select>
+            <select class="form-select form-control w-auto uch-target" id="{{id}}_target"></select>
         </div>
         <div class="uch-target-canvas">
             {{#canvas}}{{> qtype_unichem/canvas }}{{/canvas}}

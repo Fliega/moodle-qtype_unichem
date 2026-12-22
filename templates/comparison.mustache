@@ -1,0 +1,77 @@
+{{!
+    @template qtype_unichem/comparison
+
+    The student's structure next to the closest right one, with marks where they differ. The marks have different shapes and are
+    explained in words, so that nothing depends on colours.
+
+    Context variables required for this template:
+    * own, right - The two sides, each with data of the template qtype_unichem/canvas or, as picture,
+      qtype_unichem/complex_picture; the other one is null.
+    * notes - Differences in words.
+    * legend - Kinds of marks with kind and text.
+
+    Example context (json):
+    {
+        "own": {"canvas": null, "picture": {"id": "uch-own", "label": "Your structure", "config": "[]"} },
+        "right": {"canvas": null, "picture": {"id": "uch-right", "label": "Right structure", "config": "[]"} },
+        "notes": ["Not in the right structure: O3"],
+        "legend": [{"kind": "wrong", "text": "Too much or different"}]
+    }
+}}
+<div class="uch-comparison">
+    <figure class="uch-compare-own">
+        <figcaption>{{#str}}compareown, qtype_unichem{{/str}}</figcaption>
+        {{#own}}
+            {{#canvas}}
+                {{> qtype_unichem/canvas }}
+                {{#js}}
+                require(['qtype_unichem/canvas', 'core/notification'], function(Canvas, Notification) {
+                    Canvas.init('{{id}}').catch(Notification.exception);
+                });
+                {{/js}}
+            {{/canvas}}
+            {{#picture}}
+                {{> qtype_unichem/complex_picture }}
+                {{#js}}
+                require(['qtype_unichem/complex', 'core/notification'], function(Complex, Notification) {
+                    Complex.initPicture('{{id}}').catch(Notification.exception);
+                });
+                {{/js}}
+            {{/picture}}
+        {{/own}}
+    </figure>
+    <figure class="uch-compare-right">
+        <figcaption>{{#str}}compareright, qtype_unichem{{/str}}</figcaption>
+        {{#right}}
+            {{#canvas}}
+                {{> qtype_unichem/canvas }}
+                {{#js}}
+                require(['qtype_unichem/canvas', 'core/notification'], function(Canvas, Notification) {
+                    Canvas.init('{{id}}').catch(Notification.exception);
+                });
+                {{/js}}
+            {{/canvas}}
+            {{#picture}}
+                {{> qtype_unichem/complex_picture }}
+                {{#js}}
+                require(['qtype_unichem/complex', 'core/notification'], function(Complex, Notification) {
+                    Complex.initPicture('{{id}}').catch(Notification.exception);
+                });
+                {{/js}}
+            {{/picture}}
+        {{/right}}
+    </figure>
+    <ul class="uch-compare-notes">
+        {{#notes}}<li>{{.}}</li>{{/notes}}
+    </ul>
+    <ul class="uch-legend small" aria-hidden="true">
+        {{#legend}}
+            <li>
+                <svg viewBox="0 0 30 30" width="24" height="24" focusable="false">
+                    <circle class="uch-{{kind}}" cx="15" cy="15" r="12"></circle>
+                </svg>
+                {{text}}
+            </li>
+        {{/legend}}
+    </ul>
+</div>

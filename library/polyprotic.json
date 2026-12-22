@@ -1,0 +1,44 @@
+{
+    "definition": {
+        "mode": "spectroscopy",
+        "titration": {
+            "type": "acid_base",
+            "name": "H3PO4",
+            "analyte": {
+                "kind": "acid",
+                "pka": [
+                    2.15,
+                    7.2,
+                    12.35
+                ],
+                "concentration": 0.1,
+                "volume_ml": 25
+            },
+            "titrant": {
+                "concentration": 0.1
+            },
+            "max_volume_ml": 80,
+            "show_curve": true,
+            "points": [
+                {
+                    "point_id": "eq1",
+                    "at": "equivalence",
+                    "number": 1,
+                    "weight": 1
+                },
+                {
+                    "point_id": "half2",
+                    "at": "half_equivalence",
+                    "number": 2,
+                    "weight": 1
+                },
+                {
+                    "point_id": "eq2",
+                    "at": "equivalence",
+                    "number": 2,
+                    "weight": 1
+                }
+            ]
+        }
+    }
+}

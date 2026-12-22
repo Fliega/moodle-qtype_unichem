@@ -1,0 +1,20 @@
+{
+    "definition": {
+        "mode": "structure",
+        "drawing": {
+            "name": "[[library_text_mainproduct]]",
+            "structures": [
+                "CC(C)Br"
+            ],
+            "weight": 1,
+            "misconceptions": [
+                {
+                    "code": "ANTI_MARKOVNIKOV",
+                    "structure": "CCCBr",
+                    "feedback": "[[library_text_markovnikov]]"
+                }
+            ]
+        },
+        "reaction_display": "CH3CH=CH2 + HBr ->"
+    }
+}

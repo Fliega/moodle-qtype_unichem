@@ -1,0 +1,21 @@
+{{!
+    @template qtype_unichem/preview
+
+    The task as students see it, with the right answers, for authors.
+
+    Context variables required for this template:
+    * task - Task as HTML.
+    * key - Data of the template qtype_unichem/key.
+
+    Example context (json):
+    {
+        "task": "<p>Task</p>",
+        "key": {"items": [{"label": "pH", "answer": "2.68", "canvas": null, "plot": null, "picture": null}]}
+    }
+}}
+<div class="que unichem uch-previewed">
+    <div class="formulation">{{{task}}}</div>
+    <div class="outcome">
+        {{#key}}{{> qtype_unichem/key }}{{/key}}
+    </div>
+</div>

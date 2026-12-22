@@ -340,11 +340,25 @@ final class profile_part extends questions_part {
     }
 
     #[\Override]
+    public function export_comparison(array $response): array {
+        $energies = $this->read_profile($response)->energies;
+        if (!$this->is_drawn() || !array_filter($energies, 'is_float') || $energies === $this->profile->energies) {
+            return [];
+        }
+        $stops = [];
+        foreach ($this->data['points'] as $point) {
+            $stops[] = ['energy' => $energies[$point['point_id']], 'transition' => $point['transition'] ?? false];
+        }
+        $key = $this->export_key();
+        return [$key[count($key) - 1]['id'] => ['stops' => $stops]];
+    }
+
+    #[\Override]
     public function export_key(): array {
         $key = parent::export_key();
         if (isset($this->get_weights()['order'])) {
             $key[] = [
-                'label' => get_string('profile_order', 'qtype_unichem'),
+                'id' => self::ORDER, 'label' => get_string('profile_order', 'qtype_unichem'),
                 'answer' => $this->write_order($this->profile->energies), 'isformula' => false,
             ];
         }

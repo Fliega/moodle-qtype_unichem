@@ -54,6 +54,7 @@ Feature: Answer chemistry calculations, equations and Lewis structures
 
   Scenario: Mistakes in the definition are explained
     When I am on the "Acetic acid" "core_question > edit" page logged in as "teacher"
+    And I press "Task as JSON"
     And I set the field "Task and key (JSON)" to "{\"mode\": \"stoichiometry\"}"
     And I press "id_submitbutton"
     Then I should see "The definition needs at least one of"

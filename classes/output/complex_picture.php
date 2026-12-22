@@ -39,6 +39,7 @@ final class complex_picture {
      * @param geometry|null $geometry Geometry to start with.
      * @param string[] $known Everything that can be at a position, see {@see ligand}.
      * @param string[] $tokens What is at each position, empty texts for free ones.
+     * @param int[] $marks Indexes of positions to mark.
      * @return array
      */
     public static function export(
@@ -47,7 +48,8 @@ final class complex_picture {
         array $geometries,
         ?geometry $geometry,
         array $known,
-        array $tokens
+        array $tokens,
+        array $marks = []
     ): array {
         $data = [];
         foreach ($geometries as $one) {
@@ -64,7 +66,7 @@ final class complex_picture {
                 'geometry' => $geometry?->value,
                 'geometries' => (object)$data,
                 'labels' => (object)array_combine($known, array_map([self::class, 'get_label'], $known)),
-                'tokens' => $tokens,
+                'tokens' => $tokens, 'marks' => $marks,
             ], JSON_THROW_ON_ERROR),
         ];
     }
@@ -75,11 +77,21 @@ final class complex_picture {
      * @param string $metal Symbol of the metal.
      * @param string $geometry Geometry.
      * @param string[] $tokens What is at each position.
+     * @param int[] $marks Indexes of positions to mark.
+     * @param string $label Name for screen readers, empty for the usual one.
      * @return array
      */
-    public static function export_complex(string $metal, string $geometry, array $tokens): array {
+    public static function export_complex(
+        string $metal,
+        string $geometry,
+        array $tokens,
+        array $marks = [],
+        string $label = ''
+    ): array {
         $shape = geometry::from($geometry);
-        return self::export(\html_writer::random_id('uch-key'), $metal, [$shape], $shape, array_unique($tokens), $tokens);
+        $known = array_filter(array_unique($tokens));
+        $picture = self::export(\html_writer::random_id('uch-key'), $metal, [$shape], $shape, $known, $tokens, $marks);
+        return ($label === '' ? [] : ['label' => $label]) + $picture;
     }
 
     /**

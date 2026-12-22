@@ -1,0 +1,26 @@
+{
+    "definition": {
+        "mode": "inorganic",
+        "complex": {
+            "name": "cis-[PtCl2(NH3)2]",
+            "metal": "Pt",
+            "geometry": "square_planar",
+            "ligands": [
+                "NH3",
+                "Cl^-",
+                "H2O"
+            ],
+            "positions": {
+                "frontleft": "Cl^-",
+                "frontright": "Cl^-",
+                "backright": "NH3",
+                "backleft": "NH3"
+            },
+            "ask": {
+                "structure": 2,
+                "point_group": 1,
+                "isomers": 1
+            }
+        }
+    }
+}

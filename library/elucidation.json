@@ -1,0 +1,62 @@
+{
+    "definition": {
+        "mode": "spectroscopy",
+        "spectra": [
+            {
+                "type": "1H_NMR",
+                "frequency_mhz": 400,
+                "solvent": "CDCl3",
+                "molecular_formula": "C4H8O2",
+                "peaks": [
+                    {
+                        "peak_id": "p1",
+                        "position": 4.12,
+                        "multiplicity": "q",
+                        "j_hz": 7.1,
+                        "integration": 2
+                    },
+                    {
+                        "peak_id": "p2",
+                        "position": 2.04,
+                        "multiplicity": "s",
+                        "integration": 3
+                    },
+                    {
+                        "peak_id": "p3",
+                        "position": 1.26,
+                        "multiplicity": "t",
+                        "j_hz": 7.1,
+                        "integration": 3
+                    }
+                ]
+            },
+            {
+                "type": "IR",
+                "peaks": [
+                    {
+                        "peak_id": "co",
+                        "position": 1742,
+                        "intensity": 95
+                    },
+                    {
+                        "peak_id": "cc",
+                        "position": 1240,
+                        "intensity": 90
+                    },
+                    {
+                        "peak_id": "ch",
+                        "position": 2985,
+                        "intensity": 35
+                    }
+                ]
+            }
+        ],
+        "drawing": {
+            "name": "[[library_text_unknown]]",
+            "structures": [
+                "CCOC(C)=O"
+            ],
+            "weight": 1
+        }
+    }
+}

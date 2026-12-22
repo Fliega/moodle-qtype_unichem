@@ -125,6 +125,7 @@ export class Canvas {
         this.valences = new Valences(this.config.elements);
         this.view = new StructureView(this.svg, this.valences, this.config.warn);
         this.view.hasNumbers = this.config.numbers;
+        this.view.highlights = this.config.highlights ?? [];
         this.tool = this.config.locked ? 'arrow:full' : 'bond:1';
         this.focus = null;
         this.partner = null;

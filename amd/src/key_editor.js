@@ -26,7 +26,7 @@
 import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
-import {getString, getStrings} from 'core/str';
+import {getStrings} from 'core/str';
 import {init as initCanvas} from 'qtype_unichem/canvas';
 
 /** @type {string} Name of the drawing that students start from, as in the definition. */
@@ -62,8 +62,6 @@ class KeyEditor {
         this.definition.addEventListener('change', () => this.isWriting || this.read());
         this.target.addEventListener('change', () => this.read());
         root.querySelector('.uch-read').addEventListener('click', () => this.importText());
-        root.querySelectorAll('.uch-example').forEach((button) =>
-            button.addEventListener('click', () => this.useExample(button.dataset.uchExample)));
         root.querySelector('.uch-file').addEventListener('change', (event) => this.readFile(event.target));
         this.read();
     }
@@ -92,7 +90,9 @@ class KeyEditor {
      */
     getSlots(item, path, prefix) {
         const [right, initial, mistake] = this.texts;
-        const slots = [{name: prefix + right, path: [...path, 'structures', 0]}];
+        const structures = Array.isArray(item?.structures) && item.structures.length ? item.structures : [''];
+        const slots = structures.map((value, index) =>
+            ({name: prefix + right + (index ? ` ${index + 1}` : ''), path: [...path, 'structures', index]}));
         if (item?.task !== 'arrows') {
             slots.push({name: prefix + initial, path: [...path, INITIAL]});
         }
@@ -150,9 +150,6 @@ class KeyEditor {
     async read() {
         const data = this.parse();
         this.root.querySelector('.uch-editor').hidden = !data;
-        this.root.querySelectorAll('.uch-example').forEach((button) => {
-            button.hidden = button.dataset.uchMode === data?.mode;
-        });
         this.showError('');
         if (!data) {
             return;
@@ -299,28 +296,6 @@ class KeyEditor {
             input.value = '';
             await this.importText();
         }
-    }
-
-    /**
-     * Replace the definition with an example.
-     *
-     * @param {string} example Definition.
-     * @returns {Promise<void>}
-     */
-    async useExample(example) {
-        const texts = ['replacetitle', 'replacedefinition', 'replace'].map((name) => getString(name, 'qtype_unichem'));
-        try {
-            await Notification.saveCancelPromise(...await Promise.all(texts));
-        } catch (error) {
-            return;
-        }
-        this.setDefinition(example);
-        // Rules for random variants belong to the task that was replaced.
-        const rules = this.root.closest('form').querySelector('[name="procedural"]');
-        if (rules) {
-            rules.value = '';
-        }
-        await this.read();
     }
 
     /**

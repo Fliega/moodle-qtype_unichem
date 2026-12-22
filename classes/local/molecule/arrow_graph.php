@@ -93,6 +93,25 @@ final class arrow_graph {
     }
 
     /**
+     * Arrows that another drawing does not have.
+     *
+     * @param self $other Other drawing.
+     * @return int[] Indexes of the arrows of this drawing.
+     */
+    public function find_unshared(self $other): array {
+        $open = array_count_values($other->get_single_keys($other->get_arrows(), true));
+        $unshared = [];
+        foreach ($this->get_single_keys($this->get_arrows(), true) as $index => $key) {
+            if (($open[$key] ?? 0) > 0) {
+                $open[$key]--;
+            } else {
+                $unshared[] = $index;
+            }
+        }
+        return $unshared;
+    }
+
+    /**
      * Whether an arrow of this drawing points the wrong way compared with a right one.
      *
      * @param self $right Drawing with the right arrows.

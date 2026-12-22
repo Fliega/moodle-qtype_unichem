@@ -87,6 +87,7 @@ export class StructureView {
         this.warn = warn;
         this.hasNumbers = false;
         this.marks = [];
+        this.highlights = [];
     }
 
     /**
@@ -102,6 +103,7 @@ export class StructureView {
         this.labels = new Map(structure.atoms.map((atom) => [atom, this.getLabel(atom)]));
         const parts = this.marks.map((number) => structure.atoms[number - 1]).filter(Boolean)
             .map((atom) => make('circle', {cx: atom.x, cy: atom.y, r: 14, 'class': 'uch-mark'}));
+        parts.push(...this.highlights.flatMap((highlight) => this.drawHighlight(highlight)));
         if (focus) {
             parts.push(this.drawFocus(focus, 'uch-focus'));
         }
@@ -178,6 +180,20 @@ export class StructureView {
         return item.from
             ? this.drawLine(item.from, item.to, name + ' uch-wide')
             : make('circle', {cx: item.x, cy: item.y, r: 15, 'class': name});
+    }
+
+    /**
+     * Mark what is different in another structure.
+     *
+     * @param {Object} highlight Kind, and the indexes of atoms, bonds and arrows.
+     * @returns {SVGElement[]}
+     */
+    drawHighlight(highlight) {
+        const pick = (items, indexes) => indexes.map((index) => items[index]).filter(Boolean);
+        const {atoms, bonds, arrows} = this.structure;
+        return [
+            ...pick(bonds, highlight.bonds), ...pick(arrows, highlight.arrows), ...pick(atoms, highlight.atoms),
+        ].map((item) => this.drawFocus(item, `uch-${highlight.kind}`));
     }
 
     /**

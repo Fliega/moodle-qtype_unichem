@@ -1,0 +1,9 @@
+{
+    "definition": {
+        "mode": "stoichiometry",
+        "equation": {
+            "reaction": "C3H8 + O2 -> CO2 + H2O",
+            "weight": 1
+        }
+    }
+}

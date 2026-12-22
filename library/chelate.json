@@ -1,0 +1,35 @@
+{
+    "definition": {
+        "mode": "inorganic",
+        "complex": {
+            "name": "[Co(en)3]^3+",
+            "metal": "Co",
+            "geometry": "octahedral",
+            "ligands": [
+                {
+                    "name": "en",
+                    "donors": [
+                        "N",
+                        "N"
+                    ]
+                },
+                "NH3",
+                "Cl^-"
+            ],
+            "positions": {
+                "top": "en a",
+                "frontleft": "en a",
+                "bottom": "en b",
+                "backleft": "en b",
+                "frontright": "en c",
+                "backright": "en c"
+            },
+            "ask": {
+                "structure": 1,
+                "chirality": 1,
+                "isomers": 1,
+                "point_group": 1
+            }
+        }
+    }
+}

@@ -373,6 +373,7 @@ final class lewis_part extends part_base {
         $key = [];
         foreach (array_keys($this->get_item_fields()) as $item) {
             $key[] = [
+                'id' => self::ITEMS[$item],
                 'label' => get_string('lewis' . $item, 'qtype_unichem'),
                 'answer' => $this->write($response, $item),
                 'isformula' => false,

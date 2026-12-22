@@ -26,6 +26,13 @@
 defined('MOODLE_INTERNAL') || die();
 
 $functions = [
+    'qtype_unichem_check_definition' => [
+        'classname' => \qtype_unichem\external\check_definition::class,
+        'description' => 'Finds the problems of a task before the question is saved.',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'moodle/question:add',
+    ],
     'qtype_unichem_read_spectrum' => [
         'classname' => \qtype_unichem\external\read_spectrum::class,
         'description' => 'Reads a spectrum from a JCAMP-DX file.',
@@ -36,6 +43,13 @@ $functions = [
     'qtype_unichem_read_structure' => [
         'classname' => \qtype_unichem\external\read_structure::class,
         'description' => 'Draws the structure of SMILES or a MOL file.',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'moodle/question:add',
+    ],
+    'qtype_unichem_read_template' => [
+        'classname' => \qtype_unichem\external\read_template::class,
+        'description' => 'Returns a ready-made question of the template library.',
         'type' => 'read',
         'ajax' => true,
         'capabilities' => 'moodle/question:add',

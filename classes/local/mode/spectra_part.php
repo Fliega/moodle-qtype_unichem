@@ -133,6 +133,7 @@ final class spectra_part extends part_base {
         return array_values($this->map(static fn(spectrum $spectrum, string $letter, peak $peak): array => [
             $peak->get_id(),
             [
+                'id' => $peak->get_id(),
                 'label' => $spectrum->get_label($letter, $peak),
                 'answer' => $spectrum->get_picker()->write($peak->get_atoms()),
                 'isformula' => false,

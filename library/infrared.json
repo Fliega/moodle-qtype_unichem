@@ -1,0 +1,38 @@
+{
+    "definition": {
+        "mode": "spectroscopy",
+        "spectra": [
+            {
+                "type": "IR",
+                "structure": "CC(=O)CCO",
+                "peaks": [
+                    {
+                        "peak_id": "oh",
+                        "position": 3400,
+                        "atoms": [
+                            5,
+                            6
+                        ],
+                        "weight": 1,
+                        "intensity": 70
+                    },
+                    {
+                        "peak_id": "co",
+                        "position": 1712,
+                        "atoms": [
+                            2,
+                            3
+                        ],
+                        "weight": 1,
+                        "intensity": 95
+                    },
+                    {
+                        "peak_id": "ch",
+                        "position": 2940,
+                        "intensity": 45
+                    }
+                ]
+            }
+        ]
+    }
+}

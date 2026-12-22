@@ -1,0 +1,12 @@
+{
+    "definition": {
+        "mode": "structure",
+        "drawing": {
+            "name": "[[library_text_aspirin]]",
+            "structures": [
+                "CC(=O)Oc1ccccc1C(=O)O"
+            ],
+            "weight": 1
+        }
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "definition": {
+        "mode": "stoichiometry",
+        "lewis": {
+            "name": "OCN^-",
+            "structures": [
+                "[O-]C#N",
+                "O=C=[N-]"
+            ],
+            "ask": {
+                "electrons": 1,
+                "structure": 2,
+                "charges": 1
+            }
+        }
+    }
+}

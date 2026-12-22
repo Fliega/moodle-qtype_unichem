@@ -1,0 +1,30 @@
+{
+    "definition": {
+        "mode": "stoichiometry",
+        "ice_table_cells": [
+            {
+                "cell_id": "c1",
+                "label": "c([[library_text_stock]])",
+                "given": "12.0 M"
+            },
+            {
+                "cell_id": "c2",
+                "label": "c([[library_text_diluted]])",
+                "given": "0.500 M"
+            },
+            {
+                "cell_id": "v2",
+                "label": "V([[library_text_diluted]])",
+                "given": "250 mL"
+            },
+            {
+                "cell_id": "v1",
+                "label": "V([[library_text_stock]])",
+                "expected": "10.4",
+                "unit": "mL",
+                "sigfigs": 3,
+                "weight": 1
+            }
+        ]
+    }
+}

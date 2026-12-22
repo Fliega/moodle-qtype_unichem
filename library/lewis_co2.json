@@ -1,0 +1,15 @@
+{
+    "definition": {
+        "mode": "stoichiometry",
+        "lewis": {
+            "name": "CO2",
+            "structures": [
+                "O=C=O"
+            ],
+            "ask": {
+                "electrons": 1,
+                "structure": 2
+            }
+        }
+    }
+}

@@ -1,0 +1,19 @@
+{
+    "definition": {
+        "mode": "structure",
+        "drawing": {
+            "name": "(E)-3-methylpent-2-ene",
+            "structures": [
+                "C/C=C(C)/CC"
+            ],
+            "weight": 1,
+            "misconceptions": [
+                {
+                    "code": "WRONG_GEOMETRY",
+                    "structure": "C/C=C(C)\\CC",
+                    "feedback": "[[library_text_geometry]]"
+                }
+            ]
+        }
+    }
+}

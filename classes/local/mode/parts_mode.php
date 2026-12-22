@@ -36,6 +36,15 @@ abstract class parts_mode extends mode_base {
     /** @var part_base[]|null Parts once they were made. */
     private ?array $parts = null;
 
+    /**
+     * Keys of the parts in the definition, in the order in which they are shown.
+     *
+     * @return string[]
+     */
+    public static function get_part_names(): array {
+        return array_keys(static::PARTS);
+    }
+
     #[\Override]
     public static function validate(array $definition): array {
         $errors = [];
@@ -141,6 +150,11 @@ abstract class parts_mode extends mode_base {
     #[\Override]
     public function get_feedback(): array {
         return $this->collect(static fn(part_base $part): array => $part->get_feedback());
+    }
+
+    #[\Override]
+    public function export_comparison(array $response): array {
+        return $this->collect(static fn(part_base $part): array => $part->export_comparison($response));
     }
 
     #[\Override]

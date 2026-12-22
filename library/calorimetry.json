@@ -1,0 +1,35 @@
+{
+    "definition": {
+        "mode": "stoichiometry",
+        "ice_table_cells": [
+            {
+                "cell_id": "m",
+                "label": "m(H2O)",
+                "given": "100.0 g"
+            },
+            {
+                "cell_id": "c",
+                "label": "c(H2O)",
+                "given": "4.184 J/(g K)"
+            },
+            {
+                "cell_id": "t1",
+                "label": "T1",
+                "given": "25.0 °C"
+            },
+            {
+                "cell_id": "t2",
+                "label": "T2",
+                "given": "31.5 °C"
+            },
+            {
+                "cell_id": "q",
+                "label": "q",
+                "expected": "2.72",
+                "unit": "kJ",
+                "sigfigs": 3,
+                "weight": 1
+            }
+        ]
+    }
+}

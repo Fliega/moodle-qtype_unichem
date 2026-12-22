@@ -553,3 +553,240 @@
     outline: 3px solid var(--bs-primary, currentcolor);
     outline-offset: 2px;
 }
+
+/* Visual editor on the editing form. */
+
+.uch-hidden {
+    display: none !important; /* stylelint-disable-line declaration-no-important */
+}
+
+.uch-studio {
+    margin-bottom: 1rem;
+}
+
+.uch-studio-bar,
+.uch-studio-buttons,
+.uch-studio-add,
+.uch-library-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.uch-studio-bar,
+.uch-studio-buttons,
+.uch-studio-add {
+    gap: 0.5rem;
+}
+
+.uch-library,
+.uch-studio-part,
+.uch-studio-preview {
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 0.5rem;
+}
+
+.uch-entries {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 0.5rem;
+    max-height: 28rem;
+    padding: 0.25rem;
+    margin: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.uch-entries .uch-entry {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    color: inherit;
+    text-align: start;
+}
+
+.uch-entries .uch-entry:hover,
+.uch-entries .uch-entry:focus {
+    color: inherit;
+    background-color: var(--bs-tertiary-bg, #f8f9fa);
+}
+
+.uch-studio-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.75rem 1rem;
+    align-items: end;
+}
+
+.uch-studio-fields > .uch-wide-field,
+.uch-studio-fields > .uch-studio-group {
+    grid-column: 1 / -1;
+}
+
+.uch-studio-editor > .uch-studio-field,
+.uch-studio-parts > .uch-studio-field {
+    max-width: 40rem;
+    margin-bottom: 1rem;
+}
+
+.uch-studio-group {
+    min-width: 0;
+    margin-top: 0.5rem;
+}
+
+.uch-studio-group > legend {
+    float: none;
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.uch-studio-card {
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 0.375rem;
+}
+
+.uch-studio-card > summary {
+    padding: 0.5rem 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.uch-studio-body {
+    padding: 0.25rem 0.75rem 0.75rem;
+}
+
+.uch-studio-body > .uch-studio-buttons {
+    margin: 0.75rem 0 0;
+}
+
+.uch-studio-header,
+.uch-studio-structure,
+.uch-studio-ask {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.uch-studio-ask {
+    margin-bottom: 0.25rem;
+}
+
+.uch-studio-ask > .form-check {
+    flex: 0 1 26rem;
+}
+
+.uch-studio-ask > .form-control {
+    width: 5rem;
+}
+
+.uch-studio-part > .uch-studio-header {
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+
+.uch-studio-part > .uch-studio-header h4 {
+    margin: 0;
+}
+
+.uch-studio-table th,
+.uch-studio-table td {
+    min-width: 9rem;
+}
+
+/* Comparison of answers with the key. The marks differ in shape too. */
+
+.que.unichem .uch-key > .uch-compared {
+    padding-inline-start: 0.75rem;
+    margin-bottom: 0.5rem;
+    list-style: none;
+    border-inline-start: 4px solid var(--bs-border-color, #dee2e6);
+}
+
+.que.unichem .uch-key > .uch-compared.correct {
+    border-inline-start-color: var(--bs-success, #357a32);
+}
+
+.que.unichem .uch-key > .uch-compared.partiallycorrect {
+    border-inline-start: 4px dashed var(--bs-warning, #f0ad4e);
+}
+
+.que.unichem .uch-key > .uch-compared.incorrect,
+.que.unichem .uch-key > .uch-compared.notanswered {
+    border-inline-start: 4px dotted var(--bs-danger, #ca3120);
+}
+
+.uch-comparison {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 0.5rem;
+}
+
+.uch-comparison > figure {
+    flex: 1 1 20rem;
+    max-width: 30rem;
+    min-width: 0;
+    margin: 0;
+}
+
+.uch-comparison figcaption {
+    font-weight: 600;
+}
+
+.uch-comparison > ul {
+    flex-basis: 100%;
+    margin-bottom: 0;
+}
+
+.uch-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.uch-comparison .uch-wrong,
+.uch-comparison .uch-missing,
+.uch-comparison .uch-turned {
+    fill: none;
+    stroke-width: 2.5;
+}
+
+.uch-comparison .uch-wrong {
+    stroke: var(--bs-danger, #ca3120);
+    stroke-dasharray: 5 3;
+}
+
+.uch-comparison .uch-missing {
+    stroke: var(--bs-primary, #0f6cbf);
+}
+
+.uch-comparison .uch-turned {
+    stroke: var(--bs-warning, #f0ad4e);
+    stroke-width: 4;
+    stroke-dasharray: 1 5;
+    stroke-linecap: round;
+}
+
+.uch-comparison .uch-wide {
+    stroke-width: 12;
+    opacity: 0.5;
+}
+
+.uch-comparison .uch-wrong.uch-wide {
+    stroke-dasharray: 4 3;
+}
+
+.uch-plot .uch-own-curve {
+    fill: none;
+    stroke: var(--bs-danger, #ca3120);
+    stroke-width: 2;
+    stroke-dasharray: 6 4;
+}

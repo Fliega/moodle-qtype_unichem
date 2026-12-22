@@ -1,0 +1,24 @@
+{
+    "definition": {
+        "mode": "mechanism",
+        "reaction_display": "CH3C≡CCH3",
+        "steps": [
+            {
+                "name": "[[library_text_product]]",
+                "reagents": "H2, Lindlar",
+                "structures": [
+                    "C/C=C\\C"
+                ],
+                "weight": 1
+            },
+            {
+                "name": "[[library_text_product]]",
+                "reagents": "Br2",
+                "structures": [
+                    "CC(Br)C(C)Br"
+                ],
+                "weight": 1
+            }
+        ]
+    }
+}

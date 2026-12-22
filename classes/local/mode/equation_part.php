@@ -252,7 +252,7 @@ final class equation_part extends part_base {
     #[\Override]
     public function export_key(): array {
         return [[
-            'label' => get_string('balancedequation', 'qtype_unichem'),
+            'id' => self::ID, 'label' => get_string('balancedequation', 'qtype_unichem'),
             'answer' => $this->write($this->get_correct_response(), true),
             'isformula' => true,
         ]];

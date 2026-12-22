@@ -32,7 +32,7 @@ final class definition {
     /** @var int Largest definition in bytes. */
     public const MAX_SIZE = 200000;
 
-    /** @var array<string, class-string<mode_base>> Modes that can be used. */
+    /** @var array<string, class-string<parts_mode>> Modes that can be used. */
     private const MODES = [
         'stoichiometry' => stoichiometry_mode::class, 'structure' => structure_mode::class, 'mechanism' => mechanism_mode::class,
         'spectroscopy' => spectroscopy_mode::class, 'inorganic' => inorganic_mode::class, 'kinetics' => kinetics_mode::class,
@@ -93,6 +93,15 @@ final class definition {
             return new self(null, [self::get_mode_error()]);
         }
         return new self($data, self::MODES[$mode]::validate($data));
+    }
+
+    /**
+     * All modes with the keys of their parts.
+     *
+     * @return array<string, string[]>
+     */
+    public static function get_modes(): array {
+        return array_map(static fn(string $class): array => $class::get_part_names(), self::MODES);
     }
 
     /**

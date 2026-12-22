@@ -73,7 +73,7 @@
     {{#haschoices}}
         <div class="uch-single mt-2">
             <label for="{{id}}-view">{{#str}}diagramshown, qtype_unichem{{/str}}</label>
-            <select class="form-select custom-select w-auto uch-view" id="{{id}}-view">
+            <select class="form-select form-control w-auto uch-view" id="{{id}}-view">
                 {{#choices}}<option value="{{value}}" data-uch-config="{{config}}">{{text}}</option>{{/choices}}
             </select>
         </div>

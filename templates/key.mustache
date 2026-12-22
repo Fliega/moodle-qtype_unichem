@@ -20,19 +20,25 @@
     The right answers.
 
     Context variables required for this template:
-    * items - Parts with label and answer, both HTML, and data of the templates
-      qtype_unichem/canvas, qtype_unichem/plot and, as picture, qtype_unichem/complex_picture, each null if there is none.
+    * items - Parts with label, answer, icon and own, the student's answer if it is not right, all HTML, stateclass, a class for
+      the result, and data of the templates qtype_unichem/canvas, qtype_unichem/plot (with hasown), as picture
+      qtype_unichem/complex_picture, and qtype_unichem/comparison, each null if there is none.
 
     Example context (json):
     {
-        "items": [{"label": "pH", "answer": "2.68", "canvas": null, "plot": null, "picture": null}]
+        "items": [{
+            "label": "pH", "answer": "2.68", "icon": "", "own": "2.86", "stateclass": "uch-compared incorrect", "canvas": null,
+            "plot": null, "picture": null, "comparison": null
+        }]
     }
 }}
 <p>{{#str}}rightanswers, qtype_unichem{{/str}}</p>
 <ul class="uch-key">
     {{#items}}
-        <li>
-            <strong>{{{label}}}:</strong> {{{answer}}}
+        <li class="{{stateclass}}">
+            {{{icon}}} <strong>{{{label}}}:</strong> {{{answer}}}
+            {{#own}}<div class="uch-own">{{#str}}youranswer, qtype_unichem{{/str}} {{{own}}}</div>{{/own}}
+            {{#comparison}}{{> qtype_unichem/comparison }}{{/comparison}}
             {{#canvas}}
                 {{> qtype_unichem/canvas }}
                 {{#js}}
@@ -43,6 +49,9 @@
             {{/canvas}}
             {{#plot}}
                 {{> qtype_unichem/plot }}
+                {{#hasown}}
+                    <p class="small">{{#str}}compareprofilehelp, qtype_unichem{{/str}}</p>
+                {{/hasown}}
                 {{#js}}
                 require(['qtype_unichem/plot', 'core/notification'], function(Plot, Notification) {
                     Plot.init('{{id}}').catch(Notification.exception);

@@ -2,6 +2,20 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.0
+
+- The review compares answers with the key: wrong, missing and turned parts of structures and arrows are marked in two drawings and
+  listed as text. Complexes and energy profiles are compared too, and other parts show the student's answer next to the right one.
+- Support for the Moodle App. Drawing areas and diagrams need a web browser.
+- The icon can be seen in dark mode.
+
+## 0.11.0
+
+- Visual editor for all kinds of tasks with forms, tables and drawings, undo, and problems shown while writing.
+- Library of 45 templates with search. It replaces the buttons for examples.
+- Preview of the task with its right answers on the editing form.
+- The JSON of a task can still be edited.
+
 ## 0.10.0
 
 - The steps in which students work on an answer can be recorded, if the site turns it on. Students see a notice.

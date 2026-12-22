@@ -1,0 +1,90 @@
+{
+    "definition": {
+        "mode": "stoichiometry",
+        "reaction_display": "H2(g) + I2(g) <=> 2 HI(g)",
+        "ice_table_cells": [
+            {
+                "cell_id": "initial_h2",
+                "row": "[[row_initial]]",
+                "column": "H2",
+                "given": "1.000 M"
+            },
+            {
+                "cell_id": "initial_i2",
+                "row": "[[row_initial]]",
+                "column": "I2",
+                "given": "1.000 M"
+            },
+            {
+                "cell_id": "initial_hi",
+                "row": "[[row_initial]]",
+                "column": "HI",
+                "given": "0"
+            },
+            {
+                "cell_id": "change_h2",
+                "row": "[[row_change]]",
+                "column": "H2",
+                "expected": "-0.780",
+                "unit": "M",
+                "unit_shown": true,
+                "sigfigs": 3,
+                "weight": 1
+            },
+            {
+                "cell_id": "change_i2",
+                "row": "[[row_change]]",
+                "column": "I2",
+                "expected": "-0.780",
+                "unit": "M",
+                "unit_shown": true,
+                "sigfigs": 3,
+                "weight": 1
+            },
+            {
+                "cell_id": "change_hi",
+                "row": "[[row_change]]",
+                "column": "HI",
+                "expected": "1.560",
+                "unit": "M",
+                "unit_shown": true,
+                "sigfigs": 4,
+                "weight": 1
+            },
+            {
+                "cell_id": "equilibrium_h2",
+                "row": "[[row_equilibrium]]",
+                "column": "H2",
+                "expected": "0.220",
+                "unit": "M",
+                "unit_shown": true,
+                "sigfigs": 3,
+                "weight": 1
+            },
+            {
+                "cell_id": "equilibrium_i2",
+                "row": "[[row_equilibrium]]",
+                "column": "I2",
+                "expected": "0.220",
+                "unit": "M",
+                "unit_shown": true,
+                "sigfigs": 3,
+                "weight": 1
+            },
+            {
+                "cell_id": "equilibrium_hi",
+                "row": "[[row_equilibrium]]",
+                "column": "HI",
+                "given": "1.560 M"
+            },
+            {
+                "cell_id": "kc",
+                "label": "Kc",
+                "expected": "50.3",
+                "unit": "",
+                "sigfigs": 3,
+                "weight": 2
+            }
+        ]
+    }
+}

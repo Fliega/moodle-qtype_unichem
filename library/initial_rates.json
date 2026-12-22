@@ -1,0 +1,41 @@
+{
+    "definition": {
+        "mode": "kinetics",
+        "reaction_display": "2 NO + O2 -> 2 NO2",
+        "rate_law": {
+            "reactants": [
+                "NO",
+                "O2"
+            ],
+            "experiments": [
+                {
+                    "concentrations": [
+                        0.01,
+                        0.01
+                    ],
+                    "rate": 0.0025
+                },
+                {
+                    "concentrations": [
+                        0.02,
+                        0.01
+                    ],
+                    "rate": 0.01
+                },
+                {
+                    "concentrations": [
+                        0.01,
+                        0.02
+                    ],
+                    "rate": 0.005
+                }
+            ],
+            "concentration_unit": "M",
+            "time_unit": "s",
+            "ask": {
+                "orders": 2,
+                "constant": 1
+            }
+        }
+    }
+}

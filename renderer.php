@@ -29,11 +29,9 @@ use qtype_unichem\local\mode\settings;
 use qtype_unichem\local\recording\recorder;
 use qtype_unichem\local\variant\placeholder;
 use qtype_unichem\local\variant\template;
-use qtype_unichem\output\canvas;
-use qtype_unichem\output\complex_picture;
 use qtype_unichem\output\formula;
+use qtype_unichem\output\key_view;
 use qtype_unichem\output\part_view;
-use qtype_unichem\output\plot;
 
 /**
  * Shows the task, the result of each part and the key, as far as the review options allow.
@@ -120,38 +118,8 @@ class qtype_unichem_renderer extends qtype_renderer {
     public function correct_response(question_attempt $qa) {
         /** @var qtype_unichem_question $question */
         $question = $qa->get_question();
-        return $this->render_from_template('qtype_unichem/key', self::export_key($question->get_task(), $question->settings));
-    }
-
-    /**
-     * Data for showing the right answers.
-     *
-     * @param mode_base $task Task.
-     * @param settings $settings Grading settings.
-     * @return array Data for the template qtype_unichem/key.
-     */
-    private static function export_key(mode_base $task, settings $settings): array {
-        $items = [];
-        foreach ($task->export_key() as $key) {
-            $answer = $key['isformula'] ? formula::to_html($key['answer']) : s($key['answer']);
-            $canvas = isset($key['drawing']) ? canvas::export(
-                html_writer::random_id('uch-key'),
-                get_string('structureshown', 'qtype_unichem', $key['answer']),
-                $key['drawing'],
-                $settings->canvaswidth,
-                $settings->canvasheight
-            ) : null;
-            $plot = match (true) {
-                !isset($key['plot']) => null,
-                isset($key['plot']['label']) => plot::export_labelled(html_writer::random_id('uch-key'), $key['plot']),
-                default => plot::export_titration(html_writer::random_id('uch-key'), $key['plot'], $key['plot']['unit']),
-            };
-            $items[] = [
-                'label' => formula::to_html($key['label']), 'answer' => $answer, 'canvas' => $canvas, 'plot' => $plot,
-                'picture' => isset($key['complex']) ? complex_picture::export_complex(...$key['complex']) : null,
-            ];
-        }
-        return ['items' => $items];
+        $view = new key_view($question->get_task(), $question->settings, $qa->get_last_qt_data());
+        return $this->render_from_template('qtype_unichem/key', $view->export($this));
     }
 
     /**
@@ -177,12 +145,27 @@ class qtype_unichem_renderer extends qtype_renderer {
             $task = $template->make($drawn)->make_mode($settings);
             $variants[] = [
                 'number' => $number, 'values' => $values, 'reaction' => formula::to_html($task->export_task()['reaction']),
-                'key' => self::export_key($task, $settings),
+                'key' => (new key_view($task, $settings))->export($this),
             ];
         }
         return $this->render_from_template('qtype_unichem/variants', [
             'first' => $first, 'last' => $last, 'total' => $total, 'next' => $last < $total ? $last + 1 : 1,
             'variants' => $variants, 'errors' => [],
+        ]);
+    }
+
+    /**
+     * The task of the first variant as students see it, and the right answers.
+     *
+     * @param template $template Definition without errors.
+     * @return string HTML.
+     */
+    public function preview(template $template): string {
+        $settings = new settings();
+        $task = $template->make($template->draw(1))->make_mode($settings);
+        return $this->render_from_template('qtype_unichem/preview', [
+            'task' => $this->task($task, html_writer::random_id('uch-preview'), [], true),
+            'key' => (new key_view($task, $settings))->export($this),
         ]);
     }
 

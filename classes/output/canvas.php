@@ -107,6 +107,7 @@ final class canvas {
      * @param string $initial Drawing to start with as JSON, possibly empty.
      * @param string $tools What can be drawn, a constant of {@see step}.
      * @param bool $numbers Whether the numbers of the atoms are shown.
+     * @param array $highlights What to mark, each with kind (wrong, missing or turned) and lists of atoms, bonds and arrows.
      * @return array
      */
     public static function export(
@@ -121,11 +122,12 @@ final class canvas {
         string $initial = '',
         string $tools = step::STRUCTURE,
         bool $numbers = false,
+        array $highlights = [],
     ): array {
         $config = [
             'width' => $width, 'height' => $height, 'readonly' => $readonly, 'warn' => $warn, 'initial' => $initial,
             'elements' => valence::export(), 'arrows' => $tools !== step::STRUCTURE, 'locked' => $tools === step::ARROWS,
-            'numbers' => $numbers,
+            'numbers' => $numbers, 'highlights' => $highlights,
         ];
         return [
             'id' => $id,

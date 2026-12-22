@@ -1,0 +1,19 @@
+{
+    "definition": {
+        "mode": "structure",
+        "drawing": {
+            "name": "L-alanine",
+            "structures": [
+                "C[C@H](N)C(=O)O"
+            ],
+            "weight": 1,
+            "misconceptions": [
+                {
+                    "code": "D_AMINO_ACID",
+                    "structure": "C[C@@H](N)C(=O)O",
+                    "feedback": "[[library_text_amino]]"
+                }
+            ]
+        }
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "definition": {
+        "mode": "stoichiometry",
+        "equation": {
+            "reaction": "MnO4^- + I^- -> MnO2 + I2",
+            "medium": "basic",
+            "weight": 1
+        }
+    }
+}

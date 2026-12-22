@@ -1,0 +1,39 @@
+{
+    "definition": {
+        "mode": "kinetics",
+        "phase_diagram": {
+            "name": "H2O",
+            "triple": {
+                "temperature_k": 273.16,
+                "pressure_bar": 0.00612
+            },
+            "critical": {
+                "temperature_k": 647.1,
+                "pressure_bar": 220.6
+            },
+            "boiling_point": 373.12,
+            "melting_slope": -130,
+            "sublimation_heat": 51.1,
+            "points": [
+                {
+                    "point_id": "steam",
+                    "temperature_k": 423,
+                    "pressure_bar": 1,
+                    "weight": 1
+                },
+                {
+                    "point_id": "cooker",
+                    "temperature_k": 383,
+                    "pressure_bar": 2,
+                    "weight": 1
+                }
+            ],
+            "ask": {
+                "regions": 4,
+                "points": 2,
+                "transition": 1
+            },
+            "transition_pressure": 0.7
+        }
+    }
+}

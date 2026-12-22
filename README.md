@@ -5,7 +5,7 @@
 ![License GPL v3 or later](https://img.shields.io/badge/license-GPL%20v3%2B-blue)
 [![Moodle Plugin CI](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_unichem/actions/workflows/ci.yml)
 
-A Moodle question type for university chemistry. This early version covers structures, mechanisms, syntheses, spectra,
+A Moodle question type for university chemistry. It covers structures, mechanisms, syntheses, spectra,
 titration curves, complexes, crystal field diagrams, energy profiles, rate laws, phase diagrams, ICE tables, calculations with
 units, balancing equations and Lewis structures. Everything runs on your Moodle server, without external services.
 
@@ -41,12 +41,46 @@ units, balancing equations and Lewis structures. Everything runs on your Moodle 
 - **Recorded steps:** if the site wants it, the steps of a student's work are recorded. Teachers can replay them in a dispute.
 - **Report of mistakes:** teachers see how many students of a quiz or a group made which mistakes.
 - **Unsent work:** a drawing that did not reach the server comes back after a reload in the same browser tab.
+- **Visual editor:** authors start from one of 45 templates, change it in forms, tables and drawings, and see problems and a
+  preview while they work.
+- **Comparison with the right answer:** the review marks wrong, missing and turned parts of a structure or complex next to the
+  right one, and draws the student's energy profile into the right one.
+- **Moodle App:** tables, calculations and choices work in the app. See [Moodle App](#moodle-app).
 - **Partial marks:** every cell has a weight and its own feedback. Wrong answers can cost marks.
 - **No answers in the page:** right values, tolerances and weights never reach the browser before the review.
 
+![Editor with the task, its problems and a preview](docs/screenshots/studio.png)
+
+![Review with the student's structure next to the right one](docs/screenshots/comparison.png)
+
+## Write a question
+
+1. Create a question of the type *Chemistry*. It starts with a working example.
+2. *Templates* shows examples for every kind of task, with search. Choose one, or change *Kind of task* and add the parts you need.
+3. Change the values in the form. Tables can be edited like a spreadsheet, and structures, arrows and complexes are drawn. The line
+   above the editor tells whether the task has problems, and where.
+4. *Preview* shows the task and the right answers. *Undo the last change* takes back up to 50 changes, also a replaced task.
+
+*Task as JSON* shows the same task as text, to copy it to other questions or to write it with other tools. The next sections
+describe this format; the forms use the same properties.
+
+## Review
+
+If the review options of the quiz show the right answer, students see their own answer next to it for each part that is not right.
+Drawings are laid over the closest right structure:
+
+| Mark | Meaning |
+| --- | --- |
+| Red, dashed | Atom, bond or arrow that is too much or different |
+| Blue, solid | Atom, bond or arrow of the right structure that is missing |
+| Orange, dotted | Atom with another configuration, or without one |
+
+The same differences are listed as text with the numbers of the atoms. In complexes, the right one is turned so that it fits best,
+and rings mark the positions that differ.
+
 ## Definition
 
-A question is described in JSON. New questions start with a working example.
+The editor keeps a task as JSON.
 
 | Property | Meaning |
 | --- | --- |
@@ -128,7 +162,7 @@ structure; the setting *Check answers against earlier ones* turns this off.
 }
 ```
 
-The drawing area on the editing form changes the first structure or the starting drawing. It also imports SMILES and MOL
+The drawing area on the editing form changes a right structure or the starting drawing. It also imports SMILES and MOL
 files. These settings are under *Drawing*:
 
 - *Check stereochemistry*: the right bonds with other stereochemistry get half marks. Double bonds that the key leaves open
@@ -312,7 +346,7 @@ diagram or isomer count as right.
 ### Kinetics and thermodynamics
 
 A task with the mode `kinetics` has at least one of `profile`, `rate_law`, `arrhenius`, `gas_path`, `phase_diagram` and
-`ice_table_cells`. The editing form has buttons with an example of each kind of diagram. All answers are calculated from the
+`ice_table_cells`. All answers are calculated from the
 data, and each part has `name`, `feedback`, `tolerance` and `ask`, the weights of what students are asked for.
 
 ```json
@@ -471,6 +505,12 @@ rules allow it. It works in quizzes and other activities, not in the preview of 
 - Up to 3000 steps or 2 MB are kept for each answer. They are deleted after 180 days (*Keep recorded steps*) or when the
   attempt is deleted. Course backups do not contain them.
 
+## Moodle App
+
+Values, units, choices and coefficients can be entered in the app. Drawing areas and diagrams are replaced with a hint to open the
+question in a web browser, and what was drawn there is kept. For quizzes with structures or diagrams, tell students to use a
+browser.
+
 ## Requirements
 
 - Moodle 4.5 LTS to 5.3
@@ -494,15 +534,24 @@ The plugin contacts no other server.
 | --- | --- | --- |
 | `qtype/unichem:replay` | Replay the recorded steps of students, in quizzes together with `mod/quiz:viewreports` | Manager, teacher |
 
-The report of mistakes needs `mod/quiz:viewreports`. Two web services, for authors only, turn SMILES and MOL files
-into drawings and read JCAMP-DX files. A third one stores the steps of the user's own attempts if recording is on. The privacy
-provider exports and deletes recorded steps. Looking at a replay or at the report is logged. Imported files are not stored; only the reduced curve and the peaks are. Unsent drawings are kept in the session storage of the browser tab. Attempts are stored by the question
+The report of mistakes needs `mod/quiz:viewreports`.
+
+| Web service | Use |
+| --- | --- |
+| `qtype_unichem_read_structure` | Turns SMILES and MOL files into drawings, for authors |
+| `qtype_unichem_read_spectrum` | Reads JCAMP-DX files, for authors |
+| `qtype_unichem_check_definition` | Finds problems of a task, for authors |
+| `qtype_unichem_read_template` | Reads a template, for authors |
+| `qtype_unichem_record_steps` | Stores the steps of the user's own attempts if recording is on |
+
+The privacy provider exports and deletes recorded steps. Looking at a replay or at the report is logged. Imported files are not
+stored; only the reduced curve and the peaks are. Unsent drawings are kept in the session storage of the browser tab. Attempts are stored by the question
 engine, which also exports and deletes them for privacy requests. When the site remembers question defaults, the settings
 of the last new chemistry question are kept as user preferences, which the privacy provider exports.
 
 ## Limitations
 
-- Apart from structures, arrows and imported spectra, questions are written as JSON; there is no visual editor yet.
+- The Moodle App cannot show drawing areas and diagrams.
 - Random variants cannot move the places of a drawing; use SMILES for structures that differ.
 - Drawing needs JavaScript. Double bonds in large rings are drawn as cis; import a MOL file for trans ones.
 - MOL files of version V3000, allenes and square planar centres are not supported.
@@ -517,7 +566,8 @@ of the last new chemistry question are kept as user preferences, which the priva
 
 ## Roadmap
 
-- Visual editor
+- Drawing in the Moodle App
+- Lone pairs in drawings
 
 ## License
 

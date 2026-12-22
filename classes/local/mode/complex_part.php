@@ -339,11 +339,26 @@ final class complex_part extends part_base {
     }
 
     #[\Override]
+    public function export_comparison(array $response): array {
+        $geometry = $this->read_geometry($response);
+        $tokens = $this->read_tokens($response, $geometry);
+        if (!isset($this->get_weights()['structure']) || $geometry !== $this->key->geometry || !array_filter($tokens)) {
+            return [];
+        }
+        $right = $this->key->turn_towards(new arrangement($geometry, $tokens));
+        return [self::ITEMS['structure'] => ['complex' => [
+            'metal' => $this->data['metal'], 'geometry' => $geometry->value, 'tokens' => $tokens,
+            'right' => $right->tokens, 'marks' => $right->find_differences($tokens),
+        ]]];
+    }
+
+    #[\Override]
     public function export_key(): array {
         $response = $this->get_correct_response();
         $key = [];
         foreach (array_keys($this->get_weights()) as $item) {
             $key[] = [
+                'id' => self::ITEMS[$item],
                 'label' => get_string('complex_' . $item, 'qtype_unichem'),
                 'answer' => $this->write($response, $item),
                 'isformula' => $item === 'structure',

@@ -1,0 +1,31 @@
+{
+    "definition": {
+        "mode": "stoichiometry",
+        "reaction_display": "CH3COOH(aq) + H2O(l) <=> CH3COO^-(aq) + H3O^+(aq)",
+        "ice_table_cells": [
+            {
+                "cell_id": "ca",
+                "label": "c(CH3COOH)",
+                "given": "0.100 M"
+            },
+            {
+                "cell_id": "cb",
+                "label": "c(CH3COO^-)",
+                "given": "0.200 M"
+            },
+            {
+                "cell_id": "pka",
+                "label": "pKa",
+                "given": "4.76"
+            },
+            {
+                "cell_id": "ph",
+                "label": "pH",
+                "expected": "5.06",
+                "unit": "pH",
+                "sigfigs": 2,
+                "weight": 1
+            }
+        ]
+    }
+}

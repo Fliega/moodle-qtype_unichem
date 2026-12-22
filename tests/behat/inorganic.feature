@@ -44,7 +44,8 @@ Feature: Build complexes and fill crystal field diagrams
 
   Scenario: Let students choose the geometry
     Given I am on the "Cobalt complex" "core_question > edit" page logged in as "teacher"
-    When I set the field "Task and key (JSON)" to multiline:
+    When I press "Task as JSON"
+    And I set the field "Task and key (JSON)" to multiline:
       """
       {
         "mode": "inorganic",

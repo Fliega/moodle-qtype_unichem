@@ -1,0 +1,30 @@
+{
+    "definition": {
+        "mode": "kinetics",
+        "arrhenius": {
+            "temperatures": [
+                300,
+                310,
+                320,
+                330,
+                340
+            ],
+            "temperature_unit": "K",
+            "constants": [
+                0.0012,
+                0.0028,
+                0.0063,
+                0.0135,
+                0.0277
+            ],
+            "constant_unit": "s^-1",
+            "at": 350,
+            "show_plot": true,
+            "ask": {
+                "slope": 1,
+                "energy": 2,
+                "constant": 1
+            }
+        }
+    }
+}

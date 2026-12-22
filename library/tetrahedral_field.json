@@ -1,0 +1,17 @@
+{
+    "definition": {
+        "mode": "inorganic",
+        "crystal_field": {
+            "name": "[CoCl4]^2-",
+            "metal": "Co",
+            "oxidation_state": 2,
+            "geometry": "tetrahedral",
+            "spin_state": "high",
+            "ask": {
+                "diagram": 2,
+                "unpaired": 1,
+                "moment": 1
+            }
+        }
+    }
+}

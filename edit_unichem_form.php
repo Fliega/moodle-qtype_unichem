@@ -24,9 +24,10 @@
  */
 
 use qtype_unichem\local\mode\definition;
-use qtype_unichem\local\mode\kinetics_starter;
 use qtype_unichem\local\mode\settings;
 use qtype_unichem\local\mode\step;
+use qtype_unichem\local\studio\library;
+use qtype_unichem\local\studio\schema;
 use qtype_unichem\local\variant\template;
 use qtype_unichem\local\variant\variant_starter;
 use qtype_unichem\output\canvas;
@@ -49,6 +50,7 @@ class qtype_unichem_edit_form extends question_edit_form {
 
         $mform->addElement('header', 'taskheader', get_string('taskheader', 'qtype_unichem'));
         $mform->setExpanded('taskheader');
+        $mform->addElement('html', $this->render_studio());
         $mform->addElement('html', $this->render_key_editor());
         $mform->addElement(
             'textarea',
@@ -113,6 +115,28 @@ class qtype_unichem_edit_form extends question_edit_form {
     }
 
     /**
+     * Visual editor, which writes into the definition.
+     *
+     * @return string HTML.
+     */
+    private function render_studio(): string {
+        global $OUTPUT;
+        $modes = [];
+        $schema = schema::export();
+        foreach ($schema['modes'] as $mode => ['label' => $label]) {
+            $modes[] = ['value' => $mode, 'text' => $label];
+        }
+        return $OUTPUT->render_from_template('qtype_unichem/studio', [
+            'id' => 'uch-studio',
+            'contextid' => $this->context->id,
+            'schema' => json_encode($schema, JSON_THROW_ON_ERROR),
+            'isnew' => empty($this->question->id),
+            'modes' => $modes,
+            'entries' => library::export(),
+        ]);
+    }
+
+    /**
      * Drawing area for structures, which writes into the definition.
      *
      * @return string HTML.
@@ -123,54 +147,6 @@ class qtype_unichem_edit_form extends question_edit_form {
         return $OUTPUT->render_from_template('qtype_unichem/key_editor', [
             'id' => 'uch-key-editor',
             'contextid' => $this->context->id,
-            'examples' => [
-                [
-                    'mode' => 'structure',
-                    'label' => get_string('drawstructures', 'qtype_unichem'),
-                    'definition' => definition::structure_starter()->to_json(),
-                ],
-                [
-                    'mode' => 'mechanism',
-                    'label' => get_string('drawmechanisms', 'qtype_unichem'),
-                    'definition' => definition::mechanism_starter()->to_json(),
-                ],
-                [
-                    'mode' => 'spectroscopy',
-                    'label' => get_string('assignspectra', 'qtype_unichem'),
-                    'definition' => definition::spectroscopy_starter()->to_json(),
-                ],
-                [
-                    // Several examples have the same mode, so this one can always be chosen.
-                    'mode' => '',
-                    'label' => get_string('readtitrations', 'qtype_unichem'),
-                    'definition' => definition::titration_starter()->to_json(),
-                ],
-                [
-                    'mode' => 'inorganic',
-                    'label' => get_string('buildcomplexes', 'qtype_unichem'),
-                    'definition' => definition::inorganic_starter()->to_json(),
-                ],
-                [
-                    'mode' => 'kinetics',
-                    'label' => get_string('drawprofiles', 'qtype_unichem'),
-                    'definition' => kinetics_starter::profile()->to_json(),
-                ],
-                [
-                    'mode' => '',
-                    'label' => get_string('findratelaws', 'qtype_unichem'),
-                    'definition' => kinetics_starter::rate_law()->to_json(),
-                ],
-                [
-                    'mode' => '',
-                    'label' => get_string('followgases', 'qtype_unichem'),
-                    'definition' => kinetics_starter::gas_path()->to_json(),
-                ],
-                [
-                    'mode' => '',
-                    'label' => get_string('readphasediagrams', 'qtype_unichem'),
-                    'definition' => kinetics_starter::phase_diagram()->to_json(),
-                ],
-            ],
             'canvas' => canvas::export(
                 'uch-key-canvas',
                 get_string('drawingarea', 'qtype_unichem'),

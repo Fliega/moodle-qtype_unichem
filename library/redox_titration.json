@@ -1,0 +1,34 @@
+{
+    "definition": {
+        "mode": "spectroscopy",
+        "titration": {
+            "type": "redox",
+            "name": "Fe^2+, Ce^4+",
+            "analyte": {
+                "e0": 0.77,
+                "electrons": 1,
+                "concentration": 0.1,
+                "volume_ml": 25
+            },
+            "titrant": {
+                "e0": 1.61,
+                "electrons": 1,
+                "concentration": 0.1
+            },
+            "max_volume_ml": 50,
+            "show_curve": true,
+            "points": [
+                {
+                    "point_id": "half",
+                    "at": "half_equivalence",
+                    "weight": 1
+                },
+                {
+                    "point_id": "eq",
+                    "at": "equivalence",
+                    "weight": 1
+                }
+            ]
+        }
+    }
+}

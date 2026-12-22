@@ -234,10 +234,10 @@ export class Plot {
         const curve = this.config.kind === 'sticks' ? [] : this.getPoints();
         this.range = this.getRange(curve);
         const parts = [...this.drawAxes(), ...this.drawSticks()];
-        [curve, ...this.getLines()].filter((points) => points.length).forEach((points) => {
-            const path = points.map(([place, height]) => `${this.getColumn(place).toFixed(1)} ${this.getRow(height).toFixed(1)}`);
-            parts.push(make('path', {d: 'M' + path.join('L'), 'class': 'uch-curve', 'clip-path': `url(#${this.root.id}-clip)`}));
-        });
+        const lines = [curve, ...this.getLines()].filter((points) => points.length);
+        parts.push(...lines.map((points) => this.drawCurve(points, 'uch-curve')));
+        // The student's own profile next to the right one.
+        parts.push(...fromStops(this.config.own ?? []).map((points) => this.drawCurve(points, 'uch-own-curve')));
         parts.push(...this.drawDots(), ...this.drawLabels(), ...this.drawMarks());
         if (this.drag?.isMoving) {
             const [from, to] = [this.drag.start, this.drag.last].map(({x}) => this.getColumn(this.getValue(x)));
@@ -252,6 +252,18 @@ export class Plot {
             width: this.config.width - MARGIN.left - MARGIN.right, height: this.getInnerHeight() + 4,
         }));
         this.svg.replaceChildren(clip, ...parts);
+    }
+
+    /**
+     * Draw a line through points.
+     *
+     * @param {Array[]} points Places with their heights.
+     * @param {string} name Class.
+     * @returns {SVGElement}
+     */
+    drawCurve(points, name) {
+        const path = points.map(([place, height]) => `${this.getColumn(place).toFixed(1)} ${this.getRow(height).toFixed(1)}`);
+        return make('path', {d: 'M' + path.join('L'), 'class': name, 'clip-path': `url(#${this.root.id}-clip)`});
     }
 
     /**

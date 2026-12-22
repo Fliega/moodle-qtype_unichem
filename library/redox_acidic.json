@@ -1,0 +1,10 @@
+{
+    "definition": {
+        "mode": "stoichiometry",
+        "equation": {
+            "reaction": "MnO4^- + Fe^2+ -> Mn^2+ + Fe^3+",
+            "medium": "acidic",
+            "weight": 1
+        }
+    }
+}
