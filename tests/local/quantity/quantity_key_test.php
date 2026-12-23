@@ -69,4 +69,17 @@ final class quantity_key_test extends \basic_testcase {
         $this->assertSame(outcome::INCORRECT, (new quantity_key(0.0, '', false, 0.02))->check('0.001'));
         $this->assertSame(outcome::CORRECT, (new quantity_key(0.0, '', false, 0.02, 0.01))->check('0.001'));
     }
+
+    public function test_nothing_is_close_to_values_that_are_too_large(): void {
+        foreach (['777', '-777', '0', '1.7e308'] as $answer) {
+            foreach ([INF, -INF, NAN] as $value) {
+                $this->assertSame(outcome::INCORRECT, (new quantity_key($value, 'kJ', true, 0.05))->check($answer));
+                $this->assertSame(outcome::INCORRECT, (new quantity_key($value, 'kJ', true, 0.0, 5.0))->check($answer));
+            }
+            $this->assertSame(outcome::INCORRECT, (new quantity_key(5.0, 'kJ', true, 0.0, INF))->check($answer));
+        }
+        // An answer that becomes too large in the unit of the key.
+        $this->assertSame(outcome::INCORRECT, (new quantity_key(5.0, 'J', true, 0.05))->check('1.7e308 kJ'));
+        $this->assertSame(outcome::CORRECT, (new quantity_key(1e300, 'kJ', true, 0.05))->check('1.01e300'));
+    }
 }

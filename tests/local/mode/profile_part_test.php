@@ -115,6 +115,32 @@ final class profile_part_test extends \basic_testcase {
         }
     }
 
+    public function test_nothing_follows_from_energies_that_are_too_large(): void {
+        $points = json_decode(kinetics_starter::profile()->to_json(), true)['profile']['points'];
+        $points = array_map(static fn(array $point): array => ['locked' => false] + $point, $points);
+        $mode = $this->make_mode([
+            'points' => $points, 'ask' => ['points' => 1, 'barrier' => 1, 'reverse_barrier' => 1, 'change' => 1],
+        ]);
+        $first = 'ep_p_' . $points[0]['point_id'];
+        // The sums are too large, only the shown figures are, or the energies are in the unit of the field.
+        $cases = [
+            ['-1.7e308', '1.7e308', '1.7e308'], ['0', '1.7976931348623157e308', '1.7976931348623157e308'],
+            ['-1.7e308 MJ/mol', '1.7e308 MJ/mol', '1.7e308 MJ/mol'],
+        ];
+        foreach ($cases as [$start, $middle, $end]) {
+            $answer = [
+                $first => $start, 'ep_p_ts1' => $middle, 'ep_p_products' => $end,
+                'ep_barrier' => '777', 'ep_reverse_barrier' => '777', 'ep_change' => '777',
+            ] + $mode->get_correct_response();
+            $items = $mode->grade($answer)->items;
+            foreach (['_ep_barrier', '_ep_reverse_barrier', '_ep_change'] as $id) {
+                $this->assertSame('incorrect', $items[$id]->code, "$middle $id");
+            }
+            // The review can still show the profile.
+            $this->assertNotFalse(json_encode($mode->export_comparison($answer)));
+        }
+    }
+
     public function test_only_the_order_counts(): void {
         $mode = $this->make_mode(['ask' => ['order' => 1], 'feedback' => 'Compare the transition states.']);
         $answer = ['ep_p_ts1' => '100', 'ep_p_intermediate' => '70', 'ep_p_ts2' => '90', 'ep_p_products' => '5'];

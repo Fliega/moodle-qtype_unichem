@@ -149,6 +149,29 @@ final class recorder_test extends \advanced_testcase {
         $this->assertSame(20, $DB->count_records(recorder::TABLE));
     }
 
+    public function test_only_one_request_of_a_user_stores_at_a_time(): void {
+        global $CFG, $DB;
+        // This factory notices when the same request asks for a lock twice, on every database.
+        $CFG->lock_factory = '\\core\\lock\\db_record_lock_factory';
+        $factory = \core\lock\lock_config::get_lock_factory('qtype_unichem_recorder');
+        $lock = $factory->get_lock('user' . $this->student->id, 0);
+        $this->assertNotFalse($lock);
+        $steps = [self::make_step($this->id, 0, 'open')];
+        try {
+            recorder::save($steps, (int)$this->student->id, 0);
+            $this->fail('Another request is storing steps.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('locktimeout', $e->errorcode);
+        } finally {
+            $lock->release();
+        }
+        $this->assertSame(0, $DB->count_records(recorder::TABLE));
+        $this->assertSame([], $this->send($steps));
+        // The lock was given back.
+        $this->assertSame([], $this->send([self::make_step($this->id, 1, 'leave')]));
+        $this->assertSame(2, $DB->count_records(recorder::TABLE));
+    }
+
     public function test_clean_up(): void {
         global $DB;
         $this->send([self::make_step($this->id, 0, 'open'), self::make_step($this->id, 1, 'leave')]);

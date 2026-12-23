@@ -40,13 +40,18 @@ final class canonicalizer {
      *
      * @param molecule $molecule Molecule.
      * @param bool $stereo Whether stereochemistry counts.
+     * @param work_budget $budget Limit for the work, shared by all molecules that belong to one answer.
      * @return canonical_form
      * @throws molecule_exception If the molecule is too complex.
      */
-    public static function canonicalise(molecule $molecule, bool $stereo = true): canonical_form {
+    public static function canonicalise(
+        molecule $molecule,
+        bool $stereo = true,
+        work_budget $budget = new work_budget(),
+    ): canonical_form {
         $keys = $smiles = [];
         $count = 0;
-        $budget = new work_budget();
+        $budget->start();
         foreach ($molecule->get_components() as $component) {
             $sizes = rings::get_sizes($component->neighbours);
             $types = aromaticity::get_bond_types($component, $sizes);

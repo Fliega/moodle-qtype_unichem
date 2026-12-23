@@ -44,6 +44,9 @@ final class recorder {
     /** @var int Seconds by which a step can be later than the end of the attempt, for slow connections. */
     private const GRACE = 60;
 
+    /** @var int Seconds to wait until another request of the same user has stored its steps. */
+    private const PATIENCE = 10;
+
     /**
      * Whether the site records steps.
      *
@@ -95,9 +98,31 @@ final class recorder {
      *
      * @param array[] $steps Steps, each with attemptid, pageload, seq, age (milliseconds), action and delta.
      * @param int $userid User who sends them.
+     * @param int $patience Seconds to wait until another request of the user has stored its steps.
+     * @return int[] Ids of question attempts that take no more steps.
+     * @throws \moodle_exception If other requests of the user take too long. The browser tries again.
+     */
+    public static function save(array $steps, int $userid, int $patience = self::PATIENCE): array {
+        // An attempt belongs to one user, so requests cannot fill the room that is left at the same time.
+        $lock = \core\lock\lock_config::get_lock_factory('qtype_unichem_recorder')->get_lock("user$userid", $patience);
+        if (!$lock) {
+            throw new \moodle_exception('locktimeout');
+        }
+        try {
+            return self::store($steps, $userid);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Store steps while no other request of the user does.
+     *
+     * @param array[] $steps Steps, see {@see recorder::save()}.
+     * @param int $userid User who sends them.
      * @return int[] Ids of question attempts that take no more steps.
      */
-    public static function save(array $steps, int $userid): array {
+    private static function store(array $steps, int $userid): array {
         global $DB;
         $attempts = [];
         foreach ($steps as $step) {

@@ -104,11 +104,14 @@ final class quantity_key {
     /**
      * Whether a value is within the tolerance.
      *
+     * A right value that was calculated from the answers of a student can be too large for a number. Nothing is close to it.
+     *
      * @param float $value Value in the unit of the key.
      * @return bool
      */
     private function is_close(float $value): bool {
         $tolerance = $this->absolute ?? $this->relative * abs($this->value);
-        return abs($value - $this->value) <= $tolerance + self::EPSILON * abs($this->value);
+        $limit = $tolerance + self::EPSILON * abs($this->value);
+        return is_finite($limit) && abs($value - $this->value) <= $limit;
     }
 }

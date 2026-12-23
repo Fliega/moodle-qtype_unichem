@@ -95,7 +95,7 @@ final class constraint {
      *
      * @param array $energies Energies by name, null if not known.
      * @param float $tolerance Largest difference that counts as equal.
-     * @return bool False if an energy is not known.
+     * @return bool False if an energy is not known, or the sums are too large for a number.
      */
     public function is_met(array $energies, float $tolerance): bool {
         $difference = $this->constant;
@@ -105,7 +105,7 @@ final class constraint {
             }
             $difference += $factor * $energies[$name];
         }
-        return match ($this->operator) {
+        return is_finite($difference) && match ($this->operator) {
             '<' => $difference < 0,
             '>' => $difference > 0,
             '<=' => $difference <= $tolerance,

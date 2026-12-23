@@ -31,6 +31,9 @@ namespace qtype_unichem\local\molecule;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class labelling {
+    /** @var int Neighbours of an atom that do not count as extra work. */
+    private const NEIGHBOURS = 8;
+
     /** @var string Description of the molecule in the final numbering. */
     public string $certificate = '';
 
@@ -39,6 +42,9 @@ final class labelling {
 
     /** @var int[] Atoms that were tried on the way to the best numbering. */
     private array $path = [];
+
+    /** @var int Work of looking at all atoms once. */
+    private readonly int $work;
 
     /** @var array[] First numbering that was found: certificate, ranks and path. */
     private array $first = [];
@@ -69,6 +75,9 @@ final class labelling {
         private readonly work_budget $budget,
         array $fixed = [],
     ) {
+        // Up to eight neighbours are part of the work for an atom. Only impossible structures have more of them throughout.
+        $atoms = count($molecule->atoms);
+        $this->work = $atoms + max(0, 2 * count($molecule->bonds) - self::NEIGHBOURS * $atoms);
         $places = array_flip(array_values($fixed));
         foreach ($molecule->atoms as $index => $atom) {
             $this->properties[$index] = implode(',', [
@@ -94,8 +103,14 @@ final class labelling {
      */
     public static function find(molecule $molecule, array $types, work_budget $budget, array $fixed = []): self {
         $labelling = new self($molecule, $types, $budget, $fixed);
-        $labelling->search(self::rank($labelling->properties), []);
-        return $labelling;
+        $key = hash('sha256', json_encode([
+            $labelling->properties, array_map(static fn(bond $bond): array => [$bond->from, $bond->to], $molecule->bonds), $types,
+            $molecule->centres, $labelling->ends,
+        ], JSON_THROW_ON_ERROR));
+        return $budget->remember($key, static function () use ($labelling): self {
+            $labelling->search(self::rank($labelling->properties), []);
+            return $labelling;
+        });
     }
 
     /**
@@ -134,7 +149,7 @@ final class labelling {
         $count = count(array_unique($classes));
         do {
             $before = $count;
-            $this->budget->spend(count($classes));
+            $this->budget->spend($this->work);
             $texts = [];
             foreach ($this->molecule->neighbours as $index => $bonds) {
                 $around = [];

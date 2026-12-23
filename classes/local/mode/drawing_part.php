@@ -21,6 +21,7 @@ namespace qtype_unichem\local\mode;
 use qtype_unichem\local\molecule\canonicalizer;
 use qtype_unichem\local\molecule\drawing;
 use qtype_unichem\local\molecule\molecule_exception;
+use qtype_unichem\local\molecule\work_budget;
 
 /**
  * A structure that students draw.
@@ -130,10 +131,11 @@ final class drawing_part extends part_base {
     /**
      * Tool for comparing structures.
      *
+     * @param work_budget $budget Limit for the work on the answer.
      * @return structure_judge
      */
-    private function get_judge(): structure_judge {
-        return new structure_judge($this->data['structures'], $this->settings, $this->data['resonance'] ?? false);
+    private function get_judge(work_budget $budget = new work_budget()): structure_judge {
+        return new structure_judge($this->data['structures'], $this->settings, $this->data['resonance'] ?? false, $budget);
     }
 
     /**
@@ -143,12 +145,13 @@ final class drawing_part extends part_base {
      * @return array Verdict, the structure as SMILES, and the typical mistake or null.
      */
     private function judge(string $answer): array {
+        $budget = new work_budget();
         try {
             $molecule = drawing::from_json($answer)->to_molecule(false);
-            $text = canonicalizer::canonicalise($molecule)->smiles;
-            $verdict = $this->get_judge()->judge($molecule);
+            $text = canonicalizer::canonicalise($molecule, true, $budget)->smiles;
+            $verdict = $this->get_judge($budget)->judge($molecule);
             $mistake = $verdict === verdict::CORRECT
-                ? null : structure_judge::find_misconception($this->data['misconceptions'] ?? [], $molecule);
+                ? null : structure_judge::find_misconception($this->data['misconceptions'] ?? [], $molecule, $budget);
         } catch (molecule_exception $e) {
             return [verdict::UNUSABLE, get_string('unreadabledrawing', 'qtype_unichem'), null];
         }

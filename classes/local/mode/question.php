@@ -153,7 +153,8 @@ final class question {
             };
         }
         // Right answers are shown with a few figures and must stay right.
-        $rounding = 1.001 * abs($this->right - (float)self::format($this->right));
+        // One that is too large for a number cannot be shown, and no answer is close to it.
+        $rounding = is_finite($this->right) ? 1.001 * abs($this->right - (float)self::format($this->right)) : INF;
         $tolerance = max($this->absolute, $this->relative * abs($this->right), $rounding);
         return (new quantity_key($this->right, $this->unit, $this->unitshown, 0.0, $tolerance))->check($answer);
     }

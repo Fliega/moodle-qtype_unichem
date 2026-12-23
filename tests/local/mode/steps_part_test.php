@@ -120,6 +120,24 @@ final class steps_part_test extends \basic_testcase {
         $this->assertSame('', $mode->get_validation_error($mode->get_correct_response()));
     }
 
+    public function test_work_for_an_answer_is_limited(): void {
+        $right = $this->draw(self::RIGHT);
+        $step = ['task' => 'both', 'structures' => [$right]];
+        $mode = $this->make_mode([$step, $step]);
+        // An impossible part next to the right one, in which all atoms look the same: layers that are bonded to the next ones.
+        $answer = $right;
+        [$layers, $width] = [20, 8];
+        for ($atom = 0; $atom < $layers * $width; $atom++) {
+            $answer['atoms'][] = ['id' => "s$atom", 'element' => 'S', 'x' => $atom, 'y' => 9];
+            for ($other = 0; $other < $width && $atom >= $width; $other++) {
+                $from = (intdiv($atom, $width) - 1) * $width + $other;
+                $answer['bonds'][] = ['from' => "s$from", 'to' => "s$atom", 'order' => 1];
+            }
+        }
+        // Only the step with that drawing is lost.
+        $this->assertSame([['unusable', 0.0], ['correct', 1.0]], $this->grade($mode, [$answer, $right]));
+    }
+
     public function test_typical_mistakes(): void {
         $mode = $this->make_mode([
             ['task' => 'arrows', 'structures' => [$this->draw(self::RIGHT)], 'misconceptions' => [

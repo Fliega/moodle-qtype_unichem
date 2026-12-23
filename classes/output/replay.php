@@ -70,7 +70,7 @@ final class replay {
      * @return int The closest one, 0 if there are no steps.
      */
     private function limit(int $number): int {
-        return min(max(1, $number), count($this->history->moments));
+        return min(max(1, $number), $this->history->count_moments());
     }
 
     /**
@@ -81,8 +81,8 @@ final class replay {
      * @return string HTML.
      */
     public function render_state(\qtype_unichem_renderer $renderer, int $number): string {
-        $moment = $this->history->moments[$this->limit($number) - 1] ?? null;
-        return $renderer->task($this->get_question()->get_task(), $this->qa->get_field_prefix(), $moment?->response ?? [], true);
+        $response = $this->history->get_response($this->limit($number));
+        return $renderer->task($this->get_question()->get_task(), $this->qa->get_field_prefix(), $response, true);
     }
 
     /**
@@ -105,8 +105,8 @@ final class replay {
         $narrator = new narrator($this->get_question()->get_task());
         $current = $this->limit($number);
         $steps = [];
-        foreach ($this->history->moments as $index => $moment) {
-            $steps[] = $this->export_moment($moment, $narrator, $index + 1, $index + 1 === $current);
+        foreach ($this->history->get_moments() as $index => $moment) {
+            $steps[] = $this->export_moment($moment, $narrator, $index, $index === $current);
         }
         return [
             'id' => \core\output\html_writer::random_id('uch-replay'),

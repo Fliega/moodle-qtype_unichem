@@ -59,13 +59,20 @@ final class comparison {
      * @param drawing $answer Drawing of the student.
      * @param bool $stereo Whether stereochemistry counts.
      * @param bool $arrows Whether arrows count.
+     * @param work_budget $budget Limit for the work on all pictures of an answer.
      * @return self Differences to the closest one.
      * @throws molecule_exception If a drawing is too complex.
      */
-    public static function find(array $rights, drawing $answer, bool $stereo, bool $arrows): self {
+    public static function find(
+        array $rights,
+        drawing $answer,
+        bool $stereo,
+        bool $arrows,
+        work_budget $budget = new work_budget(),
+    ): self {
         $best = null;
         foreach ($rights as $right) {
-            $one = self::compare($right, $answer, $stereo, $arrows);
+            $one = self::compare($right, $answer, $stereo, $arrows, $budget);
             if ($best === null || $one->count_differences() < $best->count_differences()) {
                 $best = $one;
             }
@@ -98,9 +105,16 @@ final class comparison {
      * @param drawing $answer Drawing of the student.
      * @param bool $stereo Whether stereochemistry counts.
      * @param bool $arrows Whether arrows count.
+     * @param work_budget $budget Limit for the work.
      * @return self
      */
-    private static function compare(drawing $right, drawing $answer, bool $stereo, bool $arrows): self {
+    private static function compare(
+        drawing $right,
+        drawing $answer,
+        bool $stereo,
+        bool $arrows,
+        work_budget $budget,
+    ): self {
         $alignment = new alignment($right->to_molecule(false), $answer->to_molecule(false));
         [$rightmolecule, $molecule] = [$alignment->right, $alignment->answer];
         $pairs = $alignment->find_pairs();
@@ -123,7 +137,7 @@ final class comparison {
             }
         }
         $missingbonds = array_diff(array_keys($rightmolecule->bonds), $found);
-        [$wrongarrows, $missingarrows] = $arrows ? self::compare_arrows($right, $answer) : [[], []];
+        [$wrongarrows, $missingarrows] = $arrows ? self::compare_arrows($right, $answer, $budget) : [[], []];
         return new self(
             $right,
             self::locate($molecule, $answer, $wrongatoms, $wrongbonds) + ['arrows' => $wrongarrows],
@@ -138,10 +152,11 @@ final class comparison {
      *
      * @param drawing $right Right drawing.
      * @param drawing $answer Drawing of the student.
+     * @param work_budget $budget Limit for the work.
      * @return int[][] Indexes in the answer and in the right drawing.
      */
-    private static function compare_arrows(drawing $right, drawing $answer): array {
-        [$mine, $others] = [new arrow_graph($answer), new arrow_graph($right)];
+    private static function compare_arrows(drawing $right, drawing $answer, work_budget $budget): array {
+        [$mine, $others] = [new arrow_graph($answer, $budget), new arrow_graph($right, $budget)];
         return [$mine->find_unshared($others), $others->find_unshared($mine)];
     }
 
