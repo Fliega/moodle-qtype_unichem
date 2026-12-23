@@ -216,7 +216,7 @@ final class gas_part extends questions_part {
                 $quantity = quantity::parse(self::read($response, 'gp_' . ($index + 1) . "_$kind"));
                 $value = $quantity === null
                     ? null : unit_converter::convert($quantity->value, $quantity->unit ?: self::UNITS[$i], self::UNITS[$i]);
-                if ($value === null || $value <= 0) {
+                if ($value === null || $value <= 0 || !is_finite($value)) {
                     return null;
                 }
                 $states[$index][$i] = $value;

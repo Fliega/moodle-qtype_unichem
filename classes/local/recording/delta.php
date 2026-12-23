@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace qtype_unichem\local\recording;
 
+use qtype_unichem\local\molecule\drawing;
+
 /**
  * Change of an answer in one step.
  *
@@ -138,7 +140,8 @@ final class delta {
      * Apply the change to an answer.
      *
      * @param string[] $response Answer before.
-     * @return array<string, string>|null Answer after, null if the change does not fit because steps are missing.
+     * @return array<string, string>|null Answer after, null if the change does not fit because steps are missing, or if the
+     *     field becomes longer than any answer that is read.
      */
     public function apply(array $response): ?array {
         if ($this->action !== action::CHANGE) {
@@ -150,7 +153,7 @@ final class delta {
         }
         ['at' => $at, 'cut' => $cut, 'put' => $put, 'size' => $size] = $this->data;
         $before = $response[$field] ?? '';
-        if ($at + $cut > strlen($before)) {
+        if ($at + $cut > strlen($before) || $size > drawing::MAX_SIZE) {
             return null;
         }
         $after = substr_replace($before, $put, $at, $cut);

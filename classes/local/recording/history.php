@@ -30,11 +30,11 @@ final class history {
     /**
      * Constructor.
      *
-     * @param moment[] $moments Steps from the first to the last.
+     * @param array[] $steps Time in milliseconds and record of each step, from the first to the last.
      */
     private function __construct(
-        /** @var moment[] Steps from the first to the last. */
-        public readonly array $moments,
+        /** @var array[] Time in milliseconds and record of each step. */
+        private readonly array $steps,
     ) {
     }
 
@@ -50,18 +50,38 @@ final class history {
     }
 
     /**
-     * Work out the answer after each step.
+     * Put the steps into order.
      *
      * @param \stdClass[] $records Records ordered by page load and number.
      * @return self
      */
     public static function from_records(array $records): self {
-        $moments = $response = $next = [];
-        foreach (self::sort($records) as [$time, $record]) {
+        return new self(self::sort($records));
+    }
+
+    /**
+     * Number of steps.
+     *
+     * @return int
+     */
+    public function count_moments(): int {
+        return count($this->steps);
+    }
+
+    /**
+     * Work out the answer after each step.
+     *
+     * The answers can be long, so there is only one moment at a time. Do not collect them.
+     *
+     * @return \Generator<int, moment> Steps from the first to the last, by their number from 1.
+     */
+    public function get_moments(): \Generator {
+        $response = $next = [];
+        foreach ($this->steps as $index => [$time, $record]) {
             $action = action::from($record->actiontype);
             $delta = delta::read($action, $record->delta);
             $after = $delta?->apply($response);
-            $moments[] = new moment(
+            yield $index + 1 => new moment(
                 $action,
                 $time,
                 max(0, (int)$record->timereceived - intdiv($time, 1000)),
@@ -74,7 +94,6 @@ final class history {
             $response = $after ?? $response;
             $next[$record->pageload] = (int)$record->seq + 1;
         }
-        return new self($moments);
     }
 
     /**
@@ -97,11 +116,28 @@ final class history {
     }
 
     /**
+     * The answer after a step.
+     *
+     * @param int $number Number of the step, from 1.
+     * @return array<string, string> Empty if there are no steps.
+     */
+    public function get_response(int $number): array {
+        $response = [];
+        foreach ($this->get_moments() as $index => $moment) {
+            $response = $moment->response;
+            if ($index >= $number) {
+                break;
+            }
+        }
+        return $response;
+    }
+
+    /**
      * The answer after the last step.
      *
      * @return array<string, string>
      */
     public function get_last_response(): array {
-        return $this->moments ? $this->moments[count($this->moments) - 1]->response : [];
+        return $this->get_response($this->count_moments());
     }
 }

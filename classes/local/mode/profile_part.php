@@ -204,8 +204,10 @@ final class profile_part extends questions_part {
         $energies = $this->profile->energies;
         foreach ($this->get_open_points() as $point) {
             $quantity = quantity::parse(self::read($response, substr(self::get_point_id($point), 1)));
-            $energies[$point['point_id']] = $quantity === null
+            $value = $quantity === null
                 ? null : unit_converter::convert($quantity->value, $quantity->unit ?: $this->unit, $this->unit);
+            // A value can become too large for a number in the other unit.
+            $energies[$point['point_id']] = $value !== null && is_finite($value) ? $value : null;
         }
         return new energy_profile($energies, array_keys($this->get_transitions()));
     }

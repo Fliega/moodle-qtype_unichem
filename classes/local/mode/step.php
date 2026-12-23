@@ -25,6 +25,7 @@ use qtype_unichem\local\molecule\electrons;
 use qtype_unichem\local\molecule\molecule;
 use qtype_unichem\local\molecule\molecule_exception;
 use qtype_unichem\local\molecule\reagent;
+use qtype_unichem\local\molecule\work_budget;
 
 /**
  * One step of a mechanism or a synthesis: arrows on a given structure, a structure, or both.
@@ -209,18 +210,19 @@ final class step {
      *
      * @param string $answer Answer.
      * @param string|null $before Answer to the step before, null if errors are not carried forward from it.
+     * @param work_budget $budget Limit for the work on the answers to all steps.
      * @return item_result
      */
-    public function grade(string $answer, ?string $before): item_result {
+    public function grade(string $answer, ?string $before, work_budget $budget): item_result {
         [$verdict, $fraction, $text, $mistake] = [verdict::BLANK, 0.0, '', null];
         if (!$this->is_blank($answer)) {
             try {
                 $drawing = $this->read_answer($answer);
-                $text = $this->describe($drawing);
-                [$verdict, $fraction] = $this->judge($drawing);
+                $text = $this->describe($drawing, $budget);
+                [$verdict, $fraction] = $this->judge($drawing, $budget);
                 if ($fraction < 1) {
-                    [$verdict, $fraction] = $this->carry_forward($drawing, $before) ?? [$verdict, $fraction];
-                    $mistake = $fraction < 1 ? $this->find_misconception($drawing) : null;
+                    [$verdict, $fraction] = $this->carry_forward($drawing, $before, $budget) ?? [$verdict, $fraction];
+                    $mistake = $fraction < 1 ? $this->find_misconception($drawing, $budget) : null;
                 }
             } catch (molecule_exception $e) {
                 [$verdict, $fraction, $text] = [verdict::UNUSABLE, 0.0, get_string('unreadabledrawing', 'qtype_unichem')];
@@ -264,14 +266,15 @@ final class step {
      * An answer in one line.
      *
      * @param drawing $drawing Answer or key.
+     * @param work_budget $budget Limit for the work on the answer.
      * @return string
      * @throws molecule_exception If it is too complex.
      */
-    public function describe(drawing $drawing): string {
+    public function describe(drawing $drawing, work_budget $budget = new work_budget()): string {
         if ($this->get_task() === self::ARROWS) {
             return $drawing->describe_arrows();
         }
-        $smiles = canonicalizer::canonicalise($drawing->to_molecule(false))->smiles;
+        $smiles = canonicalizer::canonicalise($drawing->to_molecule(false), true, $budget)->smiles;
         return $drawing->arrows && $this->get_task() === self::BOTH ? $smiles . '; ' . $drawing->describe_arrows() : $smiles;
     }
 
@@ -279,19 +282,20 @@ final class step {
      * Check a drawing.
      *
      * @param drawing $drawing Drawing.
+     * @param work_budget $budget Limit for the work on the answer.
      * @return array Verdict and the fraction earned.
      * @throws molecule_exception If it is too complex.
      */
-    private function judge(drawing $drawing): array {
+    private function judge(drawing $drawing, work_budget $budget): array {
         if ($this->get_task() === self::ARROWS) {
-            return $this->judge_arrows($drawing);
+            return $this->judge_arrows($drawing, $budget);
         }
-        $judge = new structure_judge($this->data['structures'], $this->settings, $this->data['resonance'] ?? false);
+        $judge = new structure_judge($this->data['structures'], $this->settings, $this->data['resonance'] ?? false, $budget);
         $verdict = $judge->judge($drawing->to_molecule(false));
         if ($this->get_task() === self::STRUCTURE) {
             return [$verdict, $verdict->fraction()];
         }
-        [$arrows, $fraction] = $this->judge_arrows($drawing);
+        [$arrows, $fraction] = $this->judge_arrows($drawing, $budget);
         return [$verdict === verdict::CORRECT ? $arrows : $verdict, ($verdict->fraction() + $fraction) / 2];
     }
 
@@ -299,18 +303,19 @@ final class step {
      * Check the arrows of a drawing.
      *
      * @param drawing $drawing Drawing.
+     * @param work_budget $budget Limit for the work on the answer.
      * @return array Verdict and the fraction earned.
      * @throws molecule_exception If it is too complex.
      */
-    private function judge_arrows(drawing $drawing): array {
-        $graph = new arrow_graph($drawing);
+    private function judge_arrows(drawing $drawing, work_budget $budget): array {
+        $graph = new arrow_graph($drawing, $budget);
         $count = count($drawing->arrows);
         $best = 0.0;
         $heads = $reversed = false;
         foreach ($this->data['structures'] as $structure) {
             $right = structure_judge::read_drawing($structure);
             $wanted = count($right->arrows);
-            $rightgraph = new arrow_graph($right);
+            $rightgraph = new arrow_graph($right, $budget);
             // Arrows that are missing cost as much as arrows too many.
             $best = max($best, $graph->count_common($rightgraph) / max($wanted, $count));
             if ($best >= 1) {
@@ -333,9 +338,10 @@ final class step {
      *
      * @param drawing $drawing Drawing.
      * @param string|null $before Answer to the step before, null if errors are not carried forward from it.
+     * @param work_budget $budget Limit for the work on the answer.
      * @return array|null Verdict and the fraction earned, null if it does not fit.
      */
-    private function carry_forward(drawing $drawing, ?string $before): ?array {
+    private function carry_forward(drawing $drawing, ?string $before, work_budget $budget): ?array {
         if ($before === null || !isset($this->data['transform'])) {
             return null;
         }
@@ -344,7 +350,13 @@ final class step {
             if (count($start->atoms) > self::MAX_CARRIED) {
                 return null;
             }
-            $verdict = self::compare_product($this->data['transform'], $start, $drawing->to_molecule(false), $this->settings);
+            $verdict = self::compare_product(
+                $this->data['transform'],
+                $start,
+                $drawing->to_molecule(false),
+                $this->settings,
+                $budget
+            );
         } catch (molecule_exception $e) {
             return null;
         }
@@ -362,16 +374,23 @@ final class step {
      * @param molecule $start Starting material.
      * @param molecule $answer Structure, with or without by-products.
      * @param settings $settings Grading settings.
+     * @param work_budget $budget Limit for the work on the answer.
      * @return verdict|null Null if nothing reacts.
      * @throws molecule_exception If a structure is too complex.
      */
-    public static function compare_product(string $name, molecule $start, molecule $answer, settings $settings): ?verdict {
-        $judge = new structure_judge([], $settings);
+    public static function compare_product(
+        string $name,
+        molecule $start,
+        molecule $answer,
+        settings $settings,
+        work_budget $budget = new work_budget(),
+    ): ?verdict {
+        $judge = new structure_judge([], $settings, false, $budget);
         $verdicts = [];
-        foreach (reagent::apply($name, $start) as [$product, $others]) {
+        foreach (reagent::apply($name, $start, $budget) as [$product, $others]) {
             $atoms = [];
             foreach ($answer->get_components() as $component) {
-                if (!in_array(canonicalizer::canonicalise($component)->key, $others, true)) {
+                if (!in_array(canonicalizer::canonicalise($component, true, $budget)->key, $others, true)) {
                     $atoms[] = $component;
                 }
             }
@@ -385,21 +404,22 @@ final class step {
      * Find the typical mistake in a drawing. For arrows, further wrong ones do not matter.
      *
      * @param drawing $drawing Drawing.
+     * @param work_budget $budget Limit for the work on the answer.
      * @return misconception|null
      * @throws molecule_exception If it is too complex.
      */
-    private function find_misconception(drawing $drawing): ?misconception {
+    private function find_misconception(drawing $drawing, work_budget $budget): ?misconception {
         $list = $this->data['misconceptions'] ?? [];
         $molecule = $drawing->to_molecule(false);
         if ($this->get_task() === self::STRUCTURE) {
-            return structure_judge::find_misconception($list, $molecule);
+            return structure_judge::find_misconception($list, $molecule, $budget);
         }
-        $graph = new arrow_graph($drawing);
+        $graph = new arrow_graph($drawing, $budget);
         foreach ($list as $data) {
             $wrong = structure_judge::read_drawing($data['structure']);
             $found = $wrong->arrows
-                ? $graph->count_common(new arrow_graph($wrong)) === count($wrong->arrows)
-                : structure_judge::find_misconception([$data], $molecule) !== null;
+                ? $graph->count_common(new arrow_graph($wrong, $budget)) === count($wrong->arrows)
+                : structure_judge::find_misconception([$data], $molecule, $budget) !== null;
             if ($found) {
                 return new misconception($data);
             }
@@ -426,7 +446,7 @@ final class step {
             $outcomes[$verdict->value] = $verdict;
         }
         foreach ($this->data['misconceptions'] ?? [] as $data) {
-            [, $fraction] = $this->judge(structure_judge::read_drawing($data['structure']));
+            [, $fraction] = $this->judge(structure_judge::read_drawing($data['structure']), new work_budget());
             $mistake = new misconception($data, $fraction);
             $outcomes[$mistake->get_code()] = $mistake;
         }

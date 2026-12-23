@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace qtype_unichem\local\mode;
 
+use qtype_unichem\local\molecule\work_budget;
+
 /**
  * Steps of a mechanism or a synthesis.
  *
@@ -88,9 +90,10 @@ final class steps_part extends part_base {
     public function grade(array $response): array {
         $items = [];
         $before = null;
+        $budget = new work_budget();
         foreach ($this->steps as $step) {
             $answer = self::read($response, $step->get_field());
-            $item = $items[$step->get_id()] = $step->grade($answer, $before);
+            $item = $items[$step->get_id()] = $step->grade($answer, $before, $budget);
             // Only a wrong structure is carried forward.
             $iscarried = $this->settings->cascadegrading && $item->answered && $item->fraction < 1;
             $before = $iscarried && $step->get_task() !== step::ARROWS ? $answer : null;

@@ -155,11 +155,12 @@ final class reagent {
      *
      * @param string $name Name of the reaction.
      * @param molecule $molecule Starting material.
+     * @param work_budget $budget Limit for the work, shared by all molecules that belong to one answer.
      * @return array[] Possible results, each with the product and the canonical keys of the by-products. Empty if nothing
      *     reacts.
      * @throws molecule_exception If the molecule is too complex.
      */
-    public static function apply(string $name, molecule $molecule): array {
+    public static function apply(string $name, molecule $molecule, work_budget $budget = new work_budget()): array {
         $states = [new self($molecule)];
         for ($step = 0; $step < self::MAX_STEPS; $step++) {
             $next = [];
@@ -169,7 +170,7 @@ final class reagent {
                 $isdone = $isdone && !$after;
                 foreach ($after ?: [$state] as $one) {
                     // The same product can be reached at several places.
-                    $next[canonicalizer::canonicalise($one->get_molecule())->key] ??= $one;
+                    $next[canonicalizer::canonicalise($one->get_molecule(), true, $budget)->key] ??= $one;
                 }
             }
             $states = array_slice(array_values($next), 0, self::MAX_PRODUCTS);
@@ -178,7 +179,7 @@ final class reagent {
             }
         }
         $states = array_filter($states, static fn(self $state): bool => (bool)$state->changed);
-        return array_values(array_map(static fn(self $state): array => $state->split(), $states));
+        return array_values(array_map(static fn(self $state): array => $state->split($budget), $states));
     }
 
     /**
@@ -354,9 +355,10 @@ final class reagent {
     /**
      * Tell the product from the by-products.
      *
+     * @param work_budget $budget Limit for the work.
      * @return array Product, and canonical keys of the by-products.
      */
-    private function split(): array {
+    private function split(work_budget $budget): array {
         $molecule = $this->get_molecule();
         $main = array_keys($this->changed);
         for ($next = 0; $next < count($main); $next++) {
@@ -365,7 +367,7 @@ final class reagent {
         $others = $molecule->extract(array_values(array_diff(array_keys($molecule->atoms), $main)))->get_components();
         return [
             $molecule->extract($main),
-            array_map(static fn(molecule $other): string => canonicalizer::canonicalise($other)->key, $others),
+            array_map(static fn(molecule $other): string => canonicalizer::canonicalise($other, true, $budget)->key, $others),
         ];
     }
 }

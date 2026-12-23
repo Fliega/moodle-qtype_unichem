@@ -54,22 +54,32 @@ enum similarity {
      * @param molecule $right Right molecule.
      * @param molecule $answer Molecule to check.
      * @param bool $stereo Whether stereochemistry counts.
+     * @param work_budget $budget Limit for the work, shared by all molecules that belong to one answer.
      * @return self
      * @throws molecule_exception If a molecule is too complex.
      */
-    public static function compare(molecule $right, molecule $answer, bool $stereo = true): self {
+    public static function compare(
+        molecule $right,
+        molecule $answer,
+        bool $stereo = true,
+        work_budget $budget = new work_budget(),
+    ): self {
         if ($right->get_formula() !== $answer->get_formula()) {
             return self::DIFFERENT;
         }
-        if (canonicalizer::canonicalise($right, false)->key !== canonicalizer::canonicalise($answer, false)->key) {
+        $rightkey = canonicalizer::canonicalise($right, false, $budget)->key;
+        if ($rightkey !== canonicalizer::canonicalise($answer, false, $budget)->key) {
             return self::ISOMER;
         }
         if (!$stereo) {
             return self::SAME;
         }
-        $rightform = canonicalizer::canonicalise($right);
-        $readings = self::get_readings($right, $answer);
-        $forms = array_map(static fn(molecule $one): canonical_form => canonicalizer::canonicalise($one), $readings);
+        $rightform = canonicalizer::canonicalise($right, true, $budget);
+        $readings = self::get_readings($right, $answer, $budget);
+        $forms = array_map(
+            static fn(molecule $one): canonical_form => canonicalizer::canonicalise($one, true, $budget),
+            $readings
+        );
         $keys = array_column($forms, 'key');
         if (in_array($rightform->key, $keys, true)) {
             return self::SAME;
@@ -78,7 +88,7 @@ enum similarity {
             return self::STEREO_MISSING;
         }
         foreach ($readings as $reading) {
-            if (canonicalizer::canonicalise($reading->mirror())->key === $rightform->key) {
+            if (canonicalizer::canonicalise($reading->mirror(), true, $budget)->key === $rightform->key) {
                 return self::ENANTIOMER;
             }
         }
@@ -93,11 +103,12 @@ enum similarity {
      *
      * @param molecule $right Right molecule.
      * @param molecule $answer Molecule to check, with the same bonds.
+     * @param work_budget $budget Limit for the work.
      * @return molecule[] At least one.
      */
-    private static function get_readings(molecule $right, molecule $answer): array {
-        $wanted = count(self::get_geometries($right));
-        $geometries = self::get_geometries($answer);
+    private static function get_readings(molecule $right, molecule $answer, work_budget $budget): array {
+        $wanted = count(self::get_geometries($right, $budget));
+        $geometries = self::get_geometries($answer, $budget);
         if (count($geometries) <= $wanted) {
             return [$answer];
         }
@@ -120,16 +131,17 @@ enum similarity {
      * Geometries of double bonds that make a difference.
      *
      * @param molecule $molecule Molecule.
+     * @param work_budget $budget Limit for the work.
      * @return array<int, array> By double bond, in rising order.
      */
-    private static function get_geometries(molecule $molecule): array {
+    private static function get_geometries(molecule $molecule, work_budget $budget): array {
         $geometries = $molecule->geometries;
         ksort($geometries);
         if (!$geometries) {
             return [];
         }
         $count = static fn(array $some): int =>
-            canonicalizer::canonicalise($molecule->with_stereo($molecule->centres, $some))->stereocount;
+            canonicalizer::canonicalise($molecule->with_stereo($molecule->centres, $some), true, $budget)->stereocount;
         $without = $count([]);
         return array_filter(
             $geometries,

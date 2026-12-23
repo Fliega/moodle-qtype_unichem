@@ -2,6 +2,17 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.2
+
+- Security: numbers that are too large to calculate with no longer earn marks for results that follow from them, in gas paths and
+  energy profiles.
+- Security: the work for comparing drawn structures and arrows is limited for each answer as a whole, not only for each comparison.
+  Very large, impossible structures in an answer cannot keep the server busy any more.
+- Security: the replay of recorded steps needs little memory, however long the recorded answers are. Steps that make a field longer
+  than any answer can be are shown as not readable.
+- The limit for recorded steps also holds when several requests arrive at the same time.
+- Downloads of the report of typical mistakes are logged like views.
+
 ## 1.0.1
 
 - Labels for screen readers no longer use CSS classes that newer Moodle versions deprecate.

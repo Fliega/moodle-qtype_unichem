@@ -20,6 +20,7 @@ namespace qtype_unichem\local\recording;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use qtype_unichem\local\molecule\drawing;
 
 #[CoversClass(delta::class)]
 /**
@@ -54,6 +55,12 @@ final class delta_test extends \basic_testcase {
         $this->assertNull($change->apply([]));
         $this->assertNull($change->apply(['answer' => 'abcdefgh']));
         $this->assertSame('abcdx', $change->apply(['answer' => 'abcdef'])['answer']);
+        // No answer is longer than a drawing can be.
+        $longest = ['answer' => str_repeat('1', drawing::MAX_SIZE - 1)];
+        $data = ['field' => 'answer', 'at' => 0, 'cut' => 0, 'put' => '1', 'size' => drawing::MAX_SIZE];
+        $this->assertNotNull(delta::read(action::CHANGE, json_encode($data))->apply($longest));
+        $data = ['put' => '11', 'size' => drawing::MAX_SIZE + 1] + $data;
+        $this->assertNull(delta::read(action::CHANGE, json_encode($data))->apply($longest));
     }
 
     /**

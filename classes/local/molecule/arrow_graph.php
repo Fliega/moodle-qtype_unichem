@@ -49,11 +49,14 @@ final class arrow_graph {
      * Constructor.
      *
      * @param drawing $drawing Drawing with arrows.
+     * @param work_budget $budget Limit for the work, for all drawings that belong to one answer together.
      * @throws molecule_exception If the structure is not possible.
      */
     public function __construct(
         /** @var drawing Drawing with arrows. */
         private readonly drawing $drawing,
+        /** @var work_budget Limit for the work. */
+        private readonly work_budget $budget = new work_budget(),
     ) {
         $this->molecule = $drawing->to_molecule(false)->with_stereo([], []);
         $this->places = array_flip(array_map(static fn(atom $atom): int => $atom->source, $this->molecule->atoms));
@@ -215,7 +218,7 @@ final class arrow_graph {
             }
         }
         $keys = [];
-        $budget = new work_budget();
+        $budget = $this->budget->start();
         foreach ((new molecule($atoms, $bonds))->get_components() as $component) {
             $types = array_map(static fn(bond $bond): int => $bond->order, $component->bonds);
             $keys[] = labelling::find($component, $types, $budget)->certificate;

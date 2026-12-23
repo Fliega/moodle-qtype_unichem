@@ -43,13 +43,14 @@ $group = (int)groups_get_activity_group($cm, true);
 $isblocked = !$group && groups_get_activity_groupmode($cm) == SEPARATEGROUPS
     && !has_capability('moodle/site:accessallgroups', $cm->context);
 $report = $isblocked ? null : new mistakes_report(mistakes::get((int)$cm->instance, $group, $isfresh));
+// A download shows the report too.
+mistakes_viewed::create(['context' => $cm->context])->trigger();
 if ($report && $download !== '') {
     $name = clean_filename($cm->get_formatted_name() . ' ' . get_string('mistakesreport', 'qtype_unichem'));
     core\dataformat::download_data($name, $download, mistakes_report::get_columns(), $report->get_file_rows());
     die();
 }
 
-mistakes_viewed::create(['context' => $cm->context])->trigger();
 $title = get_string('mistakesreport', 'qtype_unichem');
 $PAGE->set_title($cm->get_formatted_name() . ': ' . $title);
 $PAGE->set_heading($course->fullname);

@@ -100,6 +100,21 @@ final class gas_part_test extends \basic_testcase {
         $this->assertCount(3, $mode->export_key()[6]['plot']['legs']);
     }
 
+    public function test_nothing_follows_from_states_that_are_too_large(): void {
+        $mode = $this->make_mode(['ask' => ['states' => 1, 'work' => 1, 'heat' => 1, 'energy' => 1, 'efficiency' => 1]]);
+        $energies = ['gp_work' => '777', 'gp_heat' => '777', 'gp_energy' => '777', 'gp_efficiency' => '777'];
+        $fields = ['gp_2_volume', 'gp_2_pressure', 'gp_3_volume', 'gp_3_pressure'];
+        // The second one is only too large in the unit of the field.
+        foreach (['1e300', '1.7e308 m^3', '1.7e308'] as $huge) {
+            foreach ([$fields, ['gp_2_volume', 'gp_2_pressure'], ['gp_3_volume', 'gp_3_pressure']] as $some) {
+                $items = $mode->grade(array_fill_keys($some, $huge) + $energies + $mode->get_correct_response())->items;
+                foreach (['_gp_work', '_gp_heat', '_gp_energy', '_gp_efficiency'] as $id) {
+                    $this->assertSame('incorrect', $items[$id]->code, "$huge $id");
+                }
+            }
+        }
+    }
+
     public function test_open_path(): void {
         $mode = $this->make_mode([
             'gas' => 'diatomic', 'steps' => [['process' => 'adiabatic', 'volume_l' => 20, 'label' => 'Expansion']],

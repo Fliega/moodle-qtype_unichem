@@ -544,7 +544,7 @@ The report of mistakes needs `mod/quiz:viewreports`.
 | `qtype_unichem_read_template` | Reads a template, for authors |
 | `qtype_unichem_record_steps` | Stores the steps of the user's own attempts if recording is on |
 
-The privacy provider exports and deletes recorded steps. Looking at a replay or at the report is logged. Imported files are not
+The privacy provider exports and deletes recorded steps. Looking at a replay or at the report, or downloading it, is logged. Imported files are not
 stored; only the reduced curve and the peaks are. Unsent drawings are kept in the session storage of the browser tab. Attempts are stored by the question
 engine, which also exports and deletes them for privacy requests. When the site remembers question defaults, the settings
 of the last new chemistry question are kept as user preferences, which the privacy provider exports.

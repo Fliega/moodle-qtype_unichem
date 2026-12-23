@@ -21,6 +21,7 @@ namespace qtype_unichem\local\recording;
 use PHPUnit\Framework\Attributes\CoversClass;
 use qtype_unichem\local\mode\definition;
 use qtype_unichem\local\mode\settings;
+use qtype_unichem\local\molecule\drawing;
 
 #[CoversClass(history::class)]
 #[CoversClass(moment::class)]
@@ -65,14 +66,48 @@ final class history_test extends \advanced_testcase {
             self::record('page0', 0, 9500, 'open', '{"a":"2"}'),
             self::record('page0', 2, 9900, 'change', '{"field":"b","at":3,"cut":0,"put":"x","size":4}'),
         ]);
-        $this->assertSame([1000, 5000, 5000, 9000, 9500, 9900], array_column($history->moments, 'time'));
-        $this->assertSame(['a' => '1'], $history->moments[2]->before);
-        $this->assertSame(['a' => '2'], $history->moments[2]->response);
-        $this->assertSame([0, 0, 0, 0, 0, 1], array_column($history->moments, 'missing'));
-        $this->assertSame([true, true, true, true, true, false], array_column($history->moments, 'isreadable'));
+        $moments = iterator_to_array($history->get_moments(), false);
+        $this->assertSame(6, $history->count_moments());
+        $this->assertSame([1000, 5000, 5000, 9000, 9500, 9900], array_column($moments, 'time'));
+        $this->assertSame(['a' => '1'], $moments[2]->before);
+        $this->assertSame(['a' => '2'], $moments[2]->response);
+        $this->assertSame([0, 0, 0, 0, 0, 1], array_column($moments, 'missing'));
+        $this->assertSame([true, true, true, true, true, false], array_column($moments, 'isreadable'));
+        $this->assertSame([[], ['a' => '1'], ['a' => '2']], array_map($history->get_response(...), [1, 2, 3]));
         $this->assertSame(['a' => '2'], $history->get_last_response());
-        $this->assertSame(95, $history->moments[1]->delay);
+        $this->assertSame(95, $moments[1]->delay);
         $this->assertSame([], history::from_records([])->get_last_response());
+    }
+
+    public function test_long_answers_need_little_memory(): void {
+        $size = drawing::MAX_SIZE;
+        $half = str_repeat('1', intdiv($size, 2) - 100);
+        $records = [self::record('page1', 0, 0, 'open')];
+        $length = 0;
+        foreach ([1, 2, 3] as $seq) {
+            $change = ['field' => 'a', 'at' => $length, 'cut' => 0, 'put' => $half, 'size' => $length + strlen($half)];
+            $records[] = self::record('page1', $seq, $seq, 'change', json_encode($change));
+            // The third change makes the answer longer than any that is read.
+            $length += $seq < 3 ? strlen($half) : 0;
+        }
+        for ($seq = 4; $seq < 1000; $seq++) {
+            $change = ['field' => 'a', 'at' => $seq, 'cut' => 1, 'put' => '2', 'size' => $length];
+            $records[] = self::record('page1', $seq, $seq, 'change', json_encode($change));
+        }
+        $before = $most = memory_get_usage();
+        $history = history::from_records($records);
+        $unreadable = [];
+        foreach ($history->get_moments() as $number => $moment) {
+            $most = max($most, memory_get_usage());
+            $this->assertLessThanOrEqual($size, strlen($moment->response['a'] ?? ''));
+            if (!$moment->isreadable) {
+                $unreadable[] = $number;
+            }
+        }
+        $this->assertSame([4], $unreadable);
+        $this->assertSame($length, strlen($history->get_last_response()['a']));
+        // A copy of the answer for each step would take 200 MB.
+        $this->assertLessThan(20 * $size, $most - $before);
     }
 
     public function test_descriptions(): void {
@@ -87,7 +122,7 @@ final class history_test extends \advanced_testcase {
             self::record('page2', 0, 6, 'open', '{"c_final_ph":"7"}'),
             self::record('page2', 1, 7, 'change', '{"field":"c_final_ph","at":3,"cut":1,"put":"","size":2}'),
         ]);
-        $texts = array_map($narrator->describe(...), $history->moments);
+        $texts = array_map($narrator->describe(...), iterator_to_array($history->get_moments(), false));
         $this->assertSame('Opened the page.', $texts[0]);
         $this->assertMatchesRegularExpression('~^.*pH.*: 2\.68$~', $texts[1]);
         $this->assertStringEndsWith(': emptied', $texts[2]);

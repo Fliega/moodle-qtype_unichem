@@ -28,6 +28,7 @@ use qtype_unichem\local\molecule\resonance;
 use qtype_unichem\local\molecule\similarity;
 use qtype_unichem\local\molecule\smiles_parser;
 use qtype_unichem\local\molecule\valence;
+use qtype_unichem\local\molecule\work_budget;
 
 /**
  * Compares drawn structures with the right ones.
@@ -53,6 +54,7 @@ final class structure_judge {
      * @param array $structures Right structures as SMILES or drawings.
      * @param settings $settings Grading settings.
      * @param bool $resonance Whether all resonance structures of the right ones count.
+     * @param work_budget $budget Limit for the work on the answer.
      */
     public function __construct(
         /** @var array Right structures as SMILES or drawings. */
@@ -61,6 +63,8 @@ final class structure_judge {
         private readonly settings $settings,
         /** @var bool Whether all resonance structures of the right ones count. */
         private readonly bool $resonance = false,
+        /** @var work_budget Limit for the work on the answer. */
+        private readonly work_budget $budget = new work_budget(),
     ) {
     }
 
@@ -193,8 +197,8 @@ final class structure_judge {
      * @return verdict
      */
     private function judge_resonance(molecule $molecule): verdict {
-        $wanted = canonicalizer::canonicalise($molecule, false)->key;
-        $same = static fn(molecule $form): bool => canonicalizer::canonicalise($form, false)->key === $wanted;
+        $wanted = canonicalizer::canonicalise($molecule, false, $this->budget)->key;
+        $same = fn(molecule $form): bool => canonicalizer::canonicalise($form, false, $this->budget)->key === $wanted;
         $forms = [];
         foreach ($this->structures as $structure) {
             $right = self::read_molecule($structure);
@@ -232,11 +236,16 @@ final class structure_judge {
      *
      * @param array[] $misconceptions Typical mistakes in the definition.
      * @param molecule $molecule Structure of the student.
+     * @param work_budget $budget Limit for the work on the answer.
      * @return misconception|null
      */
-    public static function find_misconception(array $misconceptions, molecule $molecule): ?misconception {
+    public static function find_misconception(
+        array $misconceptions,
+        molecule $molecule,
+        work_budget $budget = new work_budget(),
+    ): ?misconception {
         foreach ($misconceptions as $data) {
-            if (similarity::compare(self::read_molecule($data['structure']), $molecule) === similarity::SAME) {
+            if (similarity::compare(self::read_molecule($data['structure']), $molecule, true, $budget) === similarity::SAME) {
                 return new misconception($data);
             }
         }
@@ -251,7 +260,7 @@ final class structure_judge {
      * @return verdict
      */
     private function compare(molecule $right, molecule $molecule): verdict {
-        return match (similarity::compare($right, $molecule, $this->settings->enforcestereo)) {
+        return match (similarity::compare($right, $molecule, $this->settings->enforcestereo, $this->budget)) {
             similarity::SAME => verdict::CORRECT,
             similarity::ENANTIOMER => verdict::ENANTIOMER,
             similarity::STEREO_MISSING => verdict::STEREOMISSING,

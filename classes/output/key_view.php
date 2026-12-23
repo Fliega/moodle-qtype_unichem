@@ -25,6 +25,7 @@ use qtype_unichem\local\mode\settings;
 use qtype_unichem\local\molecule\comparison;
 use qtype_unichem\local\molecule\drawing;
 use qtype_unichem\local\molecule\molecule_exception;
+use qtype_unichem\local\molecule\work_budget;
 
 /**
  * The right answers, and how the student's own answers differ from them.
@@ -50,6 +51,9 @@ final class key_view {
     /** @var array<string, array> Pictures to compare by id, see {@see mode_base::export_comparison()}. */
     private readonly array $pictures;
 
+    /** @var work_budget Limit for the work on all pictures. */
+    private readonly work_budget $budget;
+
     /**
      * Constructor.
      *
@@ -64,6 +68,7 @@ final class key_view {
         private readonly settings $settings,
         ?array $response = null,
     ) {
+        $this->budget = new work_budget();
         $this->results = $response === null ? [] : $task->grade($response)->items;
         $this->pictures = $response === null ? [] : $task->export_comparison($response);
     }
@@ -172,7 +177,13 @@ final class key_view {
     private function compare_drawings(array $picture): ?array {
         try {
             $answer = drawing::from_json($picture['answer']);
-            $found = comparison::find($picture['rights'], $answer, $this->settings->enforcestereo, $picture['arrows']);
+            $found = comparison::find(
+                $picture['rights'],
+                $answer,
+                $this->settings->enforcestereo,
+                $picture['arrows'],
+                $this->budget
+            );
         } catch (molecule_exception $e) {
             return null;
         }
