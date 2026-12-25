@@ -2,6 +2,12 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.3
+
+- Tables with input fields, such as the ICE table, no longer make the attempt page wider than the screen on phones.
+- Questions with several drawing steps show all steps below each other. The steps were squeezed into a small area with a scroll
+  bar of its own, so that parts of the drawing area and the next step were easy to miss.
+
 ## 1.0.2
 
 - Security: numbers that are too large to calculate with no longer earn marks for results that follow from them, in gas paths and
