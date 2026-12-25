@@ -9,6 +9,11 @@
     width: auto;
 }
 
+/* Keeps the hidden labels of the cells inside of the scroll area; else they widen the page on phones. */
+.que.unichem .table-responsive {
+    position: relative;
+}
+
 .que.unichem .uch-table th,
 .que.unichem .uch-table td {
     vertical-align: middle;
@@ -540,7 +545,7 @@
     width: auto;
 }
 
-.uch-steps {
+.uch-replay > .uch-steps {
     max-height: 24rem;
     overflow-y: auto;
 }
