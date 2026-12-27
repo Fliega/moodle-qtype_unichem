@@ -718,6 +718,18 @@
     min-width: 9rem;
 }
 
+/* Moodle 4.5 takes checkboxes out of the text and then counts them as part of the page, not of the scrolled table. */
+.uch-studio-table .form-check-input {
+    position: static;
+    margin-left: 0;
+}
+
+/* Moodle 4.5 has no .font-monospace. */
+.uch-studio .font-monospace,
+.uch-keyeditor .font-monospace {
+    font-family: var(--bs-font-monospace, monospace);
+}
+
 /* Comparison of answers with the key. The marks differ in shape too. */
 
 .que.unichem .uch-key > .uch-compared {

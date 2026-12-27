@@ -30,6 +30,8 @@ All notable changes to this plugin are documented here.
 - A damaged JCAMP-DX file with numbers beyond all limits led to a general error of Moodle. It is now reported as not readable.
 - Imported questions with impossible settings, such as a negative tolerance that made every answer wrong, are refused with a message
   that names the setting.
+- Moodle 4.5: on narrow screens the table of a data set made the editing form wider than the screen, and its checkboxes stood outside
+  of their cells. Definitions and structures in the form have letters of the same width there again.
 
 ## 1.0.3
 

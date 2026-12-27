@@ -156,6 +156,7 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
   question cannot be saved. (automatic)
 - [ ] TP-66 Import a question whose definition has 100,000 nested brackets. It is refused at once.
 - [ ] TP-67 Open the form as `...tutor`. Refused.
+- [ ] TP-69 Moodle 4.5, width of 390 pixels: open the form of question 1 (ICE table). The form does not scroll sideways, only the table does, and each checkbox stands next to its text.
 
 ## Reports, regrading and copies, as a teacher
 

@@ -56,7 +56,7 @@ class qtype_unichem_edit_form extends question_edit_form {
             'textarea',
             'definition',
             get_string('definition', 'qtype_unichem'),
-            ['rows' => 24, 'cols' => 100, 'class' => 'font-monospace', 'spellcheck' => 'false']
+            ['rows' => 24, 'cols' => 100, 'class' => 'text-monospace font-monospace', 'spellcheck' => 'false']
         );
         $mform->setType('definition', PARAM_RAW);
         $mform->addHelpButton('definition', 'definition', 'qtype_unichem');
@@ -68,7 +68,7 @@ class qtype_unichem_edit_form extends question_edit_form {
             'textarea',
             'procedural',
             get_string('procedural', 'qtype_unichem'),
-            ['rows' => 14, 'cols' => 100, 'class' => 'font-monospace', 'spellcheck' => 'false']
+            ['rows' => 14, 'cols' => 100, 'class' => 'text-monospace font-monospace', 'spellcheck' => 'false']
         );
         $mform->setType('procedural', PARAM_RAW);
         $mform->addHelpButton('procedural', 'procedural', 'qtype_unichem');
