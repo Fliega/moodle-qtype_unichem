@@ -87,6 +87,45 @@ class behat_qtype_unichem extends behat_base {
     }
 
     /**
+     * Makes the copies of answers newer than now, as if somebody had corrected a clock that was fast.
+     *
+     * @When /^the clock of the computer is set back by "(?P<hours>\d+)" hours on the chemistry page$/
+     * @param string $hours Hours.
+     */
+    public function the_clock_is_set_back(string $hours): void {
+        $this->execute_script("window.qtypeclock = false;
+            const change = (data) => {
+                data.time += $hours * 3600000;
+                return data;
+            };
+            Object.keys(sessionStorage).filter((key) => /^qtype_unichem.*[|]/.test(key)).forEach((key) => {
+                const data = JSON.parse(sessionStorage.getItem(key));
+                if (data.time) {
+                    sessionStorage.setItem(key, JSON.stringify(change(data)));
+                }
+            });
+            const request = indexedDB.open('qtype_unichem', 1);
+            request.onsuccess = () => {
+                const transaction = request.result.transaction('answers', 'readwrite');
+                transaction.objectStore('answers').openCursor().onsuccess = (event) => {
+                    const cursor = event.target.result;
+                    if (cursor) {
+                        change(cursor.value.data);
+                        cursor.update(cursor.value);
+                        cursor.continue();
+                    }
+                };
+                transaction.oncomplete = () => {
+                    request.result.close();
+                    window.qtypeclock = true;
+                };
+            };");
+        if (!$this->getSession()->wait(self::get_timeout() * 1000, 'window.qtypeclock')) {
+            throw new ExpectationException('The copies in the browser could not be changed.', $this->getSession());
+        }
+    }
+
+    /**
      * Empties the first answer of an attempt that is open, as if the student did it on another device.
      *
      * @Given /^"(?P<username>[^"]*)" empties the chemistry answer on another device(?P<auto> without leaving the page)?$/

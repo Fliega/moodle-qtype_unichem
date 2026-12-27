@@ -83,15 +83,12 @@ const run = async(action) => {
 };
 
 /**
- * Whether a copy is not older than one day.
+ * Whether a copy is not older than one day. If the clock was set back since, the copy seems to come from the future.
  *
  * @param {number} time When it was changed.
  * @returns {boolean}
  */
-export const isFresh = (time) => {
-    const age = Date.now() - time;
-    return age >= 0 && age < LIFETIME;
-};
+export const isFresh = (time) => Math.abs(Date.now() - time) < LIFETIME;
 
 /**
  * Keep a copy.

@@ -126,6 +126,37 @@ Feature: Draw structures
     And I click on ".uch-area" "css_element"
     And I should see "Atom 1: C, hydrogen atoms: 4, charge: 0, bound to: nothing."
 
+  Scenario: A drawing that was not sent comes back after the clock of the computer was set back
+    Given the following "users" exist:
+      | username |
+      | student  |
+    And the following "course enrolments" exist:
+      | user    | course | role    |
+      | student | C1     | student |
+    And the following "activities" exist:
+      | activity | name   | course | idnumber |
+      | quiz     | Quiz 1 | C1     | quiz1    |
+    And quiz "Quiz 1" contains the following questions:
+      | question | page |
+      | Butanol  | 1    |
+    And I am on the "Quiz 1" "mod_quiz > View" page logged in as "student"
+    And I press "Attempt quiz"
+    And I click on ".uch-area" "css_element"
+    And I type "1"
+    And I should see "Atom 2: C, hydrogen atoms: 3, charge: 0, bound to: C1."
+    When I am on the "Quiz 1" "mod_quiz > View" page
+    And the clock of the computer is set back by "3" hours on the chemistry page
+    And I press "Continue your attempt"
+    Then I should see "They have been restored."
+    # Now it is sent, and the clock is set back again.
+    When I press "Finish attempt ..."
+    And the clock of the computer is set back by "3" hours on the chemistry page
+    And "student" empties the chemistry answer on another device
+    And I am on the "Quiz 1" "mod_quiz > View" page
+    And I press "Continue your attempt"
+    Then I should not see "They have been restored."
+    And the browser should have no copies of chemistry answers
+
   Scenario: An answer that was changed on another device does not come back, and no copy is left after submission
     Given the following "users" exist:
       | username |

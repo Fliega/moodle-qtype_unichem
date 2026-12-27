@@ -127,10 +127,15 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
 - [ ] TP-57 Submit a quiz whose review is switched off. Under *Application > Storage* of the developer tools, no copy of the
   answers is left. If the session ends before the submission, the copies go when such a question is opened again. (partly
   automatic)
-- [ ] TP-58 Draw a molecule, close the browser at once, without sending, and set the clock of the computer one hour
-  forward. Open the attempt again: the drawing area is back. After more than a day it is not, and no copy is left.
-- [ ] TP-59 Make the submission of a quiz fail after the answers were sent, for example with a full disk of the database or an
-  exception in an observer. The attempt is still open, and the copies of its answers are still in the browser. (automatic)
+- [ ] TP-58 Draw a molecule, close the browser at once, without sending, and log in again in the same browser: the
+  drawing is back. It is the same with a clock of the computer that is three hours fast or slow all the time, and if it
+  is set back by three hours before the browser is opened again. If it is put forward by more than a day, nothing comes
+  back and no copy is left. (partly automatic)
+- [ ] TP-59 Quiz with a time limit of 45 seconds. Let the database refuse the grade, for example with a trigger on
+  `quiz_grades` that raises an error. Draw a molecule and wait until the time is up: the submission ends with an error,
+  the attempt is still open, and the server has no answer. Remove the trigger, give the student more time with an
+  override and open the attempt again: the answer is back, with a message. Submit it: it is on the server, no copy is
+  left. (partly automatic)
 
 ## Authoring, as a teacher
 
@@ -165,9 +170,11 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
   export. Afterwards the attempts of this student are gone.
 - [ ] TP-79 Question with random variants: add one more set of values and regrade, no mark changes. Write the SMILES of one
   substance from the other end, so that its atoms get other numbers, and regrade: refused, the marks stay. (automatic)
-- [ ] TP-68 Quiz with a question of 100 random variants (*Pre-create attempts*, Moodle 5.3): let the attempts be created, change
-  a value in all variants, then start the quiz with 30 students in the same second. All of them get the new version. The
-  first start takes some seconds longer, the others wait for it and do not compare the variants again. (partly automatic)
+- [ ] TP-68 Moodle 5.3, quiz that opens in one hour, *Pre-create attempts* on, `quiz/precreateperiod` one day: a
+  question with 100 random variants, made from the template of the phase diagram of water. Run the task *Pre-create
+  attempts*, then change a text that all variants show, and let the quiz open. 30 students start in the same second: all
+  of them get the new version, and the right answers have full marks. The starts take some seconds longer than with an
+  unchanged question, because one request compares the variants and the others wait for it. (partly automatic)
 
 ## Refused access
 
@@ -197,6 +204,8 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
 | *Typical mistakes*, afterwards | under 0.1 s | 2 s |
 | 298 attempts with 45 answers each, submitted and graded | 67 s | 180 s |
 | Regrade of 13,275 answers | 26 s, no mark changed | 120 s |
+| 30 students start in the same second, question unchanged | 0.6 s for the slowest | 5 s |
+| The same after a change of a question with 100 variants | 4.2 s for the slowest | 10 s |
 | Comparison of 1,299 pairs of structures with an own program | no difference | no difference |
 
 Moodle 5.3, PHP 8.3, PostgreSQL 18, December 2026, one computer for server, database and browser.

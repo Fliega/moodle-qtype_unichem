@@ -8,7 +8,7 @@ All notable changes to this plugin are documented here.
   everything typed into the form was lost. The form now stays open with a message. It also stops waiting for a server that does
   not reply within a minute.
 - Drawings that had not reached the server were lost when a student logged in again after the end of the session, because Moodle
-  5.3 empties the storage of the tab at that moment. They come back now if nothing newer has been saved. The copies in the browser are
+  5.3 empties the storage of the tab at that moment. They come back now if nothing newer has been saved, also if the clock of the computer was set back. The copies in the browser are
   deleted after submission in the same login, and with the next question with a drawing area that somebody opens there: those
   that have arrived, that are older than a day or that belong to somebody else.
 - A drawing that a student had saved in one browser and then removed on another device came back when the first browser was used

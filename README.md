@@ -87,7 +87,7 @@ students should be told to use a browser.
 | What | How much, version 1.0.4 |
 | --- | --- |
 | Unit tests | 456 tests with 7,533 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
-| Browser tests | 31 scenarios with 604 steps in Chrome on Moodle 5.3, among them keyboard and accessibility checks |
+| Browser tests | 32 scenarios with 629 steps in Chrome on Moodle 5.3, among them keyboard and accessibility checks |
 | Marks compared | 1,299 pairs of structures and 374 numbers, units and equations compared with an own calculation: no wrong mark |
 | Trial with realistic data | 300 students, 45 questions from all templates, two quizzes with 298 attempts each: marks, reports, backup and two restores, copy, course reset and deletion of personal data |
 | Update | Update from 1.0.3 with these attempts: marks and texts compared before and after, and 26,550 answers regraded, no mark changed |
@@ -193,7 +193,7 @@ definitions](docs/definitions.md#structures-to-draw).
 - Drawing needs JavaScript. Double bonds in large rings are drawn as cis; import a MOL file for trans ones.
 - Drawings made in a page that is outdated, because the attempt was continued elsewhere, are not saved by Moodle and may be lost.
 - If the server takes more than 30 seconds to answer an automatic save, a drawing changed in the meantime may not come back
-  after a lost connection.
+  after a lost connection. The same can happen if the clock of the computer is put forward before the page is opened again.
 - MOL files of version V3000, allenes and square planar centres are not supported.
 - Lewis structures are entered as numbers in tables, for main group elements only.
 - Lone pairs are not drawn; an arrow from an atom takes its lone pair. A drawing holds up to 8 arrows.

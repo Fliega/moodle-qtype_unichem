@@ -81,7 +81,9 @@ export const isUnsent = (text, time, received) => {
     }
     const age = (requested - time) / 1000;
     const code = hash(text);
-    return !received.some(([one, seconds]) => one === code && seconds <= age + ROUNDING) && received[0][1] + MARGIN >= age;
+    // A negative age says nothing, as the clock was set back. Then an answer that has ever arrived is not sent again.
+    const arrived = received.some(([one, seconds]) => one === code && (age < 0 || seconds <= age + ROUNDING));
+    return !arrived && received[0][1] + MARGIN >= age;
 };
 
 /**
