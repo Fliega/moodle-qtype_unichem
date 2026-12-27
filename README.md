@@ -86,8 +86,8 @@ students should be told to use a browser.
 
 | What | How much, version 1.0.4 |
 | --- | --- |
-| Unit tests | 446 tests with 7,465 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
-| Browser tests | 29 scenarios with 558 steps in Chrome on Moodle 5.3, among them keyboard and accessibility checks |
+| Unit tests | 454 tests with 7,522 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
+| Browser tests | 31 scenarios with 604 steps in Chrome on Moodle 5.3, among them keyboard and accessibility checks |
 | Marks compared | 1,299 pairs of structures and 374 numbers, units and equations compared with an own calculation: no wrong mark |
 | Trial with realistic data | 300 students, 45 questions from all templates, two quizzes with 298 attempts each: marks, reports, backup and two restores, copy, course reset and deletion of personal data |
 | Update | Update from 1.0.3 with these attempts: marks and texts compared before and after, and 26,550 answers regraded, no mark changed |
@@ -165,8 +165,12 @@ The question itself and its editing form use these functions. They are available
   report, is logged. Recorded steps are reported by the browser of the student; they are no proof and never influence
   the mark.
 - Imported files are not stored; only the reduced curve and the peaks are.
-- Unsent drawings are kept in the browser, in the session storage of the tab and in IndexedDB, for one day at most. They are
-  deleted when another user opens a question with a drawing area.
+- The browser keeps a copy of each drawing, in the session storage of the tab and in IndexedDB, in case it cannot be
+  sent. A copy is deleted as soon as the quiz has saved the answer automatically, after the quiz was submitted, and
+  whenever a question with a drawing area is opened: copies of answers that have arrived there, copies of finished
+  attempts, copies older than one day, and copies of other users. If no such question is opened again in this browser, a
+  copy stays until its data is cleared. On shared computers, let students use guest or exam accounts that are cleaned
+  after use.
 - When the site remembers question defaults, the settings of the last new chemistry question are kept as user
   preferences, which the privacy provider exports.
 

@@ -83,14 +83,25 @@ const run = async(action) => {
 };
 
 /**
+ * Whether a copy is not older than one day.
+ *
+ * @param {number} time When it was changed.
+ * @returns {boolean}
+ */
+export const isFresh = (time) => {
+    const age = Date.now() - time;
+    return age >= 0 && age < LIFETIME;
+};
+
+/**
  * Keep a copy.
  *
  * @param {string} key Key.
  * @param {string} user Id of the user.
- * @param {*} data Data.
+ * @param {Object} data Data with the time of the change.
  * @returns {Promise<void>}
  */
-export const put = (key, user, data) => run((table) => table.put({user, data, time: Date.now()}, key));
+export const put = (key, user, data) => run((table) => table.put({user, data}, key));
 
 /**
  * Delete a copy.
@@ -101,15 +112,41 @@ export const put = (key, user, data) => run((table) => table.put({user, data, ti
 export const drop = (key) => run((table) => table.delete(key));
 
 /**
+ * Delete a copy, unless another tab has written a newer one.
+ *
+ * @param {string} key Key.
+ * @param {number} time Time up to which changes are of no use any more.
+ * @returns {Promise<void>}
+ */
+export const dropUntil = async(key, time) => {
+    const entry = await run((table) => table.get(key));
+    if (entry && !(entry.data.time > time)) {
+        await drop(key);
+    }
+};
+
+/**
  * All copies of a user. Those of others and old ones are deleted: the next person may use the same computer.
  *
+ * @param {string} site Start of the keys. Other sites on the same host share the database, and their copies are left alone.
  * @param {string} user Id of the user.
  * @returns {Promise<Array>} Pairs of key and data.
  */
-export const load = async(user) => {
-    const keys = await run((table) => table.getAllKeys()) ?? [];
+export const load = async(site, user) => {
+    const keys = (await run((table) => table.getAllKeys()) ?? []).filter((key) => key.startsWith(site));
     const entries = await Promise.all(keys.map(async(key) => [key, await run((table) => table.get(key))]));
-    const isUseful = (entry) => entry?.user === user && entry.time > Date.now() - LIFETIME;
+    const isUseful = (entry) => entry?.user === user && isFresh(entry.data.time);
     await Promise.all(entries.filter(([, entry]) => !isUseful(entry)).map(([key]) => drop(key)));
     return entries.filter(([, entry]) => isUseful(entry)).map(([key, {data}]) => [key, data]);
+};
+
+/**
+ * Delete the copies whose keys have one of some starts.
+ *
+ * @param {string[]} starts Starts.
+ * @returns {Promise<void>}
+ */
+export const dropAll = async(starts) => {
+    const keys = await run((table) => table.getAllKeys()) ?? [];
+    await Promise.all(keys.filter((key) => starts.some((start) => key.startsWith(start))).map(drop));
 };

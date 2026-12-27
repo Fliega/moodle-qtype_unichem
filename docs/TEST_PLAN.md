@@ -121,6 +121,13 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
   is shown.
 - [ ] TP-55 Switch the network off while answering, go on for two minutes and switch it on again. The quiz saves the
   answers.
+- [ ] TP-56 Draw a molecule on a computer and press *Next page*. Open the attempt on a phone, press *Start again* and
+  press *Next page*. Open the page on the computer again: the drawing area is still empty, no message. The same if
+  nobody presses *Next page*, but waits until the quiz has saved the answers by itself. (automatic)
+- [ ] TP-57 Submit a quiz whose review is switched off. Under *Application > Storage* of the developer tools, no copy of the
+  answers is left. (automatic)
+- [ ] TP-58 Draw a molecule, close the browser at once, without sending, and set the clock of the computer one hour
+  forward. Open the attempt again: the drawing area is back. After more than a day it is not, and no copy is left.
 
 ## Authoring, as a teacher
 
@@ -153,6 +160,8 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
 - [ ] TP-77 Reset the course with "Remove all quiz attempts". No attempts are left, the questions work.
 - [ ] TP-78 Export and delete the data of one student under *Data requests*. The answers and recorded steps are in the
   export. Afterwards the attempts of this student are gone.
+- [ ] TP-79 Question with random variants: add one more set of values and regrade, no mark changes. Write the SMILES of one
+  substance from the other end, so that its atoms get other numbers, and regrade: refused, the marks stay. (automatic)
 
 ## Refused access
 

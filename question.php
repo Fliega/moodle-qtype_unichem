@@ -23,7 +23,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use qtype_unichem\local\mode\answer_subjects;
 use qtype_unichem\local\mode\mode_base;
 use qtype_unichem\local\mode\settings;
 use qtype_unichem\local\variant\placeholder;
@@ -223,17 +222,9 @@ class qtype_unichem_question extends question_graded_automatically {
             return get_string('regradefieldsdiffer', 'qtype_unichem');
         }
         // The engine asks the old version first and then the new one, so both directions have to work.
-        $canreplace = $this->template->can_replace($otherversion->template)
-            && $otherversion->template->can_replace($this->template);
-        if (!$canreplace) {
-            return get_string('regradevariantsdiffer', 'qtype_unichem');
-        }
-        $tasks = array_map(
-            static fn(self $version): mode_base => $version->template->make($version->template->draw(1))
-                ->make_mode($version->settings),
-            [$this, $otherversion]
-        );
-        return answer_subjects::have_moved(...$tasks) ? get_string('regradefieldsmoved', 'qtype_unichem') : null;
+        $problem = $this->template->find_conflict($otherversion->template)
+            ?? $otherversion->template->find_conflict($this->template);
+        return $problem === null ? null : get_string($problem, 'qtype_unichem');
     }
 
     #[\Override]

@@ -7,6 +7,7 @@
     * id - Element id.
     * reaction - Equation above the parts as HTML, possibly empty.
     * parts - Parts as HTML.
+    * received - What the browser needs to know about earlier drawings as JSON, null if nothing can be drawn.
     * recording - If the steps are recorded: attemptid (id of the question attempt) and prefix (start of the field names).
 
     Example context (json):
@@ -14,10 +15,11 @@
         "id": "uch-task1",
         "reaction": "HF(aq) ⇌ H<sup>+</sup>(aq) + F<sup>−</sup>(aq)",
         "parts": ["<p>A table</p>"],
+        "received": "{\"q3:1_answer\": [[\"1a2b3c4d\", 60]]}",
         "recording": {"attemptid": 12, "prefix": "q3:1_"}
     }
 }}
-<div class="uch-task" id="{{id}}">
+<div class="uch-task" id="{{id}}"{{#received}} data-uch-received="{{received}}"{{/received}}>
     {{#reaction}}
         <p class="uch-reaction" dir="ltr">{{{reaction}}}</p>
     {{/reaction}}

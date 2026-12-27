@@ -23,6 +23,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use qtype_unichem\local\browser_copies;
 use qtype_unichem\local\mode\mode_base;
 use qtype_unichem\local\mode\result;
 use qtype_unichem\local\mode\settings;
@@ -53,8 +54,16 @@ class qtype_unichem_renderer extends qtype_renderer {
             $shown[$field] = (string)$qa->get_last_qt_var($field, '');
         }
         $attemptid = recorder::should_record($qa, $options) ? (int)$qa->get_database_id() : null;
-        $output = html_writer::div($question->format_questiontext($qa), 'qtext')
-            . $this->task($question->get_task(), $qa->get_field_prefix(), $shown, (bool)$options->readonly, $result, $attemptid);
+        $received = $options->readonly ? [] : $this->export_received($qa);
+        $output = html_writer::div($question->format_questiontext($qa), 'qtext') . $this->task(
+            $question->get_task(),
+            $qa->get_field_prefix(),
+            $shown,
+            (bool)$options->readonly,
+            $result,
+            $attemptid,
+            $received
+        );
         if (recorder::should_offer_replay($qa, $options)) {
             $url = new \core\url('/question/type/unichem/replay.php', ['id' => $qa->get_database_id()]);
             $output .= html_writer::tag('p', html_writer::link($url, get_string('replaylink', 'qtype_unichem')));
@@ -66,6 +75,26 @@ class qtype_unichem_renderer extends qtype_renderer {
     }
 
     /**
+     * What the browser needs to know to decide whether its copies of the drawings are of use.
+     *
+     * @param question_attempt $qa Attempt that can be answered.
+     * @return array[] Results of {@see browser_copies::export_received()} by the name of the field on the page.
+     */
+    private function export_received(question_attempt $qa): array {
+        $received = [];
+        foreach ($qa->get_question()->get_task()->export_task()['parts'] as $part) {
+            $drawings = ['drawing' => [$part], 'steps' => $part['steps'] ?? []][$part['type']] ?? [];
+            foreach (array_column($drawings, 'field') as $field) {
+                $received[$qa->get_qt_field_name($field)] = browser_copies::export_received($qa, $field);
+            }
+        }
+        if ($received) {
+            browser_copies::remember($qa);
+        }
+        return $received;
+    }
+
+    /**
      * A task with an answer.
      *
      * @param mode_base $task Task.
@@ -74,6 +103,7 @@ class qtype_unichem_renderer extends qtype_renderer {
      * @param bool $readonly Whether the fields are locked.
      * @param result|null $result Result, if it may be shown.
      * @param int|null $attemptid Id of the question attempt if the steps are recorded.
+     * @param array[] $received Drawings that have arrived by the name of the field on the page.
      * @return string HTML.
      */
     public function task(
@@ -83,6 +113,7 @@ class qtype_unichem_renderer extends qtype_renderer {
         bool $readonly,
         ?result $result = null,
         ?int $attemptid = null,
+        array $received = [],
     ): string {
         $data = $task->export_task();
         $parts = [];
@@ -93,6 +124,7 @@ class qtype_unichem_renderer extends qtype_renderer {
         }
         return $this->render_from_template('qtype_unichem/task', [
             'id' => html_writer::random_id('uch-task'), 'reaction' => formula::to_html($data['reaction']), 'parts' => $parts,
+            'received' => $received ? json_encode($received, JSON_THROW_ON_ERROR) : null,
             'recording' => $attemptid === null ? null : ['attemptid' => $attemptid, 'prefix' => $prefix],
         ]);
     }

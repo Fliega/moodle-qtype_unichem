@@ -126,18 +126,18 @@ final class template_test extends \advanced_testcase {
             return template::read($template->get_definition_json(), json_encode($rules));
         };
         $plain = template::read(definition::starter()->to_json(), null);
-        $this->assertTrue($plain->can_replace($plain));
-        $this->assertFalse($plain->can_replace($template));
-        $this->assertFalse($template->can_replace($plain));
+        $this->assertNull($plain->find_conflict($plain));
+        $this->assertSame('regradevariantsdiffer', $plain->find_conflict($template));
+        $this->assertSame('regradevariantsdiffer', $template->find_conflict($plain));
         $corrected = $change(static function (array &$rules): void {
             $rules['parameters']['acid']['values'][0]['ka'] = 1.75e-5;
             $rules['conditions'][] = 'c > 0.2';
         });
-        $this->assertTrue($corrected->can_replace($template));
+        $this->assertNull($corrected->find_conflict($template));
         $renamed = $change(static function (array &$rules): void {
             $rules['parameters']['more'] = ['values' => [1]];
         });
-        $this->assertFalse($renamed->can_replace($template));
+        $this->assertSame('regradevariantsdiffer', $renamed->find_conflict($template));
         $drawn = ['acid' => ['formula' => 'CH3COOH', 'base' => 'CH3COO^-', 'ka' => 1.8e-5], 'c' => 0.1];
         $this->assertSame(1.75e-5, $corrected->refresh($drawn)['acid']['ka']);
         $this->assertSame([], $plain->refresh($drawn));

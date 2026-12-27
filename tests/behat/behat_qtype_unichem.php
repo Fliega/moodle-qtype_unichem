@@ -87,6 +87,54 @@ class behat_qtype_unichem extends behat_base {
     }
 
     /**
+     * Empties the first answer of an attempt that is open, as if the student did it on another device.
+     *
+     * @Given /^"(?P<username>[^"]*)" empties the chemistry answer on another device(?P<auto> without leaving the page)?$/
+     * @param string $username Username.
+     * @param string $auto Not empty if the quiz only saves the answer automatically.
+     */
+    public function empties_the_answer_elsewhere(string $username, string $auto = ''): void {
+        global $DB;
+        $userid = $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $attemptid = $DB->get_field('quiz_attempts', 'id', ['userid' => $userid, 'state' => 'inprogress'], MUST_EXIST);
+        $attempt = \mod_quiz\quiz_attempt::create($attemptid);
+        if ($auto === '') {
+            $attempt->process_submitted_actions(time(), false, [1 => ['answer' => '']]);
+            return;
+        }
+        $usage = \question_engine::load_questions_usage_by_activity($attempt->get_uniqueid());
+        $usage->process_autosave(1, ['answer' => ''], time());
+        \question_engine::save_questions_usage_by_activity($usage);
+    }
+
+    /**
+     * Checks that the browser keeps no copy of an answer.
+     *
+     * @Then /^the browser should have no copies of chemistry answers$/
+     */
+    public function the_browser_has_no_copies(): void {
+        // The page deletes them shortly after it has loaded.
+        $this->execute_script("const count = () => {
+            const request = indexedDB.open('qtype_unichem', 1);
+            request.onupgradeneeded = () => request.result.createObjectStore('answers');
+            request.onsuccess = () => {
+                const found = request.result.transaction('answers').objectStore('answers').count();
+                found.onsuccess = () => {
+                    window.qtypecopies = found.result
+                        + Object.keys(sessionStorage).filter((key) => /^qtype_unichem.*[|]/.test(key)).length;
+                    request.result.close();
+                    setTimeout(count, 100);
+                };
+            };
+        };
+        count();");
+        if (!$this->getSession()->wait(self::get_timeout() * 1000, 'window.qtypecopies === 0')) {
+            $count = json_encode($this->evaluate_script('window.qtypecopies'));
+            throw new ExpectationException('Copies in the browser: ' . $count, $this->getSession());
+        }
+    }
+
+    /**
      * Presses a button when the session is over, and checks that the page stays with a message.
      *
      * Everything is one step: Behat takes an open message about an error for a failure of the step.

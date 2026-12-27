@@ -483,6 +483,66 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->assertSame($fits ? null : get_string('regradefieldsmoved', 'qtype_unichem'), $error);
     }
 
+    /**
+     * Cases for {@see test_regrade_when_the_author_changed_a_variant()}.
+     *
+     * @return array[] Substances before and after, and whether the old answers still fit.
+     */
+    public static function get_changed_variants(): array {
+        $make = static fn(string $name, string $smiles, float $position, int $atom): array => [
+            'name' => $name, 'smiles' => $smiles, 'p' => $position, 'at' => $atom,
+        ];
+        $first = $make('acetaldehyde', 'CC=O', 2.2, 1);
+        $acid = $make('acetic acid', 'CC(=O)O', 2.1, 1);
+        $third = $make('acetonitrile', 'CC#N', 2.0, 1);
+        $before = [$first, $acid, $third];
+        return [
+            'one more substance' => [$before, [...$before, $make('chloromethane', 'CCl', 3.0, 1)], true],
+            'another position' => [$before, [$first, ['p' => 2.15] + $acid, $third], true],
+            'the second one drawn in another order' => [
+                $before, [$first, $make('acetic acid', 'OC(=O)C', 2.1, 4), $third], false,
+            ],
+            'the last one drawn in another order' => [
+                $before, [$first, $acid, $make('acetonitrile', 'N#CC', 2.0, 3)], false,
+            ],
+        ];
+    }
+
+    /**
+     * With random variants, the values that the attempts have drawn decide whether the old answers still fit.
+     *
+     * @dataProvider get_changed_variants
+     * @param array $before Substances.
+     * @param array $after Substances of the new version.
+     * @param bool $fits Whether the old answers still fit.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_changed_variants')]
+    public function test_regrade_when_the_author_changed_a_variant(array $before, array $after, bool $fits): void {
+        $definition = json_encode(['mode' => 'spectroscopy', 'spectra' => [[
+            'type' => '1H_NMR',
+            'structure' => '{{s.smiles}}',
+            'peaks' => [['peak_id' => 'methyl', 'position' => '{{s.p}}', 'integration' => 3, 'atoms' => ['{{s.at}}']]],
+        ]]]);
+        [$old, $new] = array_map(fn(array $substances): \qtype_unichem_question => $this->make_question('ice', [
+            'definition' => $definition,
+            'procedural' => json_encode(['parameters' => ['s' => ['values' => $substances]]]),
+        ]), [$before, $after]);
+        for ($variant = 1; $variant <= 3; $variant++) {
+            $this->start_attempt_at_question($old, 'deferredfeedback', 4, $variant);
+            $this->process_submission($old->get_correct_response());
+            $this->finish();
+            $this->check_current_mark(4);
+            $error = $this->get_question_attempt()->validate_can_regrade_with_other_version($new);
+            $this->assertSame($fits ? null : get_string('regradefieldsmoved', 'qtype_unichem'), $error);
+            $this->assertSame($error, $new->validate_can_regrade_with_other_version($old));
+            if ($fits) {
+                $drawn = $new->template->refresh($old->template->draw($variant));
+                $task = $new->template->make($drawn)->make_mode($new->settings);
+                $this->assertEquals(1, $task->grade($old->get_correct_response())->fraction());
+            }
+        }
+    }
+
     public function test_random_variant(): void {
         $question = $this->make_question('variants');
         $this->assertSame(20, $question->get_num_variants());

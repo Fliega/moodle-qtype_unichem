@@ -8,11 +8,14 @@ All notable changes to this plugin are documented here.
   everything typed into the form was lost. The form now stays open with a message. It also stops waiting for a server that does
   not reply within a minute.
 - Drawings that had not reached the server were lost when a student logged in again after the end of the session, because Moodle
-  5.3 empties the storage of the tab at that moment. They come back now. The browser deletes them after a day, or as soon as
-  somebody else opens a chemistry question with a drawing area.
+  5.3 empties the storage of the tab at that moment. They come back now if nothing newer has been saved. The copies in the browser are
+  deleted after submission, and with the next question with a drawing area that somebody opens there: those that have arrived, that are older than a
+  day or that belong to somebody else.
+- A drawing that a student had saved in one browser and then removed on another device came back when the first browser was used
+  again. This no longer happens.
 - Regrading after an author changed the order of species in an equation, or of atoms in a Lewis structure or a spectrum, compared
   the answers with the wrong key and could take marks away. Such a regrade is now refused with an explanation. Corrected values,
-  tolerances and weights are regraded as before.
+  tolerances and weights are regraded as before. In questions with random variants, every variant is compared.
 - A damaged JCAMP-DX file with numbers beyond all limits led to a general error of Moodle. It is now reported as not readable.
 - Imported questions with impossible settings, such as a negative tolerance that made every answer wrong, are refused with a message
   that names the setting.

@@ -18,8 +18,8 @@
  *
  * The storage of the tab is written at once. A second copy in the database of the browser outlives a new login.
  *
- * A draft is only used if the answer on the page is one that this tab has had before. Anything else, such as an answer from
- * another device, is newer or was set on purpose.
+ * A draft is only used if the answer on the page is one that this browser has had before, the server never got the draft, and
+ * nothing newer has arrived there, for example from another device.
  *
  * @module     qtype_unichem/draft
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -27,7 +27,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {load, put} from 'qtype_unichem/database';
+import {drop, dropAll, dropUntil, isFresh, load, put} from 'qtype_unichem/database';
+import {hash, isUnsent, onAutosave} from 'qtype_unichem/received';
 
 /** @type {Promise<void>|null} The copies from the database, put back into the storage of the tab. */
 let ready = null;
@@ -36,36 +37,82 @@ let ready = null;
 const MAX_SEEN = 300;
 
 /**
- * Short number for an answer.
+ * Start of the keys of all drafts of this site. The character at the end cannot be part of an address.
  *
- * @param {string} text Answer.
  * @returns {string}
  */
-const hash = (text) => {
-    let [low, high] = [7, 11];
-    for (let index = 0; index < text.length; index++) {
-        low = (low * 31 + text.charCodeAt(index)) % 4294967291;
-        high = (high * 37 + text.charCodeAt(index)) % 4294967279;
+const getSite = () => `qtype_unichem/${M.cfg.wwwroot}|`;
+
+/**
+ * Read a draft from the storage of the tab.
+ *
+ * @param {string} key Key.
+ * @returns {Object|null} Null if there is none of this user, or an old one.
+ */
+const readTab = (key) => {
+    try {
+        const data = JSON.parse(window.sessionStorage.getItem(key));
+        return data?.user === String(M.cfg.userId) && isFresh(data.time) ? data : null;
+    } catch (error) {
+        // Without storage there are no drafts.
+        return null;
     }
-    return low.toString(36) + high.toString(36);
 };
 
 /**
- * Put back what a new login has removed from the storage of the tab. Drafts can be opened afterwards.
+ * Delete drafts from the storage of the tab.
+ *
+ * @param {function(string): boolean} isUseless Gets a key.
+ */
+const cleanTab = (isUseless) => {
+    try {
+        Object.keys(window.sessionStorage).filter((key) => key.startsWith(getSite()) && isUseless(key))
+            .forEach((key) => window.sessionStorage.removeItem(key));
+    } catch (error) {
+        // Without storage there are no drafts.
+    }
+};
+
+/**
+ * Write a draft into the storage of the tab.
+ *
+ * @param {string} key Key.
+ * @param {Object} data Draft.
+ */
+const writeTab = (key, data) => {
+    try {
+        window.sessionStorage.setItem(key, JSON.stringify(data));
+    } catch (error) {
+        // The storage is full or not allowed. The answer is still in the form.
+    }
+};
+
+/**
+ * Put back what a new login has removed from the storage of the tab, and delete what is of no use any more. Drafts can be
+ * opened afterwards. If there are two copies, the newer one counts.
  *
  * @returns {Promise<void>}
  */
 export const prepare = () => {
-    ready = ready ?? load(String(M.cfg.userId)).then((entries) => entries.forEach(([key, data]) => {
-        try {
-            if (window.sessionStorage.getItem(key) === null) {
-                window.sessionStorage.setItem(key, JSON.stringify(data));
-            }
-        } catch (error) {
-            // Without storage there are no drafts.
-        }
-    }));
+    if (!ready) {
+        cleanTab((key) => readTab(key) === null);
+        ready = load(getSite(), String(M.cfg.userId)).then((entries) => entries
+            .filter(([key, data]) => !(readTab(key)?.time >= data.time))
+            .forEach(([key, data]) => writeTab(key, data)));
+    }
     return ready;
+};
+
+/**
+ * Delete the drafts of submitted attempts.
+ *
+ * @param {number[]} usages Ids of the question usages.
+ * @returns {Promise<void>}
+ */
+export const forget = (usages) => {
+    const starts = usages.map((usage) => `${getSite()}q${usage}:`);
+    cleanTab((key) => starts.some((start) => key.startsWith(start)));
+    return dropAll(starts);
 };
 
 /**
@@ -78,28 +125,46 @@ export class Draft {
      * @param {string} name Name of the answer field, which is different in each attempt.
      */
     constructor(name) {
-        this.key = `qtype_unichem/${M.cfg.wwwroot}/${name}`;
-        this.data = {value: null, seen: []};
-        try {
-            this.data = JSON.parse(window.sessionStorage.getItem(this.key)) ?? this.data;
-        } catch (error) {
-            // Without storage there are no drafts.
+        this.key = getSite() + name;
+        this.data = readTab(this.key) ?? {value: null, seen: []};
+        onAutosave((start) => this.confirm(start));
+    }
+
+    /**
+     * The draft, if the server has neither got it nor something newer.
+     *
+     * @param {string} answer Answer on the page.
+     * @param {Array[]} received Answers that have arrived, see the module qtype_unichem/received.
+     * @returns {string|null}
+     */
+    restore(answer, received) {
+        const {value, seen, time} = this.data;
+        if (value !== null && value !== answer && seen.includes(hash(answer)) && isUnsent(value, time, received)) {
+            return value;
+        }
+        this.delete();
+        this.data = {value: null, seen: [hash(answer)]};
+        return null;
+    }
+
+    /**
+     * Delete the draft if an automatic saving has included it.
+     *
+     * @param {number} start When the saving began.
+     */
+    confirm(start) {
+        if (this.data.time <= start) {
+            cleanTab((key) => key === this.key);
+            dropUntil(this.key, start);
         }
     }
 
     /**
-     * The draft, if it is newer than the answer on the page.
-     *
-     * @param {string} answer Answer on the page.
-     * @returns {string|null}
+     * Delete the draft.
      */
-    restore(answer) {
-        const {value, seen} = this.data;
-        if (value !== null && value !== answer && seen.includes(hash(answer))) {
-            return value;
-        }
-        this.data = {value: null, seen: [hash(answer)]};
-        return null;
+    delete() {
+        cleanTab((key) => key === this.key);
+        drop(this.key);
     }
 
     /**
@@ -110,12 +175,9 @@ export class Draft {
     save(value) {
         const code = hash(value);
         const seen = [...this.data.seen.filter((one) => one !== code), code].slice(-MAX_SEEN);
-        this.data = {value, seen};
-        try {
-            window.sessionStorage.setItem(this.key, JSON.stringify(this.data));
-        } catch (error) {
-            // The storage is full or not allowed. The answer is still in the form.
-        }
-        put(this.key, String(M.cfg.userId), this.data);
+        const user = String(M.cfg.userId);
+        this.data = {value, seen, user, time: Date.now()};
+        writeTab(this.key, this.data);
+        put(this.key, user, this.data);
     }
 }

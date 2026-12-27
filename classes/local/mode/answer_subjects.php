@@ -39,14 +39,15 @@ final class answer_subjects {
      * @return bool
      */
     public static function have_moved(mode_base $old, mode_base $new): bool {
-        [$before, $after] = [self::read($old->export_task()), self::read($new->export_task())];
+        [$oldtask, $newtask] = [$old->export_task(), $new->export_task()];
+        [$before, $after] = [self::read($oldtask), self::read($newtask)];
         foreach (array_diff_assoc($before, $after) as $subject) {
             // It left its field. If it turns up at a field that had something else before, it was moved.
             if (array_diff(array_keys($after, $subject, true), array_keys($before, $subject, true))) {
                 return true;
             }
         }
-        return self::read_numbering($old->export_task()) !== self::read_numbering($new->export_task());
+        return self::read_numbering($oldtask) !== self::read_numbering($newtask);
     }
 
     /**
