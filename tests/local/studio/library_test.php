@@ -62,6 +62,20 @@ final class library_test extends \basic_testcase {
         $this->assertEqualsWithDelta(1, $task->grade($task->get_correct_response())->fraction(), 1e-9);
     }
 
+    /**
+     * Ids reach the browser, so those of peaks and of points in a phase diagram must not name the answer.
+     *
+     * @dataProvider name_provider
+     * @param string $name Name of the entry.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('name_provider')]
+    public function test_ids_do_not_give_answers_away(string $name): void {
+        $data = json_decode(library::get($name)->get_definition_json(), true);
+        $ids = array_column(array_merge([], ...array_column($data['spectra'] ?? [], 'peaks')), 'peak_id');
+        $ids = array_merge($ids, array_column($data['phase_diagram']['points'] ?? [], 'point_id'));
+        $this->assertSame([], preg_grep('~^p\d+$~', $ids, PREG_GREP_INVERT));
+    }
+
     public function test_export(): void {
         $entries = array_column(library::export(), null, 'name');
         $this->assertSame(library::NAMES, array_keys($entries));

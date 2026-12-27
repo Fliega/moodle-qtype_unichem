@@ -8,9 +8,19 @@ All notable changes to this plugin are documented here.
   everything typed into the form was lost. The form now stays open with a message. It also stops waiting for a server that does
   not reply within a minute.
 - Drawings that had not reached the server were lost when a student logged in again after the end of the session, because Moodle
-  5.3 empties the storage of the tab at that moment. They come back now if nothing newer has been saved, also if the clock of the computer was set back. The copies in the browser are
-  deleted after submission in the same login, and with the next question with a drawing area that somebody opens there: those
-  that have arrived, that are older than a day or that belong to somebody else.
+  5.3 empties the storage of the tab at that moment. They come back now if nothing newer has been saved. After the clock of the computer was set back, the
+  time of a copy says nothing: then a drawing that never arrived comes back even if something newer was saved on another device.
+  The copies in the browser are deleted after submission in the same login, and with the next question with a drawing area that
+  somebody opens there: those that have arrived, that are older than a day (up to two days if the clock was set back) or that
+  belong to somebody else.
+- The ligands to choose from for a complex are sorted by text. They were listed as the author had written them, often with the
+  wrong ones at the end.
+- The names of answer fields contain the ids of peaks and points. In the templates *IR bands of a hydroxy ketone* and
+  *Phase diagram of water*, these ids named the group or the state, which could be read in the source of the page. The ids in
+  the templates are neutral now. **Please check your own questions,** also those made from these templates: a new id is a new answer
+  field, so change it only as long as nobody has answered the question.
+- A question whose task cannot be read in a backup could not be opened after the restore. It gets an example task now, and the
+  log of the restore names it. Numbers outside of the limits get their default.
 - A drawing that a student had saved in one browser and then removed on another device came back when the first browser was used
   again. This no longer happens.
 - Regrading after an author changed the order of species in an equation, or of atoms in a Lewis structure or a spectrum, compared

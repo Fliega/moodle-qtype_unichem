@@ -110,7 +110,7 @@ final class kinetics_starter {
             'critical' => ['temperature_k' => 304.1, 'pressure_bar' => 73.8],
             'melting_slope' => 48,
             'sublimation_heat' => 25.2,
-            'points' => [['point_id' => 'room', 'temperature_k' => 298, 'pressure_bar' => 1, 'weight' => 1]],
+            'points' => [['point_id' => 'p1', 'temperature_k' => 298, 'pressure_bar' => 1, 'weight' => 1]],
             'ask' => ['regions' => 4, 'points' => 1, 'transition' => 1],
             'feedback' => '',
         ]);

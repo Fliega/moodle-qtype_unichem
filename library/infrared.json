@@ -7,7 +7,7 @@
                 "structure": "CC(=O)CCO",
                 "peaks": [
                     {
-                        "peak_id": "oh",
+                        "peak_id": "p1",
                         "position": 3400,
                         "atoms": [
                             5,
@@ -17,7 +17,7 @@
                         "intensity": 70
                     },
                     {
-                        "peak_id": "co",
+                        "peak_id": "p2",
                         "position": 1712,
                         "atoms": [
                             2,
@@ -27,7 +27,7 @@
                         "intensity": 95
                     },
                     {
-                        "peak_id": "ch",
+                        "peak_id": "p3",
                         "position": 2940,
                         "intensity": 45
                     }

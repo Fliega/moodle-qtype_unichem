@@ -107,12 +107,15 @@ final class complex_part extends part_base {
     }
 
     /**
-     * Everything that can be put at a position.
+     * Everything that can be put at a position, sorted by text. Authors often write the ligands that do not belong to the
+     * complex last. Answers contain the text, not the place in the list.
      *
      * @return string[]
      */
     private function get_tokens(): array {
-        return complex_validator::list_tokens($this->ligands, count($this->get_site_fields()));
+        $tokens = complex_validator::list_tokens($this->ligands, count($this->get_site_fields()));
+        sort($tokens, SORT_STRING | SORT_FLAG_CASE);
+        return $tokens;
     }
 
     /**

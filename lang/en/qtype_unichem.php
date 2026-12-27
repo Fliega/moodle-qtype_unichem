@@ -151,11 +151,11 @@ Steps of a mechanism or a synthesis. They can have the same properties as a draw
 * <b>reagents</b>: text above the drawing area.
 * <b>transform</b>: reaction that leads from the step before to this one, for example "pcc" or "nabh4". It is used to carry errors forward.
 
-Spectra, for example {"type": "IR", "structure": "CC(=O)C", "peaks": [{"peak_id": "co", "position": 1715, "atoms": [2, 3]}]}:
+Spectra, for example {"type": "IR", "structure": "CC(=O)C", "peaks": [{"peak_id": "p1", "position": 1715, "atoms": [2, 3]}]}:
 
 * <b>type</b>: "1H_NMR", "13C_NMR", "IR" or "MS". Import a JCAMP-DX file above to add a measured spectrum with its peaks.
 * <b>structure</b>: SMILES or drawing that is shown with numbered atoms. Leave it out if students have to find it.
-* <b>peaks</b>: each needs a <b>peak_id</b> and a <b>position</b>. Students assign the peaks that have <b>atoms</b>, the numbers of the right atoms.
+* <b>peaks</b>: each needs a <b>peak_id</b> and a <b>position</b>. Students can see the ids in the source of the page, so use neutral ones such as p1 and p2. Students assign the peaks that have <b>atoms</b>, the numbers of the right atoms.
 * <b>multiplicity</b>, <b>j_hz</b>, <b>integration</b>: for proton signals. <b>intensity</b>: height of other peaks in percent.
 
 Titration curve, see the button for an example:

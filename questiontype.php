@@ -97,13 +97,32 @@ class qtype_unichem extends question_type {
         $question->definition = $template->get_definition_json();
         $question->procedural = $template->get_rules_json();
         $question->mode = $template->get_mode();
-        $rules = [settings::VALENCE_WARN, settings::VALENCE_REVIEW, settings::VALENCE_IGNORE];
-        if (!in_array($question->valencelinter ?? null, $rules, true)) {
+        if (!in_array($question->valencelinter ?? null, settings::VALENCE_RULES, true)) {
             $question->valencelinter = settings::VALENCE_REVIEW;
         }
         parent::save_question_options($question);
         $this->save_hints($question);
         return true;
+    }
+
+    /**
+     * Replace numbers and choices the form does not offer with the values of a new question, for data from a backup.
+     *
+     * @param array $data Settings by name.
+     * @return array The settings, and the names of those that were replaced.
+     */
+    public static function clean_settings(array $data): array {
+        $replaced = [];
+        foreach (self::LIMITS as $field => [$min, $max]) {
+            $value = $data[$field] ?? null;
+            if (!is_numeric($value) || $value < $min || $value > $max) {
+                $replaced[] = $field;
+            }
+        }
+        if (!in_array($data['valencelinter'] ?? null, settings::VALENCE_RULES, true)) {
+            $replaced[] = 'valencelinter';
+        }
+        return [array_merge($data, array_intersect_key(self::OPTION_DEFAULTS, array_flip($replaced))), $replaced];
     }
 
     /**

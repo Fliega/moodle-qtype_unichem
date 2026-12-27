@@ -102,6 +102,10 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
 ## Spectra, complexes and kinetics, as a student
 
 - [ ] TP-40 Question 26 "Infrared", peak at 3400: enter `C5, O6`, `o6 c5` and `5 6`. All mean the same bond.
+- [ ] TP-45 Questions 26 "Infrared" and 45 "Water": look for `name="` in the source of the attempt page. The names of the
+  fields contain `p1`, `p2` and so on, and no group and no state such as `oh` or `steam`. (automatic)
+- [ ] TP-46 Question 34 "Cisplatin": add the ligands OH2 and Br^- at the end of the list and preview it. The choices are
+  sorted by text. (automatic)
 - [ ] TP-41 Question 29 "Titration": choose the point in the table, then click the curve. Both fields are filled.
 - [ ] TP-42 Question 34 "Cisplatin": put the two chlorides opposite each other. The complex is wrong, the number of
   isomers still counts: 0.75. Put the right complex turned by 90 degrees: right.
@@ -165,6 +169,9 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
   teacher. The slider goes through the drawing. As a student the link is missing and the address is refused. (automatic)
 - [ ] TP-76 Duplicate the quiz, back up the course with users and restore it twice. Attempts, marks and answers are the
   same. (partly automatic)
+- [ ] TP-85 Unpack a course backup, cut the text in `<definition>` of one question in `questions.xml` in the middle, set
+  `<numerictolerance>` of another one to -5, pack it again and restore it. The first question shows the example task and can
+  be edited, the second one has a tolerance of 2 %. The log of the restore names both. (automatic)
 - [ ] TP-77 Reset the course with "Remove all quiz attempts". No attempts are left, the questions work.
 - [ ] TP-78 Export and delete the data of one student under *Data requests*. The answers and recorded steps are in the
   export. Afterwards the attempts of this student are gone.

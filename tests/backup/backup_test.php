@@ -21,6 +21,9 @@ namespace qtype_unichem\backup;
 use mod_quiz\quiz_attempt;
 use mod_quiz\quiz_settings;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use qtype_unichem\local\mode\definition;
+use qtype_unichem\local\studio\library;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -93,6 +96,137 @@ final class backup_test extends \advanced_testcase {
         get_question_options($record);
         unset($record->export_process, $record->categoryobject, $record->questioncategoryid);
         $this->assertNotSame($frombackup, \restore_questions_parser_processor::generate_question_identity_hash($record));
+    }
+
+    /**
+     * Settings in the backup, changed by hand or damaged, and those that are restored.
+     *
+     * @return array<string, array>
+     */
+    public static function damaged_provider(): array {
+        $limits = ['numerictolerance' => '-5', 'negativepenalty' => '7', 'sigfigtolerance' => 'x', 'canvaswidth' => '99999',
+            'canvasheight' => '', 'valencelinter' => 'none'];
+        $task = '{"mode":"stoichiometry","ice_table_cells":[{"cell_id":"a","label":"{{x}}","expected":"2"}]}';
+        $older = '{"mode":"stoichiometry","ice_table_cells":[],"property_of_an_older_version":true}';
+        return [
+            'cut off' => [['definition' => substr($task, 0, 50)], true, []],
+            'empty' => [['definition' => ''], true, []],
+            'text' => [['definition' => '"text"', 'mode' => 'unknown'], true, []],
+            'rules cut off' => [['definition' => $task, 'procedural' => '{"parameters":'], true, []],
+            'rules without parameters' => [['definition' => $task, 'procedural' => '5'], true, []],
+            'numbers' => [$limits, false, array_keys($limits)],
+            'refused by the form of today' => [['definition' => $older], false, []],
+        ];
+    }
+
+    /**
+     * A question without a readable task gets the example. Everything else is kept.
+     *
+     * @dataProvider damaged_provider
+     * @param array $changes Settings in the backup.
+     * @param bool $isreplaced Whether the task is replaced.
+     * @param string[] $defaults Settings that get the default.
+     */
+    #[DataProvider('damaged_provider')]
+    public function test_damaged_settings_are_replaced(array $changes, bool $isreplaced, array $defaults): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $question] = $this->make_course();
+        $record = $DB->get_record('qtype_unichem_options', ['questionid' => $question->id]);
+
+        [$options, $logs] = $this->restore_changed((int)$course->id, $changes);
+
+        $starter = ['mode' => 'stoichiometry', 'definition' => definition::starter()->to_json(), 'procedural' => null];
+        $expected = array_intersect_key(\qtype_unichem::OPTION_DEFAULTS, array_flip($defaults))
+            + ($isreplaced ? $starter : []) + $changes + (array)$record;
+        foreach (array_keys(\qtype_unichem::OPTION_DEFAULTS) as $field) {
+            $this->assertEquals($expected[$field], $options->$field, $field);
+        }
+        $this->assertCount((int)$isreplaced + (int)(bool)$defaults, $logs);
+        $restored = \question_bank::load_question($options->questionid);
+        if ($isreplaced) {
+            $quba = \question_engine::make_questions_usage_by_activity('unit_test', \context_system::instance());
+            $quba->set_preferred_behaviour('deferredfeedback');
+            $slot = $quba->add_question($restored, 1);
+            $quba->start_question($slot);
+            $this->assertNotSame('', $quba->render_question($slot, new \question_display_options()));
+        }
+    }
+
+    /**
+     * Every task of the library comes back from a backup exactly as it was.
+     */
+    public function test_library_is_restored_unchanged(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $question] = $this->make_course();
+        $category = $DB->get_field_sql('SELECT be.questioncategoryid FROM {question_versions} v
+            JOIN {question_bank_entries} be ON be.id = v.questionbankentryid WHERE v.questionid = ?', [$question->id]);
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $expected = [];
+        foreach (library::NAMES as $name) {
+            $task = library::get($name);
+            $id = $generator->create_question('unichem', 'ice', ['category' => $category, 'name' => "Library $name"])->id;
+            $expected["Library $name"] = [$task->get_mode(), $task->get_definition_json(), $task->get_rules_json()];
+            [$mode, $json, $rules] = $expected["Library $name"];
+            $DB->set_field('qtype_unichem_options', 'mode', $mode, ['questionid' => $id]);
+            $DB->set_field('qtype_unichem_options', 'definition', $json, ['questionid' => $id]);
+            $DB->set_field('qtype_unichem_options', 'procedural', $rules, ['questionid' => $id]);
+        }
+        $lastid = (int)$DB->get_field_sql('SELECT MAX(id) FROM {question}');
+
+        $this->backup_and_restore((int)$course->id);
+
+        $sql = 'SELECT q.name, o.mode, o.definition, o.procedural FROM {question} q
+            JOIN {qtype_unichem_options} o ON o.questionid = q.id WHERE q.id > ? AND ' . $DB->sql_like('q.name', '?');
+        $records = $DB->get_records_sql($sql, [$lastid, 'Library %']);
+        $this->assertCount(count(library::NAMES), $records);
+        foreach ($records as $record) {
+            $this->assertSame($expected[$record->name], [$record->mode, $record->definition, $record->procedural], $record->name);
+        }
+    }
+
+    /**
+     * Back up a course with one chemistry question, change its settings in the backup and restore it as a new course.
+     *
+     * @param int $courseid Course id.
+     * @param array $changes Settings by name.
+     * @return array Settings of the restored question, and warnings in the log of the restore.
+     */
+    private function restore_changed(int $courseid, array $changes): array {
+        global $CFG, $DB, $USER;
+        $folder = $this->backup($courseid, false);
+        $file = $CFG->tempdir . '/backup/' . $folder . '/questions.xml';
+        $xml = file_get_contents($file);
+        foreach ($changes as $field => $value) {
+            $tag = "<$field>" . htmlspecialchars($value, ENT_XML1) . "</$field>";
+            $xml = preg_replace_callback("~<$field>.*?</$field>~s", static fn(): string => $tag, $xml, -1, $count);
+            $this->assertSame(1, $count, $field);
+        }
+        file_put_contents($file, $xml);
+        $lastid = (int)$DB->get_field_sql('SELECT MAX(id) FROM {qtype_unichem_options}');
+        $newcourseid = \restore_dbops::create_new_course('Changed', 'changed', (int)get_course($courseid)->category);
+        $rc = new \restore_controller(
+            $folder,
+            $newcourseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            (int)$USER->id,
+            \backup::TARGET_NEW_COURSE
+        );
+        $restoreid = $rc->get_restoreid();
+        $this->assertTrue($rc->execute_precheck());
+        $rc->execute_plan();
+        $rc->destroy();
+        $options = $DB->get_records_select('qtype_unichem_options', 'id > ?', [$lastid]);
+        $this->assertCount(1, $options);
+        $logs = $DB->get_fieldset_select(
+            'backup_logs',
+            'message',
+            'backupid = ? AND ' . $DB->sql_like('message', '?'),
+            [$restoreid, '%Chemistry question%']
+        );
+        return [reset($options), $logs];
     }
 
     /**
