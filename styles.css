@@ -724,6 +724,11 @@
     margin-left: 0;
 }
 
+/* Room between a field and the checkbox below it, so that both are easy to hit with a finger. */
+.uch-studio-table td label {
+    margin-top: 0.4rem;
+}
+
 /* Moodle 4.5 has no .font-monospace. */
 .uch-studio .font-monospace,
 .uch-keyeditor .font-monospace {

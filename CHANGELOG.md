@@ -32,6 +32,7 @@ All notable changes to this plugin are documented here.
   that names the setting.
 - Moodle 4.5: on narrow screens the table of a data set made the editing form wider than the screen, and its checkboxes stood outside
   of their cells. Definitions and structures in the form have letters of the same width there again.
+- Editing form, table of a data set: more room between a field and the checkbox below it.
 
 ## 1.0.3
 
