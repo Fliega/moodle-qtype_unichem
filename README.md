@@ -75,7 +75,7 @@ statistics, backup and privacy functions of Moodle.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.3 (stable) |
+| Release | 1.0.4 (stable) |
 | Dependencies | None |
 
 In the Moodle App, values, units, choices and coefficients can be entered. Drawing areas and diagrams are replaced with
@@ -86,7 +86,7 @@ students should be told to use a browser.
 
 | What | How much, version 1.0.4 |
 | --- | --- |
-| Unit tests | 454 tests with 7,522 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
+| Unit tests | 456 tests with 7,533 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
 | Browser tests | 31 scenarios with 604 steps in Chrome on Moodle 5.3, among them keyboard and accessibility checks |
 | Marks compared | 1,299 pairs of structures and 374 numbers, units and equations compared with an own calculation: no wrong mark |
 | Trial with realistic data | 300 students, 45 questions from all templates, two quizzes with 298 attempts each: marks, reports, backup and two restores, copy, course reset and deletion of personal data |
@@ -166,9 +166,9 @@ The question itself and its editing form use these functions. They are available
   the mark.
 - Imported files are not stored; only the reduced curve and the peaks are.
 - The browser keeps a copy of each drawing, in the session storage of the tab and in IndexedDB, in case it cannot be
-  sent. A copy is deleted as soon as the quiz has saved the answer automatically, after the quiz was submitted, and
-  whenever a question with a drawing area is opened: copies of answers that have arrived there, copies of finished
-  attempts, copies older than one day, and copies of other users. If no such question is opened again in this browser, a
+  sent. A copy is deleted as soon as the quiz has saved the answer automatically, after the quiz was submitted in the
+  same login, and whenever a question with a drawing area is opened: copies of answers that have arrived there, copies of
+  finished attempts, copies older than one day, and copies of other users. If no such question is opened again in this browser, a
   copy stays until its data is cleared. On shared computers, let students use guest or exam accounts that are cleaned
   after use.
 - When the site remembers question defaults, the settings of the last new chemistry question are kept as user
@@ -191,6 +191,9 @@ definitions](docs/definitions.md#structures-to-draw).
 - On phones, the drawing area is scaled to the width of the screen, and atoms are close to each other. A tablet or a computer is
   better for drawing.
 - Drawing needs JavaScript. Double bonds in large rings are drawn as cis; import a MOL file for trans ones.
+- Drawings made in a page that is outdated, because the attempt was continued elsewhere, are not saved by Moodle and may be lost.
+- If the server takes more than 30 seconds to answer an automatic save, a drawing changed in the meantime may not come back
+  after a lost connection.
 - MOL files of version V3000, allenes and square planar centres are not supported.
 - Lewis structures are entered as numbers in tables, for main group elements only.
 - Lone pairs are not drawn; an arrow from an atom takes its lone pair. A drawing holds up to 8 arrows.

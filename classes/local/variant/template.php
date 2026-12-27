@@ -34,8 +34,11 @@ final class template {
     /** @var int Most variants whose problems are reported. */
     private const MAX_REPORTED = 3;
 
-    /** @var array<string, string|null> Results of {@see template::find_conflict()} by the contents of both versions. */
-    private static array $conflicts = [];
+    /** @var string Marker in the cache for two versions without a conflict. */
+    private const NO_CONFLICT = 'none';
+
+    /** @var int Seconds to wait for somebody else who compares the same versions. */
+    private const MAX_WAIT = 10;
 
     /**
      * Constructor.
@@ -248,9 +251,11 @@ final class template {
     }
 
     /**
-     * Why attempts at another version of the question cannot go on with this one.
+     * Why attempts cannot change between this and another version of the question. The answer is the same in both directions.
      *
-     * Every variant of the other version is tried, as the values of a single attempt are not known here.
+     * Every variant is tried, as the values of a single attempt are not known here. This can take seconds, and a whole course may
+     * ask in the same moment, when a quiz starts whose attempts were created before the question was changed. So the first one
+     * calculates, and the others wait for the result.
      *
      * @param self $other Other version.
      * @return string|null Name of a language string, null if they can go on.
@@ -259,13 +264,57 @@ final class template {
         if (!$this->rules !== !$other->rules) {
             return 'regradevariantsdiffer';
         }
-        $contents = [$this->data, $this->get_rules_json(), $other->data, $other->get_rules_json()];
-        $key = sha1(json_encode($contents, JSON_THROW_ON_ERROR));
-        // A regrade asks for each attempt.
-        if (!array_key_exists($key, self::$conflicts)) {
-            self::$conflicts[$key] = $this->compare_variants($other);
+        if ($this->get_hash() === $other->get_hash()) {
+            return null;
         }
-        return self::$conflicts[$key];
+        $key = $this->get_comparison_key($other);
+        $cache = \core_cache\cache::make('qtype_unichem', 'conflicts');
+        $result = $cache->get($key);
+        if ($result === false) {
+            $lock = \core\lock\lock_config::get_lock_factory('qtype_unichem')->get_lock($key, self::MAX_WAIT);
+            try {
+                $result = $cache->get($key);
+                if ($result === false) {
+                    $result = $this->compare_both_ways($other) ?? self::NO_CONFLICT;
+                    $cache->set($key, $result);
+                }
+            } finally {
+                $lock && $lock->release();
+            }
+        }
+        return $result === self::NO_CONFLICT ? null : $result;
+    }
+
+    /**
+     * Compare two versions in both directions, always in the same order, so that the reason does not depend on who asks.
+     *
+     * @param self $other Other version.
+     * @return string|null Name of a language string, null if all answers still fit.
+     */
+    private function compare_both_ways(self $other): ?string {
+        [$first, $second] = strcmp($this->get_hash(), $other->get_hash()) < 0 ? [$this, $other] : [$other, $this];
+        return $first->compare_variants($second) ?? $second->compare_variants($first);
+    }
+
+    /**
+     * Key of the result for two versions in the cache, the same in both directions.
+     *
+     * @param self $other Other version.
+     * @return string
+     */
+    private function get_comparison_key(self $other): string {
+        $hashes = [$this->get_hash(), $other->get_hash()];
+        sort($hashes, SORT_STRING);
+        return sha1(implode(' ', [...$hashes, get_config('qtype_unichem', 'version')]));
+    }
+
+    /**
+     * Hash of the definition and its rules.
+     *
+     * @return string
+     */
+    private function get_hash(): string {
+        return sha1(json_encode([$this->data, $this->get_rules_json()], JSON_THROW_ON_ERROR));
     }
 
     /**

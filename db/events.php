@@ -29,5 +29,7 @@ $observers = [
     [
         'eventname' => '\mod_quiz\event\attempt_submitted',
         'callback' => '\qtype_unichem\local\browser_copies::attempt_submitted',
+        // After the transaction: if the submission fails, the copies are all that is left.
+        'internal' => false,
     ],
 ];

@@ -125,9 +125,12 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
   press *Next page*. Open the page on the computer again: the drawing area is still empty, no message. The same if
   nobody presses *Next page*, but waits until the quiz has saved the answers by itself. (automatic)
 - [ ] TP-57 Submit a quiz whose review is switched off. Under *Application > Storage* of the developer tools, no copy of the
-  answers is left. (automatic)
+  answers is left. If the session ends before the submission, the copies go when such a question is opened again. (partly
+  automatic)
 - [ ] TP-58 Draw a molecule, close the browser at once, without sending, and set the clock of the computer one hour
   forward. Open the attempt again: the drawing area is back. After more than a day it is not, and no copy is left.
+- [ ] TP-59 Make the submission of a quiz fail after the answers were sent, for example with a full disk of the database or an
+  exception in an observer. The attempt is still open, and the copies of its answers are still in the browser. (automatic)
 
 ## Authoring, as a teacher
 
@@ -162,6 +165,9 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
   export. Afterwards the attempts of this student are gone.
 - [ ] TP-79 Question with random variants: add one more set of values and regrade, no mark changes. Write the SMILES of one
   substance from the other end, so that its atoms get other numbers, and regrade: refused, the marks stay. (automatic)
+- [ ] TP-68 Quiz with a question of 100 random variants (*Pre-create attempts*, Moodle 5.3): let the attempts be created, change
+  a value in all variants, then start the quiz with 30 students in the same second. All of them get the new version. The
+  first start takes some seconds longer, the others wait for it and do not compare the variants again. (partly automatic)
 
 ## Refused access
 

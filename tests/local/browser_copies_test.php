@@ -96,6 +96,7 @@ final class browser_copies_test extends \advanced_testcase {
 
     public function test_copies_are_deleted_after_submission(): void {
         global $PAGE, $SESSION;
+        $this->preventResetByRollback();
         $attempt = $this->start_quiz();
         $usageid = (int)$attempt->get_uniqueid();
         $PAGE->set_url('/');
@@ -104,12 +105,40 @@ final class browser_copies_test extends \advanced_testcase {
         $this->assertSame([$usageid => false], $SESSION->qtype_unichem_copies);
         browser_copies::before_footer(new before_footer_html_generation($PAGE->get_renderer('core')));
         $this->assertSame([$usageid => false], $SESSION->qtype_unichem_copies);
-        // Moodle 4.5 submits and grades in one step.
-        method_exists($attempt, 'process_submit') ? $attempt->process_submit(time(), false)
-            : $attempt->process_finish(time(), false);
+        self::submit($attempt);
         $this->assertSame([$usageid => true], $SESSION->qtype_unichem_copies);
         browser_copies::before_footer(new before_footer_html_generation($PAGE->get_renderer('core')));
         $this->assertSame([], $SESSION->qtype_unichem_copies);
         $this->assertStringContainsString("forget([$usageid])", $PAGE->requires->get_end_code());
+    }
+    /**
+     * Submit an attempt.
+     *
+     * @param quiz_attempt $attempt Attempt.
+     */
+    private static function submit(quiz_attempt $attempt): void {
+        // Moodle 4.5 submits and grades in one step.
+        method_exists($attempt, 'process_submit') ? $attempt->process_submit(time(), false)
+            : $attempt->process_finish(time(), false);
+    }
+
+    public function test_copies_stay_if_the_submission_fails(): void {
+        global $DB, $SESSION;
+        $this->preventResetByRollback();
+        $attempt = $this->start_quiz();
+        $usageid = (int)$attempt->get_uniqueid();
+        browser_copies::remember(question_engine::load_questions_usage_by_activity($usageid)->get_question_attempt(1));
+        $transaction = $DB->start_delegated_transaction();
+        self::submit($attempt);
+        try {
+            $transaction->rollback(new \moodle_exception('error'));
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error', $e->errorcode);
+        }
+        $this->assertSame(quiz_attempt::IN_PROGRESS, quiz_attempt::create($attempt->get_attemptid())->get_state());
+        $this->assertSame([$usageid => false], $SESSION->qtype_unichem_copies);
+
+        self::submit(quiz_attempt::create($attempt->get_attemptid()));
+        $this->assertSame([$usageid => true], $SESSION->qtype_unichem_copies);
     }
 }

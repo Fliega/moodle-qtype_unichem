@@ -72,6 +72,7 @@ $string['bondsingle'] = 'Single bond';
 $string['bondtriple'] = 'Triple bond';
 $string['bondwedge'] = 'Wedged bond, towards the viewer';
 $string['boundhydrogens'] = 'Bound hydrogen atoms';
+$string['cachedef_conflicts'] = 'Differences between two versions of a question';
 $string['cachedef_mistakes'] = 'Typical mistakes in quizzes';
 $string['canvasheight'] = 'Height of the drawing area';
 $string['canvaswidth'] = 'Width of the drawing area';

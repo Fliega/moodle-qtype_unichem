@@ -142,4 +142,27 @@ final class template_test extends \advanced_testcase {
         $this->assertSame(1.75e-5, $corrected->refresh($drawn)['acid']['ka']);
         $this->assertSame([], $plain->refresh($drawn));
     }
+
+    public function test_versions_are_compared_only_once(): void {
+        $this->resetAfterTest();
+        $template = variant_starter::get('acid');
+        $rules = json_decode($template->get_rules_json(), true);
+        $rules['parameters']['acid']['values'][0]['ka'] = 1.75e-5;
+        $corrected = template::read($template->get_definition_json(), json_encode($rules));
+        $getkey = new \ReflectionMethod(template::class, 'get_comparison_key');
+        $key = $getkey->invoke($corrected, $template);
+        $this->assertSame($key, $getkey->invoke($template, $corrected));
+        $cache = \core_cache\cache::make('qtype_unichem', 'conflicts');
+        $this->assertFalse($cache->get($key));
+        $this->assertNull($corrected->find_conflict($template));
+        $this->assertSame('none', $cache->get($key));
+
+        // Another result in the cache shows that nothing is calculated again, in either direction.
+        $cache->set($key, 'regradefieldsmoved');
+        $this->assertSame('regradefieldsmoved', $corrected->find_conflict($template));
+        $this->assertSame('regradefieldsmoved', $template->find_conflict($corrected));
+        // Another version of the plugin may compare in another way.
+        set_config('version', 1, 'qtype_unichem');
+        $this->assertNull($template->find_conflict($corrected));
+    }
 }
