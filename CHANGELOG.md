@@ -2,6 +2,21 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.4
+
+- Editing form: after the session of an author had ended, the next preview, drawing or template led to the login page, and
+  everything typed into the form was lost. The form now stays open with a message. It also stops waiting for a server that does
+  not reply within a minute.
+- Drawings that had not reached the server were lost when a student logged in again after the end of the session, because Moodle
+  5.3 empties the storage of the tab at that moment. They come back now. The browser deletes them after a day, or as soon as
+  somebody else opens a chemistry question with a drawing area.
+- Regrading after an author changed the order of species in an equation, or of atoms in a Lewis structure or a spectrum, compared
+  the answers with the wrong key and could take marks away. Such a regrade is now refused with an explanation. Corrected values,
+  tolerances and weights are regraded as before.
+- A damaged JCAMP-DX file with numbers beyond all limits led to a general error of Moodle. It is now reported as not readable.
+- Imported questions with impossible settings, such as a negative tolerance that made every answer wrong, are refused with a message
+  that names the setting.
+
 ## 1.0.3
 
 - Tables with input fields, such as the ICE table, no longer make the attempt page wider than the screen on phones.

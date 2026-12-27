@@ -22,11 +22,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Fragment from 'core/fragment';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getString} from 'core/str';
 import Templates from 'core/templates';
+import {requestFragment} from 'qtype_unichem/request';
 
 /**
  * Change a field of the form and tell the other parts of the page.
@@ -83,18 +83,12 @@ export const init = (id) => {
         list.setAttribute('aria-busy', 'true');
         try {
             const args = {definition: definition.value, procedural: rules.value, first};
-            // The promise of the fragment has two results, so it cannot be awaited.
-            await new Promise((resolve, reject) => {
-                Fragment.loadFragment('qtype_unichem', 'variants', Number(root.dataset.uchContext), args).then((html, js) => {
-                    if (request === requests) {
-                        Templates.replaceNodeContents(list, html, js);
-                        // The first variants come next only after the last ones, so there is nothing more if they are shown now.
-                        more.hidden = !list.querySelector('.uch-variant') || nextNumber() === first;
-                    }
-                    resolve();
-                    return html;
-                }).catch(reject);
-            });
+            const {html, js} = await requestFragment('variants', Number(root.dataset.uchContext), args);
+            if (request === requests) {
+                Templates.replaceNodeContents(list, html, js);
+                // The first variants come next only after the last ones, so there is nothing more if they are shown now.
+                more.hidden = !list.querySelector('.uch-variant') || nextNumber() === first;
+            }
         } catch (error) {
             Notification.exception(error);
         } finally {

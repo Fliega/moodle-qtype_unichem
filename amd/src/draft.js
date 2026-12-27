@@ -14,7 +14,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Keeps unsent answers in the storage of the browser tab, so that a lost connection or a reload loses nothing.
+ * Keeps unsent answers in the browser, so that a lost connection, a reload or the end of the session loses nothing.
+ *
+ * The storage of the tab is written at once. A second copy in the database of the browser outlives a new login.
  *
  * A draft is only used if the answer on the page is one that this tab has had before. Anything else, such as an answer from
  * another device, is newer or was set on purpose.
@@ -24,6 +26,11 @@
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
+import {load, put} from 'qtype_unichem/database';
+
+/** @type {Promise<void>|null} The copies from the database, put back into the storage of the tab. */
+let ready = null;
 
 /** @type {number} Largest number of answers to remember. */
 const MAX_SEEN = 300;
@@ -44,9 +51,27 @@ const hash = (text) => {
 };
 
 /**
+ * Put back what a new login has removed from the storage of the tab. Drafts can be opened afterwards.
+ *
+ * @returns {Promise<void>}
+ */
+export const prepare = () => {
+    ready = ready ?? load(String(M.cfg.userId)).then((entries) => entries.forEach(([key, data]) => {
+        try {
+            if (window.sessionStorage.getItem(key) === null) {
+                window.sessionStorage.setItem(key, JSON.stringify(data));
+            }
+        } catch (error) {
+            // Without storage there are no drafts.
+        }
+    }));
+    return ready;
+};
+
+/**
  * Draft of one answer.
  */
-export default class Draft {
+export class Draft {
     /**
      * Constructor.
      *
@@ -91,5 +116,6 @@ export default class Draft {
         } catch (error) {
             // The storage is full or not allowed. The answer is still in the form.
         }
+        put(this.key, String(M.cfg.userId), this.data);
     }
 }

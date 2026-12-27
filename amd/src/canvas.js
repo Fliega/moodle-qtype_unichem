@@ -28,7 +28,7 @@
 import {getStrings} from 'core/str';
 import Pending from 'core/pending';
 import {getCurve, getCurveDistance, getCurvePlace} from 'qtype_unichem/arrows';
-import Draft from 'qtype_unichem/draft';
+import {Draft, prepare} from 'qtype_unichem/draft';
 import {BOND_LENGTH, MAX_ARROWS, MAX_ATOMS, Structure, getAngle, getDistance, move} from 'qtype_unichem/structure';
 import {StructureView, writeCharge} from 'qtype_unichem/structure_view';
 import Valences from 'qtype_unichem/valences';
@@ -986,6 +986,7 @@ export const init = async(id) => {
         component: 'qtype_unichem',
         param: Object.fromEntries(TEXTS[key].map((name) => [name, `{${name}}`])),
     })));
+    await prepare();
     const canvas = new Canvas(root, Object.fromEntries(names.map((name, index) => [name, texts[index]])));
     root.classList.add('uch-ready');
     pending.resolve();

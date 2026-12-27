@@ -17,6 +17,8 @@
 // NOTE: no MOODLE_INTERNAL test here, this file may be required by behat before including /config.php.
 require_once(__DIR__ . '/../../../../../lib/behat/behat_base.php');
 
+use Behat\Mink\Exception\ExpectationException;
+
 /**
  * Steps for drawing areas.
  *
@@ -63,5 +65,44 @@ class behat_qtype_unichem extends behat_base {
         };
         $driver->action()->moveToElement(...$move($from))->clickAndHold()->moveToElement(...$move($to))->release()->perform();
         $this->wait_for_pending_js();
+    }
+
+    /**
+     * Ends the session of the person, as a timeout does, while the page stays open.
+     *
+     * @When /^the session behind the chemistry page ends$/
+     */
+    public function the_session_ends(): void {
+        global $CFG;
+        $this->getSession()->setCookie('MoodleSession' . $CFG->sessioncookie, null);
+    }
+
+    /**
+     * Empties the storage of the tab, as Moodle does at a new login since version 5.3.
+     *
+     * @When /^the browser tab forgets the chemistry page$/
+     */
+    public function the_tab_forgets(): void {
+        $this->execute_script('window.sessionStorage.clear();');
+    }
+
+    /**
+     * Presses a button when the session is over, and checks that the page stays with a message.
+     *
+     * Everything is one step: Behat takes an open message about an error for a failure of the step.
+     *
+     * @When /^I press "(?P<button>[^"]*)" after the session of the chemistry page has ended$/
+     * @param string $button Text of the button.
+     */
+    public function i_press_after_the_session_has_ended(string $button): void {
+        $this->the_session_ends();
+        $this->find_button($button)->click();
+        $message = $this->find('css', '.moodle-dialogue-exception');
+        if (!str_contains($message->getText(), get_string('servicerequireslogin', 'webservice'))) {
+            throw new ExpectationException('Another message: ' . $message->getText(), $this->getSession());
+        }
+        $this->find('css', '.moodle-dialogue-exception .closebutton')->click();
+        // Moodle removes the closed window from the page a moment later.
+        $this->ensure_element_does_not_exist('.moodle-dialogue-exception', 'css_element');
     }
 }

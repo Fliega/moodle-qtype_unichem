@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace qtype_unichem;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use qtype_unichem\local\mode\answer_subjects;
 use qtype_unichem\local\variant\placeholder;
 use qtype_unichem\output\canvas;
 use qtype_unichem\output\complex_picture;
@@ -48,6 +49,7 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
 
 #[CoversClass(\qtype_unichem_question::class)]
 #[CoversClass(\qtype_unichem_renderer::class)]
+#[CoversClass(answer_subjects::class)]
 #[CoversClass(part_view::class)]
 #[CoversClass(quantity_task::class)]
 #[CoversClass(equation_task::class)]
@@ -74,6 +76,7 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_unichem_question
  * @covers     \qtype_unichem_renderer
+ * @covers     \qtype_unichem\local\mode\answer_subjects
  * @covers     \qtype_unichem\output\part_view
  * @covers     \qtype_unichem\output\quantity_task
  * @covers     \qtype_unichem\output\equation_task
@@ -426,6 +429,58 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $question = $this->make_question('ice');
         $this->assertNull($question->validate_can_regrade_with_other_version($this->make_question('ice')));
         $this->assertNotNull($question->validate_can_regrade_with_other_version($this->make_question('energy')));
+    }
+
+    /**
+     * Cases for {@see test_regrade_when_the_author_changed_the_task()}.
+     *
+     * @return array[] The task before and after, and whether the old answers still fit.
+     */
+    public static function get_changed_tasks(): array {
+        $equation = static fn(string $reaction): array => [
+            'mode' => 'stoichiometry',
+            'equation' => ['reaction' => $reaction],
+        ];
+        $lewis = static fn(string $smiles): array => [
+            'mode' => 'stoichiometry',
+            'lewis' => ['structures' => [$smiles], 'ask' => ['structure' => 1, 'charges' => 1]],
+        ];
+        $spectrum = static fn(string $smiles, int $atom, float $position = 2.1): array => [
+            'mode' => 'spectroscopy',
+            'spectra' => [[
+                'type' => '1H_NMR',
+                'structure' => $smiles,
+                'peaks' => [['peak_id' => 'methyl', 'position' => $position, 'integration' => 3, 'atoms' => [$atom]]],
+            ]],
+        ];
+        return [
+            'species in another order' => [$equation('H2 + O2 -> H2O'), $equation('O2 + H2 -> H2O'), false],
+            'another species' => [$equation('H2 + O2 -> H2O'), $equation('N2 + O2 -> N2O'), true],
+            'atoms in another order' => [$lewis('[O-][N+](=O)O'), $lewis('O[N+](=O)[O-]'), false],
+            'another element' => [$lewis('O=C=O'), $lewis('S=C=O'), true],
+            'numbers of the atoms' => [$spectrum('CC=O', 1), $spectrum('O=CC', 3), false],
+            'position of a peak' => [$spectrum('CC=O', 1), $spectrum('CC=O', 1, 2.2), true],
+        ];
+    }
+
+    /**
+     * A regrade is refused if the fields ask about the same things in another order.
+     *
+     * @dataProvider get_changed_tasks
+     * @param array $before Definition.
+     * @param array $after Definition of the new version.
+     * @param bool $fits Whether the old answers still fit.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_changed_tasks')]
+    public function test_regrade_when_the_author_changed_the_task(array $before, array $after, bool $fits): void {
+        $old = $this->make_question('ice', ['definition' => json_encode($before)]);
+        $new = $this->make_question('ice', ['definition' => json_encode($after)]);
+        $this->start_attempt_at_question($old, 'deferredfeedback', 4);
+        $this->process_submission($old->get_correct_response());
+        $this->finish();
+        $this->check_current_mark(4);
+        $error = $this->get_question_attempt()->validate_can_regrade_with_other_version($new);
+        $this->assertSame($fits ? null : get_string('regradefieldsmoved', 'qtype_unichem'), $error);
     }
 
     public function test_random_variant(): void {

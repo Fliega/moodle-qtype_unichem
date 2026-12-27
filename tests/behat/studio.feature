@@ -72,3 +72,9 @@ Feature: Write chemistry questions without JSON
     And I should not see "Energy profile" in the ".uch-studio-parts" "css_element"
     And I should see "The task has no problems."
     And the ".uch-studio" "css_element" should meet accessibility standards
+
+  Scenario: The form stays open when the session has ended
+    Given I am on the "Acetic acid" "core_question > edit" page logged in as "teacher"
+    And I set the field "Question name" to "Vinegar"
+    When I press "Preview" after the session of the chemistry page has ended
+    Then the field "Question name" matches value "Vinegar"

@@ -57,6 +57,15 @@ class qtype_unichem extends question_type {
         'negativepenalty' => 0,
     ];
 
+    /** @var array<string, int[]> Smallest and largest value of settings. The form offers no others. */
+    private const LIMITS = [
+        'numerictolerance' => [0, 100],
+        'negativepenalty' => [0, 1],
+        'sigfigtolerance' => [0, 3],
+        'canvaswidth' => [200, 2000],
+        'canvasheight' => [150, 1500],
+    ];
+
     /** @var string[] Settings remembered for the next new question. */
     private const REMEMBERED = ['numerictolerance', 'enforcesigfigs', 'sigfigtolerance', 'negativepenalty'];
 
@@ -80,16 +89,40 @@ class qtype_unichem extends question_type {
         $definition = (string)($question->definition ?? '');
         $rules = (string)($question->procedural ?? '');
         $errors = template::find_errors($definition, $rules);
-        if ($errors) {
-            return (object)['error' => implode(' ', array_merge(...array_values($errors)))];
+        $texts = array_merge(self::find_setting_errors($question), ...array_values($errors));
+        if ($texts) {
+            return (object)['error' => implode(' ', $texts)];
         }
         $template = template::read($definition, $rules);
         $question->definition = $template->get_definition_json();
         $question->procedural = $template->get_rules_json();
         $question->mode = $template->get_mode();
+        $rules = [settings::VALENCE_WARN, settings::VALENCE_REVIEW, settings::VALENCE_IGNORE];
+        if (!in_array($question->valencelinter ?? null, $rules, true)) {
+            $question->valencelinter = settings::VALENCE_REVIEW;
+        }
         parent::save_question_options($question);
         $this->save_hints($question);
         return true;
+    }
+
+    /**
+     * Problems of the settings. Imports get here without the checks of the form.
+     *
+     * @param stdClass $question Question with its settings.
+     * @return string[]
+     */
+    private static function find_setting_errors(stdClass $question): array {
+        $errors = [];
+        foreach (self::LIMITS as $field => [$min, $max]) {
+            $value = $question->$field ?? self::OPTION_DEFAULTS[$field];
+            if (!is_numeric($value) || $value < $min || $value > $max) {
+                $errors[] = get_string('errorsetting', 'qtype_unichem', [
+                    'name' => get_string($field, 'qtype_unichem'), 'min' => $min, 'max' => $max,
+                ]);
+            }
+        }
+        return $errors;
     }
 
     #[\Override]

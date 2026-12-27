@@ -92,3 +92,36 @@ Feature: Draw structures
     And I press "id_submitbutton"
     And I am on the "New structure" "core_question > preview" page
     And I should see "(R)-butan-2-ol"
+
+  Scenario: A drawing that was not sent comes back after a new login, but not for somebody else
+    Given the following "users" exist:
+      | username |
+      | student  |
+      | other    |
+    And the following "course enrolments" exist:
+      | user    | course | role    |
+      | student | C1     | student |
+      | other   | C1     | student |
+    And the following "activities" exist:
+      | activity | name   | course | idnumber |
+      | quiz     | Quiz 1 | C1     | quiz1    |
+    And quiz "Quiz 1" contains the following questions:
+      | question | page |
+      | Butanol  | 1    |
+    And I am on the "Quiz 1" "mod_quiz > View" page logged in as "student"
+    And I press "Attempt quiz"
+    And I click on ".uch-area" "css_element"
+    And I type "1"
+    And I should see "Atom 2: C, hydrogen atoms: 3, charge: 0, bound to: C1."
+    When the session behind the chemistry page ends
+    And I am on the "Quiz 1" "mod_quiz > View" page logged in as "student"
+    And the browser tab forgets the chemistry page
+    And I press "Continue your attempt"
+    Then I should see "They have been restored."
+    When the session behind the chemistry page ends
+    And I am on the "Quiz 1" "mod_quiz > View" page logged in as "other"
+    And I press "Attempt quiz"
+    Then I should not see "They have been restored."
+    # The first atom shows that the area was empty.
+    And I click on ".uch-area" "css_element"
+    And I should see "Atom 1: C, hydrogen atoms: 4, charge: 0, bound to: nothing."
