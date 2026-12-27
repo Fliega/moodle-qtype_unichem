@@ -26,6 +26,12 @@
 defined('MOODLE_INTERNAL') || die();
 
 $definitions = [
+    'conflicts' => [
+        'mode' => \core_cache\store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'staticacceleration' => true,
+    ],
     'mistakes' => [
         'mode' => \core_cache\store::MODE_APPLICATION,
         'simplekeys' => true,

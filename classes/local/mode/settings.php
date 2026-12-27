@@ -36,6 +36,9 @@ final class settings {
     /** @var string Atoms with too many bonds are never pointed out. */
     public const VALENCE_IGNORE = 'ignore';
 
+    /** @var string[] What can happen with impossible valences. */
+    public const VALENCE_RULES = [self::VALENCE_WARN, self::VALENCE_REVIEW, self::VALENCE_IGNORE];
+
     /**
      * Constructor.
      *

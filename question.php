@@ -221,10 +221,8 @@ class qtype_unichem_question extends question_graded_automatically {
         if (!$otherversion instanceof self || $this->get_expected_data() != $otherversion->get_expected_data()) {
             return get_string('regradefieldsdiffer', 'qtype_unichem');
         }
-        // The engine asks the old version first and then the new one, so both directions have to work.
-        $canreplace = $this->template->can_replace($otherversion->template)
-            && $otherversion->template->can_replace($this->template);
-        return $canreplace ? null : get_string('regradevariantsdiffer', 'qtype_unichem');
+        $problem = $this->template->find_conflict($otherversion->template);
+        return $problem === null ? null : get_string($problem, 'qtype_unichem');
     }
 
     #[\Override]

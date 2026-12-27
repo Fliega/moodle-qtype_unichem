@@ -23,6 +23,14 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use qtype_unichem\local\mode\definition;
+use qtype_unichem\local\variant\template;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/question/type/unichem/questiontype.php');
+
 /**
  * Restores the settings of chemistry questions.
  *
@@ -50,13 +58,42 @@ class restore_qtype_unichem_plugin extends restore_qtype_plugin {
      */
     public function process_unichem($data): void {
         global $DB;
-        $data = (object)$data;
         if (!$this->get_mappingid('question_created', $this->get_old_parentid('question'))) {
             return;
         }
+        $data = (object)$this->checked((array)$data);
         $oldid = $data->id;
         $data->questionid = $this->get_new_parentid('question');
         $this->set_mapping('qtype_unichem_options', $oldid, $DB->insert_record('qtype_unichem_options', $data));
+    }
+
+    /**
+     * Replace settings the question cannot work with.
+     *
+     * A definition that can be read is left as it is, even if the form would refuse it today: it may come from an older version
+     * with fewer checks.
+     *
+     * @param array $data Data from the backup.
+     * @return array Data that can be used.
+     */
+    private function checked(array $data): array {
+        $problems = [];
+        try {
+            template::read((string)($data['definition'] ?? ''), $data['procedural'] ?? null);
+        } catch (\Throwable $e) {
+            // Without a task the question cannot be opened, not even to correct it.
+            $problems[] = 'The task was replaced by an example, because it cannot be read. ' . $e->getMessage();
+            $starter = definition::starter();
+            $data = ['mode' => $starter->get_mode(), 'definition' => $starter->to_json(), 'procedural' => null] + $data;
+        }
+        [$data, $replaced] = \qtype_unichem::clean_settings($data);
+        if ($replaced) {
+            $problems[] = 'Set to the default: ' . implode(', ', $replaced) . '.';
+        }
+        foreach ($problems as $problem) {
+            $this->task->log('Chemistry question ' . $this->get_new_parentid('question') . ": $problem", backup::LOG_WARNING);
+        }
+        return $data;
     }
 
     #[\Override]

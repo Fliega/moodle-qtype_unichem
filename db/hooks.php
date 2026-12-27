@@ -30,4 +30,8 @@ $callbacks = [
         'hook' => \core\hook\output\after_standard_main_region_html_generation::class,
         'callback' => [\qtype_unichem\hook_callbacks::class, 'link_mistakes'],
     ],
+    [
+        'hook' => \core\hook\output\before_footer_html_generation::class,
+        'callback' => [\qtype_unichem\local\browser_copies::class, 'before_footer'],
+    ],
 ];

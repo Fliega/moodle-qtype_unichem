@@ -126,20 +126,43 @@ final class template_test extends \advanced_testcase {
             return template::read($template->get_definition_json(), json_encode($rules));
         };
         $plain = template::read(definition::starter()->to_json(), null);
-        $this->assertTrue($plain->can_replace($plain));
-        $this->assertFalse($plain->can_replace($template));
-        $this->assertFalse($template->can_replace($plain));
+        $this->assertNull($plain->find_conflict($plain));
+        $this->assertSame('regradevariantsdiffer', $plain->find_conflict($template));
+        $this->assertSame('regradevariantsdiffer', $template->find_conflict($plain));
         $corrected = $change(static function (array &$rules): void {
             $rules['parameters']['acid']['values'][0]['ka'] = 1.75e-5;
             $rules['conditions'][] = 'c > 0.2';
         });
-        $this->assertTrue($corrected->can_replace($template));
+        $this->assertNull($corrected->find_conflict($template));
         $renamed = $change(static function (array &$rules): void {
             $rules['parameters']['more'] = ['values' => [1]];
         });
-        $this->assertFalse($renamed->can_replace($template));
+        $this->assertSame('regradevariantsdiffer', $renamed->find_conflict($template));
         $drawn = ['acid' => ['formula' => 'CH3COOH', 'base' => 'CH3COO^-', 'ka' => 1.8e-5], 'c' => 0.1];
         $this->assertSame(1.75e-5, $corrected->refresh($drawn)['acid']['ka']);
         $this->assertSame([], $plain->refresh($drawn));
+    }
+
+    public function test_versions_are_compared_only_once(): void {
+        $this->resetAfterTest();
+        $template = variant_starter::get('acid');
+        $rules = json_decode($template->get_rules_json(), true);
+        $rules['parameters']['acid']['values'][0]['ka'] = 1.75e-5;
+        $corrected = template::read($template->get_definition_json(), json_encode($rules));
+        $getkey = new \ReflectionMethod(template::class, 'get_comparison_key');
+        $key = $getkey->invoke($corrected, $template);
+        $this->assertSame($key, $getkey->invoke($template, $corrected));
+        $cache = \core_cache\cache::make('qtype_unichem', 'conflicts');
+        $this->assertFalse($cache->get($key));
+        $this->assertNull($corrected->find_conflict($template));
+        $this->assertSame('none', $cache->get($key));
+
+        // Another result in the cache shows that nothing is calculated again, in either direction.
+        $cache->set($key, 'regradefieldsmoved');
+        $this->assertSame('regradefieldsmoved', $corrected->find_conflict($template));
+        $this->assertSame('regradefieldsmoved', $template->find_conflict($corrected));
+        // Another version of the plugin may compare in another way.
+        set_config('version', 1, 'qtype_unichem');
+        $this->assertNull($template->find_conflict($corrected));
     }
 }

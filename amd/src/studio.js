@@ -22,12 +22,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
-import Fragment from 'core/fragment';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getStrings} from 'core/str';
 import Templates from 'core/templates';
+import {callService, requestFragment} from 'qtype_unichem/request';
 import {fill, make, makeButton} from 'qtype_unichem/studio_dom';
 import {Fields} from 'qtype_unichem/studio_fields';
 
@@ -372,7 +371,7 @@ class Studio {
         const pending = new Pending('qtype_unichem/studio');
         try {
             const args = {contextid: Number(this.root.dataset.uchContext), name};
-            const result = await Ajax.call([{methodname: 'qtype_unichem_read_template', args}])[0];
+            const result = await callService('qtype_unichem_read_template', args);
             if (this.rules) {
                 this.rules.value = result.procedural;
                 this.rules.dispatchEvent(new Event('change', {bubbles: true}));
@@ -417,7 +416,7 @@ class Studio {
                 contextid: Number(this.root.dataset.uchContext), definition: this.definition.value,
                 procedural: this.rules?.value ?? '',
             };
-            const {errors} = await Ajax.call([{methodname: 'qtype_unichem_check_definition', args}])[0];
+            const {errors} = await callService('qtype_unichem_check_definition', args);
             if (number !== this.checks) {
                 return;
             }
@@ -456,14 +455,8 @@ class Studio {
         const place = this.root.querySelector('.uch-studio-preview');
         const args = {definition: this.definition.value, procedural: this.rules?.value ?? ''};
         try {
-            // The promise of the fragment has two results, so it cannot be awaited.
-            await new Promise((resolve, reject) => {
-                Fragment.loadFragment('qtype_unichem', 'preview', Number(this.root.dataset.uchContext), args).then((html, js) => {
-                    Templates.replaceNodeContents(place, html, js);
-                    resolve();
-                    return html;
-                }).catch(reject);
-            });
+            const {html, js} = await requestFragment('preview', Number(this.root.dataset.uchContext), args);
+            Templates.replaceNodeContents(place, html, js);
         } catch (error) {
             Notification.exception(error);
         } finally {

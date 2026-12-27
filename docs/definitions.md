@@ -153,8 +153,8 @@ The mode `spectroscopy` has up to 6 `spectra`, a `titration`, or both. It can al
         "frequency_mhz": 400,
         "structure": "CCOC(=O)C",
         "peaks": [
-            {"peak_id": "ch2", "position": 4.12, "multiplicity": "q", "j_hz": 7.1, "integration": 2, "atoms": [2]},
-            {"peak_id": "ac", "position": 2.04, "multiplicity": "s", "integration": 3, "atoms": [6]}
+            {"peak_id": "p1", "position": 4.12, "multiplicity": "q", "j_hz": 7.1, "integration": 2, "atoms": [2]},
+            {"peak_id": "p2", "position": 2.04, "multiplicity": "s", "integration": 3, "atoms": [6]}
         ]
     }]
 }
@@ -176,6 +176,9 @@ The mode `spectroscopy` has up to 6 `spectra`, a `titration`, or both. It can al
 | `multiplicity`, `j_hz`, `integration` | For proton spectra: such as `s`, `dd` or `br s`; one coupling or a list; number of protons |
 | `intensity` | Height from 0 to 100, for the other types |
 | `weight`, `feedback` | As for cells |
+
+Students can see the ids of peaks, cells and points in the source of the page. So use neutral ones such as `p1` and `p2`, not
+the name of the group or anything else that gives the answer away.
 
 For NMR peaks, every atom counts by itself, so part of the atoms gets part of the marks. The atoms of an IR or MS peak,
 such as the two ends of a bond, only count together. Students choose atoms in the structure or type them, as in `C2,

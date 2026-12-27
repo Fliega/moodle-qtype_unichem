@@ -72,6 +72,7 @@ $string['bondsingle'] = 'Single bond';
 $string['bondtriple'] = 'Triple bond';
 $string['bondwedge'] = 'Wedged bond, towards the viewer';
 $string['boundhydrogens'] = 'Bound hydrogen atoms';
+$string['cachedef_conflicts'] = 'Differences between two versions of a question';
 $string['cachedef_mistakes'] = 'Typical mistakes in quizzes';
 $string['canvasheight'] = 'Height of the drawing area';
 $string['canvaswidth'] = 'Width of the drawing area';
@@ -150,11 +151,11 @@ Steps of a mechanism or a synthesis. They can have the same properties as a draw
 * <b>reagents</b>: text above the drawing area.
 * <b>transform</b>: reaction that leads from the step before to this one, for example "pcc" or "nabh4". It is used to carry errors forward.
 
-Spectra, for example {"type": "IR", "structure": "CC(=O)C", "peaks": [{"peak_id": "co", "position": 1715, "atoms": [2, 3]}]}:
+Spectra, for example {"type": "IR", "structure": "CC(=O)C", "peaks": [{"peak_id": "p1", "position": 1715, "atoms": [2, 3]}]}:
 
 * <b>type</b>: "1H_NMR", "13C_NMR", "IR" or "MS". Import a JCAMP-DX file above to add a measured spectrum with its peaks.
 * <b>structure</b>: SMILES or drawing that is shown with numbered atoms. Leave it out if students have to find it.
-* <b>peaks</b>: each needs a <b>peak_id</b> and a <b>position</b>. Students assign the peaks that have <b>atoms</b>, the numbers of the right atoms.
+* <b>peaks</b>: each needs a <b>peak_id</b> and a <b>position</b>. Students can see the ids in the source of the page, so use neutral ones such as p1 and p2. Students assign the peaks that have <b>atoms</b>, the numbers of the right atoms.
 * <b>multiplicity</b>, <b>j_hz</b>, <b>integration</b>: for proton signals. <b>intensity</b>: height of other peaks in percent.
 
 Titration curve, see the button for an example:
@@ -329,6 +330,7 @@ $string['errorrateseries'] = '"series" needs one reactant, rising "times" and po
 $string['errorrateseriesonly'] = 'The plot and the half-life can only be asked for with a "series".';
 $string['errorrateunits'] = '"concentration_unit" and "time_unit" must be known units, such as "M" and "s".';
 $string['errorreaction'] = '"reaction_display" and "subtype" must be text.';
+$string['errorsetting'] = '{$a->name}: enter a number from {$a->min} to {$a->max}.';
 $string['errorsize'] = 'Enter a whole number from {$a->min} to {$a->max}.';
 $string['errorspectra'] = '"spectra" must be a list of 1 to {$a} spectra.';
 $string['errorspectrum'] = 'Spectrum {$a->number}: {$a->error}';
@@ -657,6 +659,7 @@ $string['recordingnotice'] = 'The steps of your work on this question are record
 $string['redo'] = 'Redo';
 $string['region'] = 'Region {$a}';
 $string['regradefieldsdiffer'] = 'The versions have different answer fields.';
+$string['regradefieldsmoved'] = 'The versions have the same things in another order, for example the species of the equation or the atoms of the structure. The answers would be compared with the wrong key.';
 $string['regradevariantsdiffer'] = 'The random values of the versions do not fit together.';
 $string['relativeintensity'] = 'Relative intensity (%)';
 $string['replace'] = 'Replace';

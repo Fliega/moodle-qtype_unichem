@@ -140,6 +140,8 @@ final class jcamp_parser_test extends \basic_testcase {
         $table = ['XYDATA' => "(X++(Y..Y))\n1 5 6 7", 'FIRSTX' => '1000', 'LASTX' => '3000'];
         $wrong = [
             'data' => [
+                self::write(['DATA TYPE' => 'INFRARED SPECTRUM', 'LASTX' => '1E999'] + $table),
+                self::write(['DATA TYPE' => 'INFRARED SPECTRUM', 'YFACTOR' => '1E999'] + $table),
                 '', 'CCO', self::write(['DATA TYPE' => 'INFRARED SPECTRUM']),
                 self::write(['DATA TYPE' => 'INFRARED SPECTRUM', 'XYDATA' => "(X++(Y..Y))\n1 5 6"]),
                 self::write(['DATA TYPE' => 'INFRARED SPECTRUM', 'XYDATA' => "(X++(Y..Y))\n1 5 5 5"] + $table),

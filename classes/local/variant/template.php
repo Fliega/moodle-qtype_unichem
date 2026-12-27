@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace qtype_unichem\local\variant;
 
+use qtype_unichem\local\mode\answer_subjects;
 use qtype_unichem\local\mode\definition;
 use qtype_unichem\local\mode\settings;
 
@@ -33,8 +34,11 @@ final class template {
     /** @var int Most variants whose problems are reported. */
     private const MAX_REPORTED = 3;
 
-    /** @var array<string, bool> Results of {@see template::can_replace()} by the contents of both versions. */
-    private static array $replaceable = [];
+    /** @var string Marker in the cache for two versions without a conflict. */
+    private const NO_CONFLICT = 'none';
+
+    /** @var int Seconds to wait for somebody else who compares the same versions. */
+    private const MAX_WAIT = 10;
 
     /**
      * Constructor.
@@ -232,48 +236,117 @@ final class template {
      * @throws variant_exception If the values cannot be used.
      */
     public function make(array $drawn): definition {
-        $data = $this->rules ? placeholder::fill($this->data, $this->get_values($drawn)) : $this->data;
-        return definition::from_data($data);
+        return definition::from_data($this->fill($drawn));
     }
 
     /**
-     * Whether attempts at another version of the question can go on with this one.
+     * Decoded definition of a variant.
      *
-     * Every variant of the other version is tried, as the values of a single attempt are not known here.
+     * @param array $drawn Values from {@see template::draw()}.
+     * @return array
+     * @throws variant_exception If the values cannot be used.
+     */
+    private function fill(array $drawn): array {
+        return $this->rules ? placeholder::fill($this->data, $this->get_values($drawn)) : $this->data;
+    }
+
+    /**
+     * Why attempts cannot change between this and another version of the question. The answer is the same in both directions.
+     *
+     * Every variant is tried, as the values of a single attempt are not known here. This can take seconds, and a whole course may
+     * ask in the same moment, when a quiz starts whose attempts were created before the question was changed. So the first one
+     * calculates, and the others wait for the result.
      *
      * @param self $other Other version.
-     * @return bool
+     * @return string|null Name of a language string, null if they can go on.
      */
-    public function can_replace(self $other): bool {
-        if (!$this->rules || !$other->rules) {
-            return $this->rules === $other->rules;
+    public function find_conflict(self $other): ?string {
+        if (!$this->rules !== !$other->rules) {
+            return 'regradevariantsdiffer';
         }
-        $contents = [$this->data, $this->rules->to_json(), $other->data, $other->rules->to_json()];
-        $key = sha1(json_encode($contents, JSON_THROW_ON_ERROR));
-        return self::$replaceable[$key] ??= $this->accepts_variants($other);
+        if ($this->get_hash() === $other->get_hash()) {
+            return null;
+        }
+        $key = $this->get_comparison_key($other);
+        $cache = \core_cache\cache::make('qtype_unichem', 'conflicts');
+        $result = $cache->get($key);
+        if ($result === false) {
+            $lock = \core\lock\lock_config::get_lock_factory('qtype_unichem')->get_lock($key, self::MAX_WAIT);
+            try {
+                $result = $cache->get($key);
+                if ($result === false) {
+                    $result = $this->compare_both_ways($other) ?? self::NO_CONFLICT;
+                    $cache->set($key, $result);
+                }
+            } finally {
+                $lock && $lock->release();
+            }
+        }
+        return $result === self::NO_CONFLICT ? null : $result;
     }
 
     /**
-     * Whether every variant of another version works with this one and has the same answer fields.
+     * Compare two versions in both directions, always in the same order, so that the reason does not depend on who asks.
      *
-     * @param self $other Other version with rules.
-     * @return bool
+     * @param self $other Other version.
+     * @return string|null Name of a language string, null if all answers still fit.
      */
-    private function accepts_variants(self $other): bool {
+    private function compare_both_ways(self $other): ?string {
+        [$first, $second] = strcmp($this->get_hash(), $other->get_hash()) < 0 ? [$this, $other] : [$other, $this];
+        return $first->compare_variants($second) ?? $second->compare_variants($first);
+    }
+
+    /**
+     * Key of the result for two versions in the cache, the same in both directions.
+     *
+     * @param self $other Other version.
+     * @return string
+     */
+    private function get_comparison_key(self $other): string {
+        $hashes = [$this->get_hash(), $other->get_hash()];
+        sort($hashes, SORT_STRING);
+        return sha1(implode(' ', [...$hashes, get_config('qtype_unichem', 'version')]));
+    }
+
+    /**
+     * Hash of the definition and its rules.
+     *
+     * @return string
+     */
+    private function get_hash(): string {
+        return sha1(json_encode([$this->data, $this->get_rules_json()], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Compare every variant of another version with the same values in this one.
+     *
+     * @param self $other Other version, which has rules if this one has.
+     * @return string|null Name of a language string, null if all answers still fit.
+     */
+    private function compare_variants(self $other): ?string {
         $shape = null;
         for ($number = 1; $number <= $other->count_variants(); $number++) {
             $drawn = $other->draw($number);
-            $shape ??= self::get_shape($other->make($drawn));
             try {
-                $definition = $this->make($this->refresh($drawn));
+                [$before, $after] = [$other->fill($drawn), $this->fill($this->refresh($drawn))];
             } catch (variant_exception $e) {
-                return false;
+                return 'regradevariantsdiffer';
             }
-            if ($definition->errors || self::get_shape($definition) !== $shape) {
-                return false;
+            if ($before === $after) {
+                continue;
+            }
+            [$before, $after] = [definition::from_data($before), definition::from_data($after)];
+            if ($this->rules) {
+                $shape ??= self::get_shape($before);
+                if ($after->errors || self::get_shape($after) !== $shape) {
+                    return 'regradevariantsdiffer';
+                }
+            }
+            if (answer_subjects::have_moved($before->make_mode(new settings()), $after->make_mode(new settings()))) {
+                return 'regradefieldsmoved';
             }
         }
-        return true;
+        return null;
     }
 
     /**

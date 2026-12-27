@@ -23,11 +23,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getStrings} from 'core/str';
 import {init as initCanvas} from 'qtype_unichem/canvas';
+import {callService} from 'qtype_unichem/request';
 
 /** @type {string} Name of the drawing that students start from, as in the definition. */
 const INITIAL = 'initial_canvas';
@@ -227,7 +227,7 @@ class KeyEditor {
         const request = this.requests;
         try {
             const args = {contextid: Number(this.root.dataset.uchContext), text};
-            const result = await Ajax.call([{methodname: 'qtype_unichem_read_structure', args}])[0];
+            const result = await callService('qtype_unichem_read_structure', args);
             if (request !== this.requests) {
                 return false;
             }
@@ -267,7 +267,7 @@ class KeyEditor {
         const pending = new Pending('qtype_unichem/key_editor');
         try {
             const args = {contextid: Number(this.root.dataset.uchContext), text};
-            const result = await Ajax.call([{methodname: 'qtype_unichem_read_spectrum', args}])[0];
+            const result = await callService('qtype_unichem_read_spectrum', args);
             const data = this.parse();
             if (result.error || data?.mode !== 'spectroscopy') {
                 this.showError(result.error || this.texts[5]);

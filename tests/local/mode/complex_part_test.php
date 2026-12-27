@@ -168,8 +168,19 @@ final class complex_part_test extends \basic_testcase {
         $this->assertSame(['cx_group'], array_keys($mode->get_expected_data()));
         $task = $this->make_mode(['feedback' => 'secret'] + self::CIS)->export_task()['parts'][0];
         $this->assertSame([], $task['given']);
-        $this->assertSame(['Cl^-', 'NH3', 'en a', 'en b', 'en c'], $task['tokens']);
+        $this->assertSame(['Cl^-', 'en a', 'en b', 'en c', 'NH3'], $task['tokens']);
         $this->assertDoesNotMatchRegularExpression('~secret|weight|positions~', json_encode($task));
+    }
+
+    /**
+     * The list of ligands does not show which ones the author added as wrong choices at its end.
+     */
+    public function test_ligands_are_listed_by_text(): void {
+        $ligands = ['NH3', ['name' => 'en', 'donors' => ['N', 'N']], 'Cl^-', 'OH2', 'Br^-'];
+        $mode = $this->make_mode(['ligands' => $ligands] + self::CIS);
+        $tokens = $mode->export_task()['parts'][0]['tokens'];
+        $this->assertSame(['Br^-', 'Cl^-', 'en a', 'en b', 'en c', 'NH3', 'OH2'], $tokens);
+        $this->assertEqualsWithDelta(1.0, $mode->grade($mode->get_correct_response())->fraction(), 1e-9);
     }
 
     public function test_definitions(): void {

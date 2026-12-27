@@ -57,7 +57,7 @@ statistics, backup and privacy functions of Moodle.
 - Typical mistakes with their own feedback, counted in the quiz statistics and in a report for each quiz or group
 - Comparison of the student's answer with the closest right one in the review
 - Weight and feedback for every cell, and an optional deduction for wrong answers
-- Unsent drawings come back after a reload in the same browser tab
+- Unsent drawings come back after a reload, a lost connection or a new login in the same browser
 - Optional recording and replay of the steps of a student's work
 
 ## Screenshots
@@ -75,12 +75,29 @@ statistics, backup and privacy functions of Moodle.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.3 (stable) |
+| Release | 1.0.4 (stable) |
 | Dependencies | None |
 
 In the Moodle App, values, units, choices and coefficients can be entered. Drawing areas and diagrams are replaced with
 a hint to open the question in a web browser, and what was drawn there is kept. For quizzes with structures or diagrams,
 students should be told to use a browser.
+
+## Quality
+
+| What | How much, version 1.0.4 |
+| --- | --- |
+| Unit tests | 510 tests with 7,753 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
+| Browser tests | 32 scenarios with 629 steps in Chrome on Moodle 5.3, among them keyboard and accessibility checks |
+| Marks compared | 1,299 pairs of structures and 374 numbers, units and equations compared with an own calculation: no wrong mark |
+| Trial with realistic data | 300 students, 45 questions from all templates, two quizzes with 298 attempts each: marks, reports, backup and two restores, copy, course reset and deletion of personal data |
+| Update | Update from 1.0.3 with these attempts: marks and texts compared before and after, and 26,550 answers regraded, no mark changed |
+| Outages | Slow, hanging and refusing server and an ended session, on attempts and on the editing form |
+| Security | Pages, reports and web services called as teacher, tutor of one group, teacher without a group, student and visitor; 1,530 broken, invented and very long answers |
+
+Not tested: Safari, real phones and tablets (only their emulation in Chrome), screen readers, Moodle on Windows servers,
+and 300 students at the same moment. The figures do not replace a trial on your own site. The [test
+plan](https://github.com/Fliega/moodle-qtype_unichem/blob/main/docs/TEST_PLAN.md) describes all cases, the test data
+and the measured times.
 
 ## Installation
 
@@ -148,13 +165,19 @@ The question itself and its editing form use these functions. They are available
   report, is logged. Recorded steps are reported by the browser of the student; they are no proof and never influence
   the mark.
 - Imported files are not stored; only the reduced curve and the peaks are.
-- Unsent drawings are kept in the session storage of the browser tab.
+- The browser keeps a copy of each drawing, in the session storage of the tab and in IndexedDB, in case it cannot be
+  sent. A copy is deleted as soon as the quiz has saved the answer automatically, after the quiz was submitted in the
+  same login, and whenever a question with a drawing area is opened: copies of answers that have arrived there, copies of
+  finished attempts, copies older than one day (up to two days if the clock of the computer was set back), and copies of other users. If no such question is opened again in this browser, a
+  copy stays until its data is cleared. On shared computers, let students use guest or exam accounts that are cleaned
+  after use.
 - When the site remembers question defaults, the settings of the last new chemistry question are kept as user
   preferences, which the privacy provider exports.
 
 ## Backup and restore
 
 Questions are part of course backups and of Moodle XML. Recorded steps are not included in course backups.
+A question whose task is damaged in the backup file gets an example task, and the log of the restore names the question.
 
 ## Accessibility
 
@@ -166,7 +189,14 @@ definitions](docs/definitions.md#structures-to-draw).
 
 - The Moodle App cannot show drawing areas and diagrams.
 - Random variants cannot move the places of a drawing; use SMILES for structures that differ.
+- On phones, the drawing area is scaled to the width of the screen, and atoms are close to each other. A tablet or a computer is
+  better for drawing.
 - Drawing needs JavaScript. Double bonds in large rings are drawn as cis; import a MOL file for trans ones.
+- Drawings made in a page that is outdated, because the attempt was continued elsewhere, are not saved by Moodle and may be lost.
+- If the server takes more than 30 seconds to answer an automatic save, a drawing changed in the meantime may not come back
+  after a lost connection. The same can happen if the clock of the computer is put forward before the page is opened again.
+- After the clock of the computer was set back, an older drawing that never arrived can replace something newer that was saved
+  on another device. The question says that it has restored a drawing.
 - MOL files of version V3000, allenes and square planar centres are not supported.
 - Lewis structures are entered as numbers in tables, for main group elements only.
 - Lone pairs are not drawn; an arrow from an atom takes its lone pair. A drawing holds up to 8 arrows.

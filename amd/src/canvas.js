@@ -28,7 +28,7 @@
 import {getStrings} from 'core/str';
 import Pending from 'core/pending';
 import {getCurve, getCurveDistance, getCurvePlace} from 'qtype_unichem/arrows';
-import Draft from 'qtype_unichem/draft';
+import {Draft, prepare} from 'qtype_unichem/draft';
 import {BOND_LENGTH, MAX_ARROWS, MAX_ATOMS, Structure, getAngle, getDistance, move} from 'qtype_unichem/structure';
 import {StructureView, writeCharge} from 'qtype_unichem/structure_view';
 import Valences from 'qtype_unichem/valences';
@@ -135,8 +135,8 @@ export class Canvas {
         this.onChoice = null;
 
         let value = this.input.value;
-        if (!this.config.readonly) {
-            value = this.restoreDraft(value);
+        if (this.input.name) {
+            value = this.openDraft(value);
         }
         this.load(value || this.config.initial);
         this.area.addEventListener('keydown', (event) => this.handleKey(event));
@@ -178,17 +178,20 @@ export class Canvas {
     }
 
     /**
-     * Take the draft of this tab if the answer never reached the server.
+     * Take the draft of this browser if the answer never reached the server. A question that is finished needs none.
      *
      * @param {string} value Answer on the page.
      * @returns {string} Answer to show.
      */
-    restoreDraft(value) {
-        if (!this.input.name) {
+    openDraft(value) {
+        const saved = new Draft(this.input.name);
+        if (this.config.readonly) {
+            saved.delete();
             return value;
         }
-        this.draft = new Draft(this.input.name);
-        const draft = this.draft.restore(value);
+        this.draft = saved;
+        const received = JSON.parse(this.root.closest('[data-uch-received]')?.dataset.uchReceived ?? '{}');
+        const draft = saved.restore(value, received[this.input.name] ?? []);
         if (draft === null) {
             return value;
         }
@@ -986,6 +989,7 @@ export const init = async(id) => {
         component: 'qtype_unichem',
         param: Object.fromEntries(TEXTS[key].map((name) => [name, `{${name}}`])),
     })));
+    await prepare();
     const canvas = new Canvas(root, Object.fromEntries(names.map((name, index) => [name, texts[index]])));
     root.classList.add('uch-ready');
     pending.resolve();

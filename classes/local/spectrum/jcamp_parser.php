@@ -111,6 +111,10 @@ final class jcamp_parser {
             throw new spectrum_exception('data');
         }
         $positions = $this->convert($positions, $type);
+        // Damaged files can have numbers that are too large.
+        if (array_filter([$frequency ?? 0, ...$positions, ...$heights], static fn(float $value): bool => !is_finite($value))) {
+            throw new spectrum_exception('data');
+        }
         if ($ispeaks || $type === spectrum_type::MASS) {
             return $spectrum + ['peaks' => $this->list_peaks($positions, $heights, $type)];
         }

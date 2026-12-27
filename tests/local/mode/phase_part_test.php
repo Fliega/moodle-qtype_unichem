@@ -48,15 +48,15 @@ final class phase_part_test extends \basic_testcase {
         $mode = $this->define([])->make_mode(new settings());
         $right = $mode->get_correct_response();
         $regions = ['pd_region1', 'pd_region2', 'pd_region3', 'pd_region4'];
-        $this->assertSame([...$regions, 'pd_p_room', 'pd_transition'], array_keys($right));
+        $this->assertSame([...$regions, 'pd_p_p1', 'pd_transition'], array_keys($right));
         $phases = array_map(static fn(string $field): string => $right[$field], $regions);
         $this->assertSame('solid', $phases[0]);
         $this->assertEqualsCanonicalizing(['solid', 'liquid', 'gas', 'supercritical'], $phases);
-        $this->assertSame('gas', $right['pd_p_room']);
+        $this->assertSame('gas', $right['pd_p_p1']);
         $this->assertEqualsWithDelta(194.7, (float)$right['pd_transition'], 1.5);
         $this->assertSame(1.0, $mode->grade($right)->fraction());
         $this->assertSame('correct', $mode->grade(['pd_transition' => '-78.5 °C'])->items['_pd_transition']->code);
-        $this->assertEqualsWithDelta(5 / 6, $mode->grade(['pd_p_room' => 'liquid'] + $right)->fraction(), 1e-6);
+        $this->assertEqualsWithDelta(5 / 6, $mode->grade(['pd_p_p1' => 'liquid'] + $right)->fraction(), 1e-6);
         $this->assertSame('Phase at 298 K and 1 bar', $mode->export_key()[4]['label']);
     }
 

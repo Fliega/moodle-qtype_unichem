@@ -7,7 +7,7 @@
                 "structure": "CCC(=O)C",
                 "peaks": [
                     {
-                        "peak_id": "m43",
+                        "peak_id": "p1",
                         "position": 43,
                         "atoms": [
                             3,
@@ -18,7 +18,7 @@
                         "intensity": 100
                     },
                     {
-                        "peak_id": "m57",
+                        "peak_id": "p2",
                         "position": 57,
                         "atoms": [
                             1,
@@ -30,7 +30,7 @@
                         "intensity": 8
                     },
                     {
-                        "peak_id": "m72",
+                        "peak_id": "p3",
                         "position": 72,
                         "atoms": [
                             1,

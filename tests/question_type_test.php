@@ -78,6 +78,31 @@ final class question_type_test extends \advanced_testcase {
         $this->create_question(['definition' => '{}']);
     }
 
+    public function test_settings_of_an_import_are_checked(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $record = $this->create_question();
+        $question = \question_bank::load_question_data($record->id);
+        $save = static function (array $settings) use ($question): mixed {
+            $data = (object)($settings + (array)$question->options + [
+                'id' => $question->id, 'context' => \context::instance_by_id($question->contextid), 'hint' => [],
+            ]);
+            return \question_bank::get_qtype('unichem')->save_question_options($data);
+        };
+        $wrong = [
+            'numerictolerance' => ['-5', '1e999', 'abc'], 'negativepenalty' => ['-3', '2'], 'sigfigtolerance' => ['9999'],
+            'canvaswidth' => ['0', 'x'], 'canvasheight' => ['999999999'],
+        ];
+        foreach ($wrong as $name => $values) {
+            foreach ($values as $value) {
+                $this->assertStringContainsString(get_string($name, 'qtype_unichem'), $save([$name => $value])->error);
+            }
+        }
+        $this->assertTrue($save(['numerictolerance' => '100', 'canvaswidth' => '200', 'valencelinter' => 'other']));
+        $stored = $DB->get_record('qtype_unichem_options', ['questionid' => $question->id]);
+        $this->assertEquals([100, 200, 'penalize'], [$stored->numerictolerance, $stored->canvaswidth, $stored->valencelinter]);
+    }
+
     public function test_delete(): void {
         global $DB;
         $this->resetAfterTest();

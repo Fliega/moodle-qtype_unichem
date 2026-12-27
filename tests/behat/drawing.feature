@@ -92,3 +92,126 @@ Feature: Draw structures
     And I press "id_submitbutton"
     And I am on the "New structure" "core_question > preview" page
     And I should see "(R)-butan-2-ol"
+
+  Scenario: A drawing that was not sent comes back after a new login, but not for somebody else
+    Given the following "users" exist:
+      | username |
+      | student  |
+      | other    |
+    And the following "course enrolments" exist:
+      | user    | course | role    |
+      | student | C1     | student |
+      | other   | C1     | student |
+    And the following "activities" exist:
+      | activity | name   | course | idnumber |
+      | quiz     | Quiz 1 | C1     | quiz1    |
+    And quiz "Quiz 1" contains the following questions:
+      | question | page |
+      | Butanol  | 1    |
+    And I am on the "Quiz 1" "mod_quiz > View" page logged in as "student"
+    And I press "Attempt quiz"
+    And I click on ".uch-area" "css_element"
+    And I type "1"
+    And I should see "Atom 2: C, hydrogen atoms: 3, charge: 0, bound to: C1."
+    When the session behind the chemistry page ends
+    And I am on the "Quiz 1" "mod_quiz > View" page logged in as "student"
+    And the browser tab forgets the chemistry page
+    And I press "Continue your attempt"
+    Then I should see "They have been restored."
+    When the session behind the chemistry page ends
+    And I am on the "Quiz 1" "mod_quiz > View" page logged in as "other"
+    And I press "Attempt quiz"
+    Then I should not see "They have been restored."
+    # The first atom shows that the area was empty.
+    And I click on ".uch-area" "css_element"
+    And I should see "Atom 1: C, hydrogen atoms: 4, charge: 0, bound to: nothing."
+
+  Scenario: A drawing that was not sent comes back after the clock of the computer was set back
+    Given the following "users" exist:
+      | username |
+      | student  |
+    And the following "course enrolments" exist:
+      | user    | course | role    |
+      | student | C1     | student |
+    And the following "activities" exist:
+      | activity | name   | course | idnumber |
+      | quiz     | Quiz 1 | C1     | quiz1    |
+    And quiz "Quiz 1" contains the following questions:
+      | question | page |
+      | Butanol  | 1    |
+    And I am on the "Quiz 1" "mod_quiz > View" page logged in as "student"
+    And I press "Attempt quiz"
+    And I click on ".uch-area" "css_element"
+    And I type "1"
+    And I should see "Atom 2: C, hydrogen atoms: 3, charge: 0, bound to: C1."
+    When I am on the "Quiz 1" "mod_quiz > View" page
+    And the clock of the computer is set back by "3" hours on the chemistry page
+    And I press "Continue your attempt"
+    Then I should see "They have been restored."
+    # Now it is sent, and the clock is set back again.
+    When I press "Finish attempt ..."
+    And the clock of the computer is set back by "3" hours on the chemistry page
+    And "student" empties the chemistry answer on another device
+    And I am on the "Quiz 1" "mod_quiz > View" page
+    And I press "Continue your attempt"
+    Then I should not see "They have been restored."
+    And the browser should have no copies of chemistry answers
+
+  Scenario: An answer that was changed on another device does not come back, and no copy is left after submission
+    Given the following "users" exist:
+      | username |
+      | student  |
+    And the following "course enrolments" exist:
+      | user    | course | role    |
+      | student | C1     | student |
+    # The review does not show the attempt.
+    And the following "activities" exist:
+      | activity | name   | course | idnumber | attemptimmediately | attemptopen | attemptclosed |
+      | quiz     | Quiz 1 | C1     | quiz1    | 0                  | 0           | 0             |
+    And quiz "Quiz 1" contains the following questions:
+      | question | page |
+      | Butanol  | 1    |
+    And I am on the "Quiz 1" "mod_quiz > View" page logged in as "student"
+    And I press "Attempt quiz"
+    And I click on ".uch-area" "css_element"
+    And I type "1"
+    And I should see "Atom 2: C, hydrogen atoms: 3, charge: 0, bound to: C1."
+    And I press "Finish attempt ..."
+    And "student" empties the chemistry answer on another device
+    When I am on the "Quiz 1" "mod_quiz > View" page
+    And I press "Continue your attempt"
+    Then I should not see "They have been restored."
+    And the browser should have no copies of chemistry answers
+    When I click on ".uch-area" "css_element"
+    And I type "1"
+    And I should see "Atom 2: C, hydrogen atoms: 3, charge: 0, bound to: C1."
+    And I press "Finish attempt ..."
+    And I press "Submit all and finish"
+    And I click on "Submit all and finish" "button" in the "Submit all your answers and finish?" "dialogue"
+    Then the browser should have no copies of chemistry answers
+
+  Scenario: An answer that was only saved automatically does not come back after it was changed on another device
+    Given the following config values are set as admin:
+      | autosaveperiod | 1 | quiz |
+    And the following "users" exist:
+      | username |
+      | student  |
+    And the following "course enrolments" exist:
+      | user    | course | role    |
+      | student | C1     | student |
+    And the following "activities" exist:
+      | activity | name   | course | idnumber |
+      | quiz     | Quiz 1 | C1     | quiz1    |
+    And quiz "Quiz 1" contains the following questions:
+      | question | page |
+      | Butanol  | 1    |
+    And I am on the "Quiz 1" "mod_quiz > View" page logged in as "student"
+    And I press "Attempt quiz"
+    And I click on ".uch-area" "css_element"
+    And I type "1"
+    And I should see "Atom 2: C, hydrogen atoms: 3, charge: 0, bound to: C1."
+    # The quiz has saved the answer by itself.
+    And the browser should have no copies of chemistry answers
+    When "student" empties the chemistry answer on another device without leaving the page
+    And I reload the page
+    Then I should not see "They have been restored."

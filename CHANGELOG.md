@@ -2,6 +2,38 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.4
+
+- Editing form: after the session of an author had ended, the next preview, drawing or template led to the login page, and
+  everything typed into the form was lost. The form now stays open with a message. It also stops waiting for a server that does
+  not reply within a minute.
+- Drawings that had not reached the server were lost when a student logged in again after the end of the session, because Moodle
+  5.3 empties the storage of the tab at that moment. They come back now if nothing newer has been saved. After the clock of the computer was set back, the
+  time of a copy says nothing: then a drawing that never arrived comes back even if something newer was saved on another device.
+  The copies in the browser are deleted after submission in the same login, and with the next question with a drawing area that
+  somebody opens there: those that have arrived, that are older than a day (up to two days if the clock was set back) or that
+  belong to somebody else.
+- The ligands to choose from for a complex are sorted by text. They were listed as the author had written them, often with the
+  wrong ones at the end.
+- The names of answer fields contain the ids of peaks and points. In the templates *IR bands of a hydroxy ketone* and
+  *Phase diagram of water*, these ids named the group or the state, which could be read in the source of the page. The ids in
+  the templates are neutral now. **Please check your own questions,** also those made from these templates: a new id is a new answer
+  field, so change it only as long as nobody has answered the question.
+- A question whose task cannot be read in a backup could not be opened after the restore. It gets an example task now, and the
+  log of the restore names it. Numbers outside of the limits get their default.
+- A drawing that a student had saved in one browser and then removed on another device came back when the first browser was used
+  again. This no longer happens.
+- Regrading after an author changed the order of species in an equation, or of atoms in a Lewis structure or a spectrum, compared
+  the answers with the wrong key and could take marks away. Such a regrade is now refused with an explanation. Corrected values,
+  tolerances and weights are regraded as before. In questions with random variants, every variant is compared. The
+  result is kept in a cache, so that a course that starts a quiz together does not compare them for each student.
+- A damaged JCAMP-DX file with numbers beyond all limits led to a general error of Moodle. It is now reported as not readable.
+- Imported questions with impossible settings, such as a negative tolerance that made every answer wrong, are refused with a message
+  that names the setting.
+- Moodle 4.5: on narrow screens the table of a data set made the editing form wider than the screen, and its checkboxes stood outside
+  of their cells. Definitions and structures in the form have letters of the same width there again.
+- Editing form, table of a data set: more room between a field and the checkbox below it.
+
 ## 1.0.3
 
 - Tables with input fields, such as the ICE table, no longer make the attempt page wider than the screen on phones.
