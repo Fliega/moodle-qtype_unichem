@@ -18,7 +18,7 @@
  * Definition class of chemistry questions.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -37,7 +37,7 @@ require_once($CFG->dirroot . '/question/type/questionbase.php');
  * A chemistry question in use. The mode does the work: fields, grading and what the browser may know.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -191,7 +191,9 @@ class qtype_unichem_question extends question_graded_automatically {
 
     #[\Override]
     public function summarise_response(array $response) {
-        return $this->get_task()->summarise($response);
+        // An emptied answer is an empty text. With null, the history of the attempt would show "Saved: {$a}".
+        return $this->get_task()->summarise($response)
+            ?? (array_intersect_key($response, $this->get_expected_data()) ? '' : null);
     }
 
     #[\Override]

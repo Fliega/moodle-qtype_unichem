@@ -27,7 +27,7 @@ use qtype_unichem\local\complex\symmetry;
  * A complex to build, and questions about its isomers and symmetry. All answers except the complex itself are calculated.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

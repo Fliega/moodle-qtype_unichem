@@ -29,7 +29,7 @@ use qtype_unichem\local\studio\library;
  * Web service that returns a ready-made question of the template library.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -24,7 +24,7 @@ namespace qtype_unichem\local\quantity;
  * Multiplication binds tighter than division: J/mol K is read as J/(mol K), which is what people mean by it.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

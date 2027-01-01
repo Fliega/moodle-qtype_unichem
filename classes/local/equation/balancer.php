@@ -22,7 +22,7 @@ namespace qtype_unichem\local\equation;
  * Finds whole numbers that solve a system of equations with zero on the right, without rounding.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -17,7 +17,7 @@
  * A structure while it is drawn: atoms with places, the bonds between them and curved arrows.
  *
  * @module     qtype_unichem/structure
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

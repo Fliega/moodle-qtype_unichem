@@ -18,7 +18,7 @@
  * English strings of the chemistry question type.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -519,6 +519,8 @@ $string['multiplicity'] = 'Multiplicity';
 $string['needsjavascript'] = 'Drawing needs JavaScript.';
 $string['negativepenalty'] = 'Deduction for wrong answers';
 $string['negativepenalty_help'] = 'Share of the marks of a cell or another item taken off when its answer is wrong, from 0 to 1. Empty fields cost nothing, and the question never gets less than 0.';
+$string['noconnection'] = 'No answer came from the server. Check your connection and try again.';
+$string['noconnectiontitle'] = 'No connection';
 $string['nonbonding'] = 'Nonbonding electrons';
 $string['none'] = 'nothing';
 $string['numberedstructure'] = 'Structure with numbered atoms. Use the arrow keys to go through its atoms and bonds.';

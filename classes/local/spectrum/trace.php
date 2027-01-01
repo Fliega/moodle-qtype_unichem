@@ -22,7 +22,7 @@ namespace qtype_unichem\local\spectrum;
  * Curve of a measured spectrum with evenly spaced points, small enough for the definition of a question.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

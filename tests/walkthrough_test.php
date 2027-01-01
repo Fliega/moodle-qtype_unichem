@@ -71,7 +71,7 @@ require_once($CFG->dirroot . '/question/type/unichem/tests/helper.php');
  * Tests that answer a question through the question engine.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_unichem_question
@@ -194,12 +194,66 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->assertStringNotContainsString('<script>alert(1)', $this->currentoutput);
     }
 
+    public function test_history_of_an_emptied_answer(): void {
+        $this->start_attempt_at_question($this->make_question('energy'), 'deferredfeedback', 1);
+        $this->process_submission(['c_ea' => '53 kJ/mol']);
+        $this->process_submission(['c_ea' => '']);
+        $this->finish();
+        $this->check_current_state(\question_state::$gaveup);
+        $this->displayoptions->history = \question_display_options::VISIBLE;
+        $this->render();
+        $this->assertStringContainsString('Saved: Activation energy: 53 kJ/mol', $this->currentoutput);
+        $this->assertStringNotContainsString('{$a}', $this->currentoutput);
+    }
+
+    /**
+     * Every example of the test helper.
+     *
+     * @return array
+     */
+    public static function kinds_provider(): array {
+        $names = [
+            'ice', 'energy', 'redox', 'lewis', 'butanol', 'mechanism', 'spectra', 'titration', 'complex', 'kinetics', 'profile',
+            'gas', 'rate', 'variants',
+        ];
+        return array_combine($names, array_map(static fn(string $name): array => [$name], $names));
+    }
+
+    /**
+     * Whatever a browser sends, the page can be shown and the attempt be finished.
+     *
+     * @dataProvider kinds_provider
+     * @param string $which Example of the test helper.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('kinds_provider')]
+    public function test_manipulated_answers(string $which): void {
+        $this->start_attempt_at_question($this->make_question($which), 'deferredfeedback', 1);
+        $names = array_keys($this->quba->get_question($this->slot)->get_expected_data());
+        $atom = ['id' => 'a', 'element' => 'C', 'x' => 1e308, 'y' => null, 'charge' => 1e9];
+        $answers = [
+            '[', '[]', '{}', '"x"', 'null', '-1e999', 'NAN', '1e308 M', '1,5', '９９', "\u{0}\u{202e}", str_repeat('(', 3000),
+            str_repeat('1,', 30000), str_repeat('C', 5000), str_repeat('[', 70000), '"><script>alert(1)</script>',
+            json_encode(['atoms' => [$atom, $atom], 'bonds' => [['from' => 'a', 'to' => 'a', 'order' => 99]]]),
+            json_encode(['atoms' => array_fill(0, 5000, $atom), 'bonds' => 'x', 'arrows' => [[1]]]),
+        ];
+        foreach ($answers as $answer) {
+            $this->process_submission(array_fill_keys($names, $answer));
+            $this->render();
+            $this->assertStringNotContainsString('<script>alert', $this->currentoutput);
+        }
+        $this->finish();
+        $this->render();
+        $this->assertEqualsWithDelta(0, (float)$this->quba->get_question_mark($this->slot), 0.0001);
+    }
+
     public function test_summary_and_classification(): void {
         $question = $this->make_question('energy');
         $question->start_attempt(new \question_attempt_step(), 1);
         $response = ['c_ea' => '53 kJ/mol'];
         $this->assertSame('Activation energy: 53 kJ/mol', $question->summarise_response($response));
-        $this->assertNull($question->summarise_response(['c_ea' => ' ']));
+        $this->assertNull($question->summarise_response([]));
+        $this->assertSame('', $question->summarise_response(['c_ea' => ' ']));
+        $this->assertFalse($question->is_gradable_response(['c_ea' => ' ']));
         $classified = $question->classify_response($response)['ea'];
         $this->assertSame('sigfigs', $classified->responseclassid);
         $this->assertSame(0.8, $classified->fraction);

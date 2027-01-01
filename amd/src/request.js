@@ -20,16 +20,23 @@
  * Here the request fails with a message, and the form stays open.
  *
  * @module     qtype_unichem/request
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 import Config from 'core/config';
 import Fragment from 'core/fragment';
+import Log from 'core/log';
+import Notification from 'core/notification';
+import {prefetchStrings} from 'core/prefetch';
+import {getStrings} from 'core/str';
 
 /** Longest wait for a reply, in milliseconds. */
 const TIMEOUT = 60000;
+
+// Without a connection, the texts about it could not be loaded any more.
+prefetchStrings('qtype_unichem', ['noconnection', 'noconnectiontitle']);
 
 /**
  * Calls a web service.
@@ -40,7 +47,7 @@ const TIMEOUT = 60000;
  */
 export const callService = async(methodname, args) => {
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(new Error('The server does not reply.')), TIMEOUT);
+    const timer = setTimeout(() => abort.abort(), TIMEOUT);
     try {
         const response = await fetch(`${Config.wwwroot}/lib/ajax/service.php?sesskey=${Config.sesskey}&info=${methodname}`, {
             method: 'POST',
@@ -74,4 +81,23 @@ export const requestFragment = async(callback, contextid, params) => {
     const args = Object.entries(params).map(([name, value]) => ({name, value}));
     const data = await callService('core_get_fragment', {component: 'qtype_unichem', callback, contextid, args});
     return {html: data.html, js: Fragment.processCollectedJavascript(data.javascript)};
+};
+
+/**
+ * Tell why a request failed.
+ *
+ * Moodle explains its own errors. Everything else, such as no connection, a server that is down or a page instead of data, has
+ * only a technical text, so people get a plain one.
+ *
+ * @param {Error|Object} error What callService() has thrown.
+ */
+export const showError = async(error) => {
+    Log.error(error);
+    if (error.errorcode) {
+        Notification.exception(error);
+        return;
+    }
+    const keys = ['noconnectiontitle', 'noconnection'];
+    const [title, message] = await getStrings(keys.map((key) => ({key, component: 'qtype_unichem'})));
+    Notification.alert(title, message);
 };

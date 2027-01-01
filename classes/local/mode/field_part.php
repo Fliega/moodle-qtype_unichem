@@ -26,7 +26,7 @@ use qtype_unichem\local\quantity\quantity_key;
  * A crystal field diagram to fill with electrons, and questions about it. The key is calculated from ion, geometry and spin.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

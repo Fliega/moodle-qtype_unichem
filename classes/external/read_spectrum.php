@@ -30,7 +30,7 @@ use qtype_unichem\local\spectrum\spectrum_exception;
  * Web service that reads a spectrum from a JCAMP-DX file, for authors of questions.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -78,7 +78,7 @@ final class read_spectrum extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'spectrum' => new external_value(PARAM_RAW, 'Entry for the definition as JSON, empty if the file cannot be read'),
-            'error' => new external_value(PARAM_TEXT, 'Reason why the file cannot be read, possibly empty'),
+            'error' => new external_value(PARAM_RAW, 'Reason why the file cannot be read, as plain text, possibly empty'),
         ]);
     }
 }

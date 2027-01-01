@@ -24,7 +24,7 @@ namespace qtype_unichem\local\molecule;
  * The x axis points to the right, the y axis up and the z axis to the viewer.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

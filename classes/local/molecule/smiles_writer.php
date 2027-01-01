@@ -24,7 +24,7 @@ namespace qtype_unichem\local\molecule;
  * SMILES cannot leave a double bond open when both bonds next to it carry slashes for other double bonds.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

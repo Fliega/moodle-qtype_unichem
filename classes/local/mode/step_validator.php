@@ -28,7 +28,7 @@ use qtype_unichem\local\molecule\reagent;
  * Checks a step of a mechanism or a synthesis in a definition.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

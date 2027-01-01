@@ -20,7 +20,7 @@
  * announced to screen readers, and the drawing is kept as JSON in a hidden field.
  *
  * @module     qtype_unichem/canvas
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -374,8 +374,7 @@ export class Canvas {
         }
         this.partner = null;
         const isAdding = !['charge', 'erase', 'select'].includes(kind);
-        if (isAdding && this.structure.atoms.length + (kind === 'ring' ? 6 : 2) > MAX_ATOMS) {
-            this.announce(this.write('announcetoolarge', {max: MAX_ATOMS}));
+        if (isAdding && !this.hasRoom(kind === 'ring' ? 6 : 2)) {
             return;
         }
         const actions = {
@@ -392,6 +391,20 @@ export class Canvas {
         } else {
             this.commit(focus);
         }
+    }
+
+    /**
+     * Whether more atoms can be added. The server refuses a drawing with too many, so nothing would count.
+     *
+     * @param {number} count Number of new atoms.
+     * @returns {boolean} If not, people are told.
+     */
+    hasRoom(count) {
+        const isRoom = this.structure.atoms.length + count <= MAX_ATOMS;
+        if (!isRoom) {
+            this.announce(this.write('announcetoolarge', {max: MAX_ATOMS}));
+        }
+        return isRoom;
     }
 
     /**
@@ -648,6 +661,8 @@ export class Canvas {
             this.use(this.tool, item, place);
         } else if (isPullingArrow) {
             this.pullArrow(item, this.getItem(place));
+        } else if (canPull && !this.hasRoom(2)) {
+            this.show();
         } else if (canPull) {
             this.pull(item ?? this.structure.addAtom('C', start), place);
         } else {

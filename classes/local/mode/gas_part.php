@@ -26,7 +26,7 @@ use qtype_unichem\local\thermodynamics\gas_path;
  * Changes of an ideal gas in a diagram of pressure and volume. States, work and heat are calculated.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -22,7 +22,7 @@ namespace qtype_unichem\local\equation;
  * Reads coefficients: whole numbers, fractions such as 1/2 and short decimals such as 0.5.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -25,7 +25,7 @@ use qtype_unichem\local\titration\titration_curve;
  * Titration curve to read, or points of a curve to work out.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

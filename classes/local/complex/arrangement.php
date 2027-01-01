@@ -22,7 +22,7 @@ namespace qtype_unichem\local\complex;
  * A complex: what sits at each position of a geometry. Ligands count as points, and it does not matter how the complex is turned.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -49,10 +49,11 @@ afterwards to remove everything except the people.
 | Unit tests | `vendor/bin/phpunit --testsuite qtype_unichem_testsuite` | no failures, no deprecations |
 | One test | `vendor/bin/phpunit --filter test_regrade_when_the_author_changed_the_task` | no failures |
 | Browser tests | `php admin/tool/behat/cli/run.php --tags=@qtype_unichem` | all scenarios pass |
+| JavaScript tests, in the folder of the plugin, Node.js 22.15 or later | `node --test 'tests/js/*.test.mjs'` | `fail 0` |
 | Style | `moodle-plugin-ci phpcs --max-warnings 0 question/type/unichem` | no output |
 | JavaScript and styles | `npx grunt amd stylelint` in the plugin | no changes in `amd/build` |
 
-Cases marked (automatic) are also covered by a unit or browser test. Try them by hand after changes to the page.
+Cases marked (automatic) are also covered by a unit, JavaScript or browser test. Try them by hand after changes to the page.
 
 ## Short round
 
@@ -84,6 +85,8 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
 - [ ] TP-25 Enter `abc`, `1e999`, a text of 5,000 characters and only blanks. Each is marked as wrong or missing, the page
   stays usable.
 - [ ] TP-26 Leave everything empty and finish. "Not answered", no marks, the review opens.
+- [ ] TP-27 Save `2,68` as the pH of question 1, empty the field, save again, and show the response history in the preview. The
+  emptied answer has an entry of its own, without `{$a}`. (automatic)
 
 ## Structures and mechanisms, as a student
 
@@ -97,6 +100,9 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
 - [ ] TP-35 Question 21 "Substitution": draw the arrow from the wrong atom. The arrow is marked, the product still counts.
 - [ ] TP-36 Question 23: draw a wrong first product and the matching second one. The second step gets no marks, because
   nothing is carried forward.
+- [ ] TP-38 Question 14: draw with the mouse, without using the keyboard, until the message about 250 atoms appears. Dragging adds
+  nothing more, and *Undo* still works. (automatic)
+- [ ] TP-39 Put question 14 twice on one page and draw in both. Each keeps its own drawing and its own *Undo*. (automatic)
 - [ ] TP-37 Draw on a tablet with a finger. Drag from an atom to make a bond, tap an atom to change its element.
 
 ## Spectra, complexes and kinetics, as a student
@@ -156,7 +162,16 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
   question cannot be saved. (automatic)
 - [ ] TP-66 Import a question whose definition has 100,000 nested brackets. It is refused at once.
 - [ ] TP-67 Open the form as `...tutor`. Refused.
-- [ ] TP-69 Moodle 4.5, width of 390 pixels: open the form of question 1 (ICE table). The form does not scroll sideways, only the table does, and each checkbox stands next to its text.
+- [ ] TP-69 Moodle 4.5, width of 390 pixels: open the form of question 1 (ICE table). The form does not scroll sideways, only the
+  table does, and each checkbox stands next to its text.
+- [ ] TP-86 Arrhenius plot: write the rate constants as `0,5 1,25 3`, `0.5, 1.25, 3` and `1, 2, 5`. After saving, the form shows
+  exactly these numbers. `1,500 2` is reported as a problem, because it can mean two numbers. (automatic)
+- [ ] TP-87 Choose another kind of task and close the question with *Cancel*, Escape and the cross. The list shows the old kind
+  again, and the task is the same. (automatic)
+- [ ] TP-88 Mechanism with a SMILES of a large molecule in step 1 and a drawing in step 2: with a slow connection, choose step 1
+  and at once step 2. The drawing of step 2 stays. (automatic)
+- [ ] TP-89 Import a JCAMP-DX file with `##DATA TYPE= UV <220 nm`. The message names the type as it stands in the file. Click
+  *Import* twice for a file that can be read: the spectrum is added once. (automatic)
 
 ## Reports, regrading and copies, as a teacher
 
@@ -170,6 +185,16 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
   teacher. The slider goes through the drawing. As a student the link is missing and the address is refused. (automatic)
 - [ ] TP-76 Duplicate the quiz, back up the course with users and restore it twice. Attempts, marks and answers are the
   same. (partly automatic)
+- [ ] TP-90 With *Recording* on, draw in question 14, log out in a second tab, leave the first one in the background for a few
+  minutes, and log in again in the second one. The new login stays. The first tab sends its steps when it is opened again.
+  (automatic)
+- [ ] TP-91 With *Recording* on, let the server accept requests without a reply for some minutes. The replay is complete
+  afterwards. (automatic)
+- [ ] TP-92 With *Recording* on, answer in two quizzes in one tab and hide the first quiz before its steps are sent. The steps of
+  the second one arrive. (partly automatic)
+- [ ] TP-93 Import a file with `<canvaswidth>300.5</canvaswidth>` and `<enforcestereo>no</enforcestereo>`, and restore a course
+  with such a file. Both work: the width is 301, stereochemistry does not count. (automatic)
+- [ ] TP-94 Export and import labels such as `p<0.05`, `A & B` and `<b>Ann</b>`. They are the same afterwards. (automatic)
 - [ ] TP-85 Unpack a course backup, cut the text in `<definition>` of one question in `questions.xml` in the middle, set
   `<numerictolerance>` of another one to -5, pack it again and restore it. The first question shows the example task and can
   be edited, the second one has a tolerance of 2 %. The log of the restore names both. (automatic)
@@ -189,6 +214,8 @@ Cases marked (automatic) are also covered by a unit or browser test. Try them by
 - [ ] TP-80 Open the addresses of *Typical mistakes* and of a replay as a student of the course, as somebody outside the
   course and without a login. Nobody sees a report.
 - [ ] TP-81 Call the web services of the form as a student. `nopermissions`. (automatic)
+- [ ] TP-83 Send `[`, `null`, 70,000 brackets or a drawing with 5,000 atoms for each field of each kind of task. The page can still
+  be shown and the attempt be finished, without marks. (automatic)
 - [ ] TP-82 Send recorded steps for the attempt of somebody else. Nothing is stored. (automatic)
 
 ## Real test

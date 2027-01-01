@@ -17,12 +17,12 @@
  * Fields of the visual editor, built from the descriptions of the class qtype_unichem\local\studio\schema.
  *
  * @module     qtype_unichem/studio_fields
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {fill, getFreeName, make, makeButton, readNumber, setValue, write} from 'qtype_unichem/studio_dom';
+import {fill, getFreeName, make, makeButton, readNumber, readNumbers, setValue, write} from 'qtype_unichem/studio_dom';
 import {renderTable} from 'qtype_unichem/studio_table';
 
 /** @type {Object<string, string>} Methods by the kind of the field. */
@@ -234,7 +234,7 @@ export class Fields {
             case 'number':
                 return readNumber(text);
             case 'numbers': {
-                const numbers = text.split(/[\s,;]+/).filter(Boolean).map(readNumber);
+                const numbers = readNumbers(text);
                 return single && numbers.length === 1 ? numbers[0] : numbers;
             }
             case 'lines':

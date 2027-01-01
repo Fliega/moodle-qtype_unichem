@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * Tests for changes of a gas.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_unichem\local\mode\gas_part

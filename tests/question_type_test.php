@@ -38,7 +38,7 @@ require_once($CFG->dirroot . '/question/format/xml/format.php');
  * Tests for saving, loading, export and import, and for the form.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_unichem
@@ -101,6 +101,42 @@ final class question_type_test extends \advanced_testcase {
         $this->assertTrue($save(['numerictolerance' => '100', 'canvaswidth' => '200', 'valencelinter' => 'other']));
         $stored = $DB->get_record('qtype_unichem_options', ['questionid' => $question->id]);
         $this->assertEquals([100, 200, 'penalize'], [$stored->numerictolerance, $stored->canvaswidth, $stored->valencelinter]);
+    }
+
+    public function test_settings_the_database_cannot_hold(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $record = $this->create_question();
+        $format = new \qformat_xml();
+        $xml = $format->writequestion(\question_bank::load_question_data($record->id));
+        $changes = [
+            'canvaswidth' => '300.4', 'canvasheight' => '4e2', 'sigfigtolerance' => '1.0',
+            'enforcestereo' => 'no', 'enforcesigfigs' => 'yes', 'cascadegrading' => '99999999999',
+        ];
+        foreach ($changes as $field => $value) {
+            $xml = preg_replace("~<$field>.*?</$field>~", "<$field>$value</$field>", $xml, -1, $count);
+            $this->assertSame(1, $count, $field);
+        }
+        $imported = $format->readquestions(["<quiz>$xml</quiz>"])[0];
+        $imported->id = $record->id;
+        $imported->context = \context::instance_by_id(\question_bank::load_question_data($record->id)->contextid);
+        $this->assertTrue(\question_bank::get_qtype('unichem')->save_question_options($imported));
+        $stored = $DB->get_record('qtype_unichem_options', ['questionid' => $record->id], implode(', ', array_keys($changes)));
+        $this->assertEquals([300, 400, 1, 0, 1, 1], array_values((array)$stored));
+    }
+
+    public function test_import_keeps_signs(): void {
+        $this->resetAfterTest();
+        $texts = ['p<0.05', 'A & B', '<b>Ann</b>', 'Zürich "図"'];
+        $cells = array_map(static fn(string $text, int $index): array => [
+            'cell_id' => "c$index", 'label' => $text, 'expected' => '2', 'unit' => '', 'feedback' => $text,
+        ], $texts, array_keys($texts));
+        $definition = json_encode(['mode' => 'stoichiometry', 'ice_table_cells' => $cells]);
+        $record = $this->create_question(['definition' => $definition]);
+        $format = new \qformat_xml();
+        $xml = $format->writequestion(\question_bank::load_question_data($record->id));
+        $imported = $format->readquestions(["<quiz>$xml</quiz>"])[0];
+        $this->assertSame($cells, json_decode($imported->definition, true)['ice_table_cells']);
     }
 
     public function test_delete(): void {

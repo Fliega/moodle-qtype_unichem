@@ -17,16 +17,16 @@
  * Random variants on the editing form: examples, and a look at some variants before saving.
  *
  * @module     qtype_unichem/variants
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getString} from 'core/str';
 import Templates from 'core/templates';
-import {requestFragment} from 'qtype_unichem/request';
+import {confirm} from 'qtype_unichem/confirm';
+import {requestFragment, showError} from 'qtype_unichem/request';
 
 /**
  * Change a field of the form and tell the other parts of the page.
@@ -49,9 +49,7 @@ const setField = (field, value) => {
  */
 const useExample = async(button, definition, rules) => {
     const texts = ['replacetitle', 'replacevariants', 'replace'].map((name) => getString(name, 'qtype_unichem'));
-    try {
-        await Notification.saveCancelPromise(...await Promise.all(texts));
-    } catch (error) {
+    if (!await confirm(...await Promise.all(texts), button)) {
         return;
     }
     setField(definition, button.dataset.uchExample);
@@ -90,7 +88,7 @@ export const init = (id) => {
                 more.hidden = !list.querySelector('.uch-variant') || nextNumber() === first;
             }
         } catch (error) {
-            Notification.exception(error);
+            showError(error);
         } finally {
             if (request === requests) {
                 list.removeAttribute('aria-busy');

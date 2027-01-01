@@ -22,7 +22,7 @@ namespace qtype_unichem\local\recording;
  * Recorded steps of a question attempt in order, with the answer after each of them.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

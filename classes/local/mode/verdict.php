@@ -22,7 +22,7 @@ namespace qtype_unichem\local\mode;
  * Result of a part that is not a quantity: an equation, a Lewis structure or a drawing.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

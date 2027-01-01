@@ -18,16 +18,15 @@
  * definition.
  *
  * @module     qtype_unichem/key_editor
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getStrings} from 'core/str';
 import {init as initCanvas} from 'qtype_unichem/canvas';
-import {callService} from 'qtype_unichem/request';
+import {callService, showError} from 'qtype_unichem/request';
 
 /** @type {string} Name of the drawing that students start from, as in the definition. */
 const INITIAL = 'initial_canvas';
@@ -55,6 +54,7 @@ class KeyEditor {
         this.source = root.querySelector('.uch-source');
         this.error = root.querySelector('.uch-error');
         this.isWriting = false;
+        this.isImporting = false;
         this.requests = 0;
         this.slots = [];
 
@@ -154,6 +154,8 @@ class KeyEditor {
         if (!data) {
             return;
         }
+        // A structure that is still on its way belongs to the drawing that was chosen before.
+        this.requests++;
         this.listSlots(data);
         this.canvas.allowArrows(data.mode === 'mechanism');
         this.canvas.showNumbers(data.mode === 'spectroscopy');
@@ -237,7 +239,7 @@ class KeyEditor {
             }
             return !result.error;
         } catch (error) {
-            Notification.exception(error);
+            showError(error);
             return false;
         } finally {
             pending.resolve();
@@ -264,6 +266,11 @@ class KeyEditor {
      * @returns {Promise<void>}
      */
     async importSpectrum(text) {
+        if (this.isImporting) {
+            return;
+        }
+        // A second click would add the spectrum twice.
+        this.isImporting = true;
         const pending = new Pending('qtype_unichem/key_editor');
         try {
             const args = {contextid: Number(this.root.dataset.uchContext), text};
@@ -278,8 +285,9 @@ class KeyEditor {
             this.setDefinition(JSON.stringify(data, null, 4));
             await this.read();
         } catch (error) {
-            Notification.exception(error);
+            showError(error);
         } finally {
+            this.isImporting = false;
             pending.resolve();
         }
     }

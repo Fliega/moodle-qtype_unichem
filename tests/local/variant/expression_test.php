@@ -28,7 +28,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * Tests of calculations and conditions in rules for random variants.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_unichem\local\variant\expression

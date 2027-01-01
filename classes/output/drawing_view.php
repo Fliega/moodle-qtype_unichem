@@ -26,7 +26,7 @@ use qtype_unichem\local\molecule\molecule_exception;
  * Template data of a part with drawing areas.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

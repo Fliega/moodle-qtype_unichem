@@ -26,7 +26,7 @@ use core_external\external_api;
  * Tests for the web service that reads spectra.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_unichem\external\read_spectrum
@@ -59,6 +59,13 @@ final class read_spectrum_test extends \advanced_testcase {
             $this->assertSame('', $result['spectrum']);
             $this->assertNotSame('', $result['error']);
         }
+    }
+
+    public function test_error_names_the_type_as_in_the_file(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $result = $this->read("##TITLE= x\n##DATA TYPE= UV <220 nm\n##PEAK TABLE= (XY..XY)\n43,100 58,25\n##END=");
+        $this->assertStringContainsStringIgnoringCase('UV <220 nm', $result['error']);
     }
 
     public function test_students_cannot_use_it(): void {

@@ -19,7 +19,7 @@
  * Nothing here may disturb the attempt: steps that cannot be sent wait in the storage of the browser tab, and errors stay silent.
  *
  * @module     qtype_unichem/recorder
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -43,6 +43,15 @@ const SHORT = 200;
 
 /** @type {number} After so many changes a long answer is sent as a whole, in case a step got lost. */
 const WHOLE_AFTER = 40;
+
+/** @type {number} Longest wait for a reply, in milliseconds. */
+const TIMEOUT = 50000;
+
+/** @type {string[]} Errors that say that the login has ended. */
+const LOGGED_OUT = ['servicerequireslogin', 'requireloginerror', 'invalidsesskey'];
+
+/** @type {string[]} Errors that go away, besides those. */
+const TEMPORARY = ['locktimeout', 'sitemaintenance', 'dmlwriteexception', 'dmlreadexception', 'ddlexception', 'dbconnectionfailed'];
 
 /**
  * What changed in an answer. The texts of long answers have to be plain ASCII, as PHP counts bytes.
@@ -79,12 +88,18 @@ class Queue {
         this.steps = [];
         this.stopped = new Set();
         this.isSending = false;
+        this.isLoggedOut = false;
         try {
             this.steps = JSON.parse(window.sessionStorage.getItem(this.key)) ?? [];
         } catch (error) {
             // Without storage, only the steps of this page are sent.
         }
         window.setInterval(() => this.send(), INTERVAL * (1 + Math.random() / 3));
+        document.addEventListener('visibilitychange', () => {
+            if (this.isLoggedOut && !document.hidden) {
+                this.send();
+            }
+        });
     }
 
     /**
@@ -144,27 +159,50 @@ class Queue {
      * @returns {Promise<void>}
      */
     async send() {
-        if (this.isSending || !this.steps.length) {
+        // While somebody logs in again in another tab, a request with the old session would end the new one: Moodle answers it
+        // with a cookie of an empty session. So a page that nobody sees waits.
+        if (this.isSending || !this.steps.length || (this.isLoggedOut && document.hidden)) {
             return;
         }
         const pending = new Pending('qtype_unichem/recorder');
         this.isSending = true;
         const batch = this.steps.slice(0, MAX_BATCH);
+        // Without an end, one request that gets no reply would stop all others.
+        const abort = new AbortController();
+        const timer = window.setTimeout(() => abort.abort(), TIMEOUT);
         try {
             const headers = {'Content-Type': 'application/json'};
-            const response = await window.fetch(this.getUrl(), {method: 'POST', headers, body: this.write(batch)});
-            const [result] = await response.json();
-            if (result.error === false) {
-                result.data.stopped.forEach((id) => this.stopped.add(id));
-                this.steps = this.steps.filter((step) => !batch.includes(step) && !this.stopped.has(step.attemptid));
-                this.store();
-            }
+            const response = await window.fetch(this.getUrl(), {
+                method: 'POST', headers, body: this.write(batch), signal: abort.signal,
+            });
+            this.settle(batch, await response.json());
         } catch (error) {
             // No connection. The steps stay in the queue.
         } finally {
+            window.clearTimeout(timer);
             this.isSending = false;
             pending.resolve();
         }
+    }
+
+    /**
+     * Take the steps that need not be sent again out of the queue.
+     *
+     * @param {Object[]} batch Steps that were sent.
+     * @param {Object|Object[]} reply Reply of the server. An error that concerns the whole request comes without a list.
+     */
+    settle(batch, reply) {
+        const [result] = [reply].flat();
+        const code = result?.exception?.errorcode ?? result?.errorcode;
+        this.isLoggedOut = LOGGED_OUT.includes(code);
+        if (result?.error === false) {
+            result.data.stopped.forEach((id) => this.stopped.add(id));
+        } else if (!code || this.isLoggedOut || TEMPORARY.includes(code)) {
+            return;
+        }
+        // Steps that the server refuses for good, such as those for a quiz that is hidden by now, must not hold up the others.
+        this.steps = this.steps.filter((step) => !batch.includes(step) && !this.stopped.has(step.attemptid));
+        this.store();
     }
 
     /**
@@ -177,7 +215,7 @@ class Queue {
             batch = batch.slice(0, Math.floor(batch.length / 2));
             body = this.write(batch);
         }
-        if (batch.length) {
+        if (batch.length && !this.isLoggedOut) {
             navigator.sendBeacon?.(this.getUrl(), new Blob([body], {type: 'application/json'}));
         }
     }

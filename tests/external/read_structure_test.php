@@ -26,7 +26,7 @@ use core_external\external_api;
  * Tests for the web service that draws structures.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_unichem\external\read_structure
@@ -57,6 +57,15 @@ final class read_structure_test extends \advanced_testcase {
             $this->assertSame('', $result['drawing']);
             $this->assertNotSame('', $result['error']);
         }
+    }
+
+    public function test_error_names_the_text_as_it_was_typed(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $element = '<b>';
+        $mol = "\n\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n"
+            . "    0.0000    0.0000    0.0000 $element 0  0  0  0  0  0  0  0  0  0  0  0\nM  END\n";
+        $this->assertStringContainsString($element, $this->read($mol)['error']);
     }
 
     public function test_students_cannot_use_it(): void {

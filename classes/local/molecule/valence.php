@@ -24,7 +24,7 @@ namespace qtype_unichem\local\molecule;
  * A charged atom behaves like the neutral element with the same number of electrons: N+ like C, O- like F, P- like S.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

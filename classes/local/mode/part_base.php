@@ -22,7 +22,7 @@ namespace qtype_unichem\local\mode;
  * A part of a task, such as a table, an equation or a Lewis structure. A mode puts parts together.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

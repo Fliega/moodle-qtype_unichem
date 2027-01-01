@@ -17,16 +17,16 @@
  * Visual editor for tasks on the editing form, with a library of templates, a check and a preview.
  *
  * @module     qtype_unichem/studio
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getStrings} from 'core/str';
 import Templates from 'core/templates';
-import {callService, requestFragment} from 'qtype_unichem/request';
+import {confirm} from 'qtype_unichem/confirm';
+import {callService, requestFragment, showError} from 'qtype_unichem/request';
 import {fill, make, makeButton} from 'qtype_unichem/studio_dom';
 import {Fields} from 'qtype_unichem/studio_fields';
 
@@ -320,13 +320,8 @@ class Studio {
      * @param {string} question Question.
      * @returns {Promise<boolean>}
      */
-    async confirm(question) {
-        try {
-            await Notification.saveCancelPromise(this.texts.replacetitle, question, this.texts.replace);
-            return true;
-        } catch (error) {
-            return false;
-        }
+    confirm(question) {
+        return confirm(this.texts.replacetitle, question, this.texts.replace, this.root.ownerDocument.activeElement);
     }
 
     /**
@@ -382,7 +377,7 @@ class Studio {
             this.toggle('library', false);
             this.mode.focus();
         } catch (error) {
-            Notification.exception(error);
+            showError(error);
         } finally {
             pending.resolve();
         }
@@ -458,7 +453,7 @@ class Studio {
             const {html, js} = await requestFragment('preview', Number(this.root.dataset.uchContext), args);
             Templates.replaceNodeContents(place, html, js);
         } catch (error) {
-            Notification.exception(error);
+            showError(error);
         } finally {
             pending.resolve();
         }
