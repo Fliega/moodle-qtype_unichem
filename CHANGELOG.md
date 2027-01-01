@@ -2,6 +2,10 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.6
+
+- Every template and stylesheet names its copyright holder and licence, as Moodle asks for. Nothing changes in use.
+
 ## 1.0.5
 
 - Drawing area: with the mouse or a finger, more than 250 atoms could be drawn, although the server takes no more, so the whole
