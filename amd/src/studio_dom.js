@@ -17,7 +17,7 @@
  * Small helpers of the visual editor: elements of the page, and values of a definition as text.
  *
  * @module     qtype_unichem/studio_dom
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -66,14 +66,28 @@ export const fill = (text, values) => Object.entries(values).reduce((filled, [na
     filled.replaceAll(`{${name}}`, value), text);
 
 /**
- * Read a number. Anything else, such as a placeholder of a random variant, stays a text.
+ * Read a number, also with a decimal comma. Anything else, such as a placeholder of a random variant, stays a text. So does
+ * 1,500, which can mean two numbers: the check of the task asks for a clear one.
  *
  * @param {string} text Text.
  * @returns {number|string}
  */
 export const readNumber = (text) => {
     const trimmed = text.trim();
-    return trimmed !== '' && Number.isFinite(Number(trimmed)) ? Number(trimmed) : trimmed;
+    const isUnclear = /^[+-]?0*[1-9]\d{0,2},\d{3}$/.test(trimmed);
+    const number = isUnclear ? NaN : Number(trimmed.replace(/^([+-]?\d*),(\d+)/, '$1.$2'));
+    return trimmed !== '' && Number.isFinite(number) ? number : trimmed;
+};
+
+/**
+ * Read a list of numbers. In "0,5 1 2,5" the commas are decimal commas, in "1, 2, 5" and "1,2,5" they separate.
+ *
+ * @param {string} text Text.
+ * @returns {Array}
+ */
+export const readNumbers = (text) => {
+    const isSeparatedOtherwise = /[\s;]/.test(text.trim()) && !/,(?!\d)/.test(text) && !/,\d+,/.test(text);
+    return text.split(isSeparatedOtherwise ? /[\s;]+/ : /[\s,;]+/).filter(Boolean).map(readNumber);
 };
 
 /**

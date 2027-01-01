@@ -31,7 +31,7 @@ use qtype_unichem\local\molecule\molecule_exception;
  * Web service that draws the structure of SMILES or a MOL file, for authors of questions.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -81,7 +81,7 @@ final class read_structure extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'drawing' => new external_value(PARAM_RAW, 'Drawing as JSON, empty if the structure cannot be read'),
-            'error' => new external_value(PARAM_TEXT, 'Reason why the structure cannot be read, possibly empty'),
+            'error' => new external_value(PARAM_RAW, 'Reason why the structure cannot be read, as plain text, possibly empty'),
         ]);
     }
 }

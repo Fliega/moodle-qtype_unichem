@@ -40,7 +40,7 @@ require_once($CFG->dirroot . '/question/type/unichem/backup/moodle2/restore_qtyp
  * Tests for backup and restore of chemistry questions.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \backup_qtype_unichem_plugin
@@ -115,6 +115,9 @@ final class backup_test extends \advanced_testcase {
             'rules cut off' => [['definition' => $task, 'procedural' => '{"parameters":'], true, []],
             'rules without parameters' => [['definition' => $task, 'procedural' => '5'], true, []],
             'numbers' => [$limits, false, array_keys($limits)],
+            'numbers no column can hold' => [
+                ['canvaswidth' => '1e30', 'sigfigtolerance' => '-1e30'], false, ['canvaswidth', 'sigfigtolerance'],
+            ],
             'refused by the form of today' => [['definition' => $older], false, []],
         ];
     }
@@ -151,6 +154,18 @@ final class backup_test extends \advanced_testcase {
             $quba->start_question($slot);
             $this->assertNotSame('', $quba->render_question($slot, new \question_display_options()));
         }
+    }
+
+    public function test_decimals_and_words_fit_their_columns(): void {
+        $this->resetAfterTest();
+        [$course] = $this->make_course();
+        [$options] = $this->restore_changed((int)$course->id, [
+            'canvaswidth' => '300.4', 'sigfigtolerance' => '1.0', 'enforcestereo' => 'no', 'cascadegrading' => '99999999999',
+        ]);
+        $this->assertEquals(
+            [300, 1, 0, 1],
+            [$options->canvaswidth, $options->sigfigtolerance, $options->enforcestereo, $options->cascadegrading]
+        );
     }
 
     /**

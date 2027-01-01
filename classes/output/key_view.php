@@ -31,7 +31,7 @@ use qtype_unichem\local\molecule\work_budget;
  * The right answers, and how the student's own answers differ from them.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

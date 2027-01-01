@@ -25,7 +25,7 @@ namespace qtype_unichem\local\complex;
  * them apart, and by the donor atom if its donor atoms differ. Examples: Cl^-, en a, gly b N.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -25,7 +25,7 @@ namespace qtype_unichem\local\molecule;
  * similar surroundings and keeps the best one, which is enough to show students where a structure differs.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

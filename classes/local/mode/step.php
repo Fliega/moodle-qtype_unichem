@@ -31,7 +31,7 @@ use qtype_unichem\local\molecule\work_budget;
  * One step of a mechanism or a synthesis: arrows on a given structure, a structure, or both.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

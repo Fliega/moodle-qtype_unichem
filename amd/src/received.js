@@ -20,7 +20,7 @@
  * machines can differ, so ages are compared: how long ago the server got an answer, and how long ago the copy was changed.
  *
  * @module     qtype_unichem/received
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

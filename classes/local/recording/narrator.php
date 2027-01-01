@@ -24,7 +24,7 @@ use qtype_unichem\local\mode\mode_base;
  * Tells in words what happened in the steps of an attempt.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

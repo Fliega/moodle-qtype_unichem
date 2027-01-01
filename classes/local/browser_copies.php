@@ -28,7 +28,7 @@ use question_attempt;
  * The browser keeps a copy of each answer in case it cannot be sent. The page tells it which answers have arrived, and when.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

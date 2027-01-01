@@ -17,7 +17,7 @@
  * Connects a diagram of pressure and volume with the fields of its states and changes. The fields also work by themselves.
  *
  * @module     qtype_unichem/gas
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

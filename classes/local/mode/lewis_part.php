@@ -30,7 +30,7 @@ use qtype_unichem\local\molecule\smiles_parser;
  * further resonance structures, get full marks as well.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

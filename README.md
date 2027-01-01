@@ -70,15 +70,16 @@ question of the type *Chemistry* starts with a working example.
 
 <br>
 
-| What | How much (version 1.0.4) |
+| What | How much (version 1.0.5; rows marked * are from 1.0.4) |
 |---|---|
-| Unit tests | 510 tests with 7,753 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
-| Browser tests | 32 scenarios with 629 steps in Chrome on Moodle 5.3, with keyboard and accessibility checks |
-| Marks compared | 1,299 pairs of structures and 374 numbers, units and equations |
-| Realistic trial | 300 students, 45 questions from all templates, two quizzes with 298 attempts each: marks, reports, backup and two restores, copy, course reset, deletion of personal data |
-| Update | from 1.0.3 with these attempts; 26,550 answers regraded, no mark changed |
-| Outages | slow, hanging and refusing server and an ended session, on attempts and on the editing form |
-| Security | pages, reports and web services called as teacher, tutor of one group, teacher without a group, student and visitor; 1,530 broken, invented and very long answers |
+| Unit tests | 531 tests with 8,059 checks, on Moodle 4.5 and 5.3, each on PostgreSQL and MariaDB |
+| Browser tests | 34 scenarios with 675 steps in Chrome on Moodle 4.5 and 5.3, with keyboard and accessibility checks |
+| JavaScript tests | 59 tests in Node.js 22, among them late answers, a silent server and an ended login |
+| Marks compared * | 1,299 pairs of structures and 374 numbers, units and equations |
+| Realistic trial * | 300 students, 45 questions from all templates, two quizzes with 298 attempts each: marks, reports, backup and two restores, copy, course reset, deletion of personal data |
+| Update * | from 1.0.3 with these attempts; 26,550 answers regraded, no mark changed |
+| Outages * | slow, hanging and refusing server and an ended session, on attempts and on the editing form |
+| Security * | pages, reports and web services called as teacher, tutor of one group, teacher without a group, student and visitor; 1,530 broken, invented and very long answers |
 
 Also not tested: tablets, Windows servers, and 300 students at the same moment. The
 [test plan](docs/TEST_PLAN.md) has all cases, so you can repeat them on your own site.

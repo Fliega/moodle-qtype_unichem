@@ -33,7 +33,7 @@ use qtype_unichem\tests\quiz_attempts;
  * Tests for the report of typical mistakes.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_unichem\local\report\mistakes

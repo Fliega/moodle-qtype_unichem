@@ -22,7 +22,7 @@ namespace qtype_unichem\local\thermodynamics;
  * Reversible changes of an ideal gas, one after the other. Volumes are in L, pressures in bar and energies in J.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

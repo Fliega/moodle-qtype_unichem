@@ -33,6 +33,24 @@ Feature: Answer chemistry calculations, equations and Lewis structures
     And I should see "The right answers are:"
     And the ".que.unichem" "css_element" should meet accessibility standards
 
+  Scenario: A decimal comma counts, and an emptied answer has an entry of its own in the history
+    When I am on the "Acetic acid" "core_question > preview" page logged in as "teacher"
+    And I expand all fieldsets
+    And I set the field "How questions behave" to "Deferred feedback"
+    And I set the field "Response history" to "Shown"
+    And I press "Save preview options and start again"
+    And I set the field "pH" to "2,68"
+    And I press "Save"
+    And I reload the page
+    Then the field "pH" matches value "2,68"
+    When I set the field "pH" to ""
+    And I press "Save"
+    And I set the field "pH" to "2,68"
+    And I press "Submit and finish"
+    Then I should see "Partially correct" in the ".que .state" "css_element"
+    And I should see "Saved: pH: 2,68"
+    And I should not see "{$a}"
+
   Scenario: Balance an equation in the preview
     When I am on the "Permanganate" "core_question > preview" page logged in as "teacher"
     Then the ".uch-task" "css_element" should meet accessibility standards

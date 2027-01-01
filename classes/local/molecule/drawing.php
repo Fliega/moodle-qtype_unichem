@@ -24,7 +24,7 @@ namespace qtype_unichem\local\molecule;
  * Coordinates are those of the screen, with the y axis pointing down.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

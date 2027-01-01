@@ -24,7 +24,7 @@ namespace qtype_unichem\local\molecule;
  * Atoms, bonds and arrows are given by their index in the drawings.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

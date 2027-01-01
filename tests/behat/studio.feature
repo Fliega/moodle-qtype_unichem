@@ -73,6 +73,28 @@ Feature: Write chemistry questions without JSON
     And I should see "The task has no problems."
     And the ".uch-studio" "css_element" should meet accessibility standards
 
+  Scenario: Closing the question keeps the task, and a decimal comma is understood in lists of numbers
+    Given I am on the "Complex" "core_question > edit" page logged in as "teacher"
+    When I set the field "Kind of task" to "Kinetics and thermodynamics"
+    And I click on "Close" "button" in the "Replace the task" "dialogue"
+    Then the field "Kind of task" matches value "Complexes and crystal fields"
+    When I set the field "Kind of task" to "Kinetics and thermodynamics"
+    And I press the escape key
+    Then "Replace the task" "dialogue" should not exist
+    And the field "Kind of task" matches value "Complexes and crystal fields"
+    When I set the field "Kind of task" to "Kinetics and thermodynamics"
+    And I click on "Replace" "button" in the "Replace the task" "dialogue"
+    And I press "Add: Arrhenius plot"
+    And I press "Remove: Energy profile"
+    And I set the field "Temperatures" to "300; 310,5; 320"
+    And I set the field "Rate constants" to "0,5 1,25 3"
+    Then I should see "The task has no problems."
+    When I set the field "Question name" to "Decomposition of A & B"
+    And I press "id_submitbutton"
+    And I am on the "Decomposition of A & B" "core_question > edit" page
+    Then the field "Temperatures" matches value "300, 310.5, 320"
+    And the field "Rate constants" matches value "0.5, 1.25, 3"
+
   Scenario: The form stays open when the session has ended
     Given I am on the "Acetic acid" "core_question > edit" page logged in as "teacher"
     And I set the field "Question name" to "Vinegar"

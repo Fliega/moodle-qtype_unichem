@@ -2,6 +2,25 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.5
+
+- Drawing area: with the mouse or a finger, more than 250 atoms could be drawn, although the server takes no more, so the whole
+  answer did not count. Dragging stops at the limit now and says so, as the keyboard did already.
+- Editing form: lists of numbers with a decimal comma, such as `0,5 1 2,5`, were read as other numbers. They stay what was typed.
+- Editing form: a structure that took long to be read could appear in, and be written into, a drawing that was chosen in the
+  meantime. A second click on *Import* added a spectrum twice.
+- Editing form: a file or structure that could not be read led to a general error of Moodle if the reason quoted a sign such as
+  `<`. The reason is shown now.
+- Editing form: without a connection, a technical message such as "Failed to fetch" was shown. It is a plain text now.
+- Moodle 4.5: after the question about replacing the task was closed with Escape or the cross, the list showed another kind of
+  task than the one below it.
+- Response history: an emptied answer was shown as "Saved: {$a}".
+- Recorded steps: a server that did not reply stopped the recording until the page was left, and steps that the server refuses for
+  good, such as those for a quiz that is hidden by now, held up all later ones. After the end of the session, a page in the
+  background no longer sends anything until somebody looks at it, because this could end a new login in another tab.
+- Import and restore: settings that the database cannot hold, such as a width of 300.5 or a switch with "yes" in a file that
+  somebody has edited, ended with an error of the database. They are converted now.
+
 ## 1.0.4
 
 - Editing form: after the session of an author had ended, the next preview, drawing or template led to the login page, and

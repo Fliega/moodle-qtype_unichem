@@ -22,7 +22,7 @@ namespace qtype_unichem\event;
  * Somebody looked at the recorded steps of an attempt at a question.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

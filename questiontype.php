@@ -18,7 +18,7 @@
  * Question type class of chemistry questions.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -36,7 +36,7 @@ require_once($CFG->dirroot . '/question/engine/lib.php');
  * Loads, saves, imports and exports chemistry questions.
  *
  * @package    qtype_unichem
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -65,6 +65,12 @@ class qtype_unichem extends question_type {
         'canvaswidth' => [200, 2000],
         'canvasheight' => [150, 1500],
     ];
+
+    /** @var string[] Settings with whole numbers. */
+    private const WHOLE = ['sigfigtolerance', 'canvaswidth', 'canvasheight'];
+
+    /** @var string[] Settings that are switched on or off. */
+    private const SWITCHES = ['enforcestereo', 'enforcesigfigs', 'cascadegrading'];
 
     /** @var string[] Settings remembered for the next new question. */
     private const REMEMBERED = ['numerictolerance', 'enforcesigfigs', 'sigfigtolerance', 'negativepenalty'];
@@ -100,6 +106,9 @@ class qtype_unichem extends question_type {
         if (!in_array($question->valencelinter ?? null, settings::VALENCE_RULES, true)) {
             $question->valencelinter = settings::VALENCE_REVIEW;
         }
+        foreach (self::fit_columns((array)$question + self::OPTION_DEFAULTS) as $field => $value) {
+            $question->$field = $value;
+        }
         parent::save_question_options($question);
         $this->save_hints($question);
         return true;
@@ -122,7 +131,29 @@ class qtype_unichem extends question_type {
         if (!in_array($data['valencelinter'] ?? null, settings::VALENCE_RULES, true)) {
             $replaced[] = 'valencelinter';
         }
-        return [array_merge($data, array_intersect_key(self::OPTION_DEFAULTS, array_flip($replaced))), $replaced];
+        $data = array_merge($data, array_intersect_key(self::OPTION_DEFAULTS, array_flip($replaced)));
+        return [array_merge($data, self::fit_columns($data)), $replaced];
+    }
+
+    /**
+     * Whole numbers and switches as their columns hold them.
+     *
+     * Files for import and backups can be edited by anybody. A width of 300.5 or a switch with "yes" would end with an error of
+     * the database.
+     *
+     * @param array $data Settings by name. The numbers are inside of the limits.
+     * @return int[] Settings by name.
+     */
+    private static function fit_columns(array $data): array {
+        $fitting = [];
+        foreach (self::WHOLE as $field) {
+            $fitting[$field] = (int)round((float)$data[$field]);
+        }
+        foreach (self::SWITCHES as $field) {
+            $value = $data[$field] ?? self::OPTION_DEFAULTS[$field];
+            $fitting[$field] = (int)(is_numeric($value) ? $value != 0 : filter_var($value, FILTER_VALIDATE_BOOLEAN));
+        }
+        return $fitting;
     }
 
     /**
